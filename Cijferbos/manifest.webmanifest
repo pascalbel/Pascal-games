@@ -1,7 +1,7 @@
 {
   "name": "Cijferbos",
   "short_name": "Webapp",
-  "start_url": "",
+  "start_url": "https://pascalbel.github.io/Pascal-games/Cijferbos/Cijferbos.html",
   "scope": "",
   "display": "standalone",
   "background_color": "#ffffff",
