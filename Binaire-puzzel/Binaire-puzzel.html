@@ -15,10 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="manifest" href="site.webmanifest">
   <title>Binaire puzzel</title>
-  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Crect x='18' y='18' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='38' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3Crect x='70' y='18' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='90' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='18' y='70' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='38' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='70' y='70' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='90' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3C/svg%3E" />
-  <link id="app-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Crect x='18' y='18' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='38' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3Crect x='70' y='18' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='90' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='18' y='70' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='38' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='70' y='70' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='90' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg-app: #f0f4ff;
@@ -1819,32 +1816,6 @@
     (() => {
       "use strict";
 
-      /* =========================================================================
-         1. INLINE WEB MANIFEST VOOR VOLLEDIG SCHERM OP ANDROID STARTSCHERM
-      ========================================================================= */
-      try {
-        const iconSvg = document.getElementById("app-favicon").getAttribute("href");
-        const manifestObj = {
-          name: "Binaire puzzel",
-          short_name: "Binaire puzzel",
-          description: "Kleurrijke en slimme Binaire puzzel (Takuzu / Binairo) voor jong en oud.",
-          start_url: "./",
-          display: "standalone",
-          orientation: "any",
-          background_color: "#f0f4ff",
-          theme_color: "#4f46e5",
-          icons: [
-            { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-            { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const manifestLink = document.createElement("link");
-        manifestLink.rel = "manifest";
-        manifestLink.href = manifestUrl;
-        document.head.appendChild(manifestLink);
-      } catch (_) {}
 
       /* =========================================================================
          2. CONFIGURATIE, THEMA'S, KLEUREN & STICKER-DEFINITIES
