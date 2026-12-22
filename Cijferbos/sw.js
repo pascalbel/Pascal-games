@@ -1,5 +1,5 @@
 const CACHE_NAME = "mijn-pwa-v1";
-const ASSETS = ["/", "index.html", "manifest.webmanifest"];
+const ASSETS = ["/", "Cijferbos.html", "manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
