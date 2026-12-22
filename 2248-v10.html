@@ -1,0 +1,3384 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2248 — Drag to Connect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       THEMA VARIABELEN & BASISSTIJLEN
+       ========================================================================== */
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-board: #0b1120;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --tile-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      --line-glow: rgba(255, 255, 255, 0.7);
+      --board-w: 360px;
+      --board-h: 432px;
+      --board-gap: clamp(6px, 1.1vmin, 14px);
+      --tile-radius: clamp(0.75rem, 1.8vmin, 1.35rem);
+      --tile-font: clamp(1.15rem, 3.2vmin, 2.5rem);
+      --ui-scale: 1;
+    }
+
+    body.theme-light {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-board: #e2e8f0;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0284c7;
+      --tile-shadow: 0 5px 12px rgba(15, 23, 42, 0.12);
+      --line-glow: rgba(15, 23, 42, 0.35);
+    }
+
+    body.theme-colorblind {
+      --bg-app: #121212;
+      --bg-panel: #1f1f23;
+      --bg-board: #09090b;
+      --border-subtle: rgba(255, 255, 255, 0.25);
+      --text-primary: #ffffff;
+      --text-secondary: #d4d4d8;
+      --accent: #facc15;
+      --tile-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+      --line-glow: rgba(250, 204, 21, 0.9);
+    }
+
+    body.theme-forest {
+      --bg-app: #0f2419;
+      --bg-panel: #183626;
+      --bg-board: #0a1811;
+      --border-subtle: rgba(134, 239, 172, 0.2);
+      --text-primary: #f0fdf4;
+      --text-secondary: #86efac;
+      --accent: #4ade80;
+      --tile-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      --line-glow: rgba(74, 222, 128, 0.75);
+    }
+
+    body.theme-space {
+      --bg-app: #0b0e23;
+      --bg-panel: #161b3e;
+      --bg-board: #060816;
+      --border-subtle: rgba(167, 139, 250, 0.25);
+      --text-primary: #f5f3ff;
+      --text-secondary: #c4b5fd;
+      --accent: #a78bfa;
+      --tile-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      --line-glow: rgba(196, 181, 253, 0.8);
+    }
+
+    body.theme-candy {
+      --bg-app: #fdf2f8;
+      --bg-panel: #ffffff;
+      --bg-board: #fce7f3;
+      --border-subtle: rgba(236, 72, 153, 0.22);
+      --text-primary: #831843;
+      --text-secondary: #be185d;
+      --accent: #ec4899;
+      --tile-shadow: 0 5px 12px rgba(219, 39, 119, 0.16);
+      --line-glow: rgba(236, 72, 153, 0.55);
+    }
+
+    body.theme-veggies {
+      --bg-app: #f7fee7;
+      --bg-panel: #ffffff;
+      --bg-board: #ecfccb;
+      --border-subtle: rgba(101, 163, 13, 0.25);
+      --text-primary: #1a2e05;
+      --text-secondary: #4d7c0f;
+      --accent: #65a30d;
+      --tile-shadow: 0 5px 12px rgba(77, 124, 15, 0.16);
+      --line-glow: rgba(101, 163, 13, 0.55);
+    }
+
+    /* Klinkers extra uitlichten in alfabetmodus */
+    .tile.vowel-highlight {
+      box-shadow: 0 0 0 2.5px #fde047, var(--tile-shadow);
+    }
+    .vowel-star {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: clamp(0.65rem, 1.4vmin, 1.05rem);
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45));
+      pointer-events: none;
+    }
+
+    /* Even / oneven badge & even uitlichten */
+    .tile.even-highlight {
+      box-shadow: 0 0 0 2.5px #38bdf8, var(--tile-shadow);
+    }
+    .even-star {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: clamp(0.65rem, 1.4vmin, 1.05rem);
+      line-height: 1;
+      color: #fde047;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+      pointer-events: none;
+    }
+    .eo-badge {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-size: clamp(0.58rem, 1.2vmin, 0.9rem);
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(0,0,0,0.32);
+      color: #fff;
+      pointer-events: none;
+    }
+
+    /* Vermenigvuldiger-tegel (×2) */
+    .tile.has-multiplier {
+      box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.55), var(--tile-shadow);
+    }
+    .mult-badge {
+      position: absolute;
+      bottom: 3px;
+      right: 4px;
+      font-size: clamp(0.56rem, 1.25vmin, 0.92rem);
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+
+    /* Toetsenbord focus ring */
+    .tile.kb-focus {
+      outline: 4px solid #38bdf8;
+      outline-offset: 2px;
+      z-index: 18;
+    }
+    body.theme-light .tile.kb-focus {
+      outline-color: #0284c7;
+    }
+
+    /* Emoticon bij letter in woordmodus */
+    .letter-emoji {
+      font-size: clamp(1rem, 2.2vmin, 1.75rem);
+      line-height: 1.05;
+      margin-top: 2px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      height: 100dvh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow: hidden;
+    }
+
+    #app-shell {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(6px, 1.4vmin, 18px) clamp(8px, 2vmin, 24px);
+    }
+
+    #game-layout {
+      width: 100%;
+      height: 100%;
+      max-width: min(100%, 1180px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(6px, 1.1vmin, 14px);
+    }
+
+    #hud-section {
+      width: 100%;
+      max-width: max(var(--board-w), 440px);
+      margin-inline: auto;
+    }
+
+    #header-section,
+    #status-section,
+    #powerups-section {
+      width: 100%;
+      max-width: max(var(--board-w), 520px);
+      margin-inline: auto;
+    }
+
+    /* Zorgt dat header-knoppen nooit buiten het scherm vallen op smalle smartphones */
+    #header-section {
+      min-width: 0;
+    }
+    .header-brand {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .header-title-wrap {
+      min-width: 0;
+    }
+    .header-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 1.1vmin, 8px);
+    }
+
+    /* Dynamisch passende HUD-waarden (Score, Beste, Top Tegel) */
+    .hud-value {
+      font-size: clamp(0.95rem, 2.2vmin, 1.65rem);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .hud-value.hud-len-med {
+      font-size: clamp(0.78rem, 1.75vmin, 1.32rem);
+    }
+    .hud-value.hud-len-long {
+      font-size: clamp(0.66rem, 1.45vmin, 1.08rem);
+      letter-spacing: -0.02em;
+    }
+    .hud-value.hud-len-xlong {
+      font-size: clamp(0.56rem, 1.22vmin, 0.9rem);
+      letter-spacing: -0.03em;
+    }
+
+    @media (max-width: 639px) {
+      #hud-section,
+      #header-section,
+      #status-section,
+      #powerups-section {
+        max-width: 100%;
+      }
+      .top-btn {
+        padding: 0.48rem;
+      }
+      .top-btn svg {
+        width: 1.12rem;
+        height: 1.12rem;
+      }
+    }
+
+    #grid-cells {
+      width: 100%;
+      height: 100%;
+    }
+
+    .panel-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* ==========================================================================
+       SPEELBORD & TEGELS
+       ========================================================================== */
+    #board-container {
+      width: var(--board-w);
+      height: var(--board-h);
+      background-color: var(--bg-board);
+      border: 1px solid var(--border-subtle);
+      touch-action: none;
+      position: relative;
+      border-radius: clamp(1rem, 2.2vmin, 1.75rem);
+      padding: clamp(8px, 1.4vmin, 16px);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.25);
+      flex: 0 0 auto;
+    }
+
+    #grid-cells {
+      display: grid;
+      gap: var(--board-gap);
+      position: relative;
+      z-index: 2;
+    }
+
+    .tile-slot {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--tile-radius);
+      background-color: rgba(148, 163, 184, 0.06);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tile {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--tile-radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: var(--tile-font);
+      color: #ffffff;
+      box-shadow: var(--tile-shadow);
+      position: relative;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, filter 0.15s ease;
+      will-change: transform;
+      cursor: pointer;
+      overflow: hidden;
+      padding: clamp(3px, 0.7vmin, 7px);
+      gap: 1px;
+    }
+
+    .tile-value {
+      display: block;
+      max-width: 100%;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .tile.tile-long-text .tile-value {
+      font-size: 0.74em;
+      letter-spacing: -0.03em;
+    }
+
+    .tile.tile-xlong-text .tile-value {
+      font-size: 0.56em;
+      letter-spacing: -0.04em;
+    }
+
+    .tile.tile-xxlong-text .tile-value {
+      font-size: 0.44em;
+      letter-spacing: -0.05em;
+    }
+
+    .tile.has-word-label .tile-value {
+      font-size: 0.68em;
+    }
+
+    .tile.has-word-label.tile-long-text .tile-value {
+      font-size: 0.54em;
+    }
+
+    /* Kleurenblind-modus patroonoverlay */
+    body.theme-colorblind .tile {
+      border: 2px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .cb-badge {
+      display: none;
+      font-size: clamp(0.6rem, 1.15vmin, 0.9rem);
+      font-weight: 700;
+      opacity: 0.85;
+      line-height: 1;
+      margin-top: 1px;
+      letter-spacing: 0.05em;
+    }
+
+    body.theme-colorblind .cb-badge {
+      display: block;
+    }
+
+    .word-badge {
+      font-size: clamp(0.46rem, 1.05vmin, 0.82rem);
+      font-weight: 700;
+      line-height: 1.05;
+      margin-top: 2px;
+      opacity: 0.94;
+      text-align: center;
+      max-width: 100%;
+      white-space: normal;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .word-badge.word-long {
+      font-size: clamp(0.4rem, 0.86vmin, 0.68rem);
+      letter-spacing: -0.02em;
+    }
+
+    .word-badge.word-xlong {
+      font-size: clamp(0.36rem, 0.72vmin, 0.58rem);
+      letter-spacing: -0.03em;
+    }
+
+    /* Geselecteerde tegel in ketting */
+    .tile.selected {
+      transform: scale(1.08);
+      z-index: 15;
+      box-shadow: 0 0 0 3px #ffffff, 0 10px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    body.theme-light .tile.selected {
+      box-shadow: 0 0 0 3px #0f172a, 0 10px 22px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Geldige volgende tegel tijdens slepen */
+    .tile.valid-next {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), var(--tile-shadow);
+    }
+
+    body.theme-light .tile.valid-next {
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.7), var(--tile-shadow);
+    }
+
+    .board-dragging.show-valid-hints .tile:not(.selected):not(.valid-next) {
+      filter: brightness(0.72) saturate(0.85);
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+
+    .tile.hint-highlight {
+      animation: hintPulse 0.9s ease-in-out infinite;
+      z-index: 12;
+    }
+
+    @keyframes targetWiggle {
+      0%, 100% { transform: rotate(0deg) scale(0.96); }
+      25% { transform: rotate(-2deg) scale(0.98); }
+      75% { transform: rotate(2deg) scale(0.98); }
+    }
+
+    .board-powerup-target .tile {
+      animation: targetWiggle 0.45s ease-in-out infinite;
+    }
+
+    .tile.swap-first {
+      transform: scale(1.08) !important;
+      animation: none !important;
+      box-shadow: 0 0 0 3px #facc15, 0 10px 20px rgba(0, 0, 0, 0.45);
+      z-index: 16;
+    }
+
+    @keyframes tileDrop {
+      0% { transform: translateY(var(--drop-from, -60px)); opacity: 0.7; }
+      75% { transform: translateY(4px); opacity: 1; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .tile.anim-drop {
+      animation: tileDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes tileMergePop {
+      0% { transform: scale(0.6); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.anim-merge {
+      animation: tileMergePop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      z-index: 14;
+    }
+
+    /* Zwevende score pop-up — langer zichtbaar (2.0s) */
+    @keyframes floatUpFade {
+      0% { transform: translate(-50%, 0) scale(0.85); opacity: 0; }
+      12% { transform: translate(-50%, -10px) scale(1.14); opacity: 1; }
+      70% { transform: translate(-50%, -26px) scale(1.04); opacity: 1; }
+      100% { transform: translate(-50%, -56px) scale(0.95); opacity: 0; }
+    }
+
+    .floating-score {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      font-weight: 900;
+      font-size: clamp(1.25rem, 2.8vmin, 2.2rem);
+      color: #fde047;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      animation: floatUpFade 2s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    #connector-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    @keyframes toastSlideIn {
+      from { transform: translateY(-16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: toastSlideIn 0.25s ease-out forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .meter-step {
+      transition: all 0.2s ease;
+    }
+    .meter-step.active {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+      opacity: 1 !important;
+    }
+    body.theme-light .meter-step.active {
+      box-shadow: 0 0 0 2px #0f172a;
+    }
+
+    /* Grotere knoppen & HUD op tablet/desktop */
+    .top-btn {
+      padding: clamp(0.5rem, 1.1vmin, 0.9rem);
+      border-radius: clamp(0.7rem, 1.4vmin, 1.15rem);
+      flex: 0 0 auto;
+    }
+    .top-btn svg {
+      width: clamp(1.15rem, 2.2vmin, 1.7rem);
+      height: clamp(1.15rem, 2.2vmin, 1.7rem);
+    }
+    .pu-btn {
+      padding: clamp(0.65rem, 1.3vmin, 1.15rem) clamp(0.5rem, 1vmin, 0.9rem);
+      border-radius: clamp(0.95rem, 1.6vmin, 1.35rem);
+      gap: clamp(0.2rem, 0.5vmin, 0.45rem);
+    }
+    .pu-btn svg {
+      width: clamp(1.35rem, 2.5vmin, 1.95rem);
+      height: clamp(1.35rem, 2.5vmin, 1.95rem);
+    }
+    .pu-label {
+      font-size: clamp(0.72rem, 1.35vmin, 1.05rem);
+    }
+    .pu-badge {
+      width: clamp(1.35rem, 2.3vmin, 1.75rem);
+      height: clamp(1.35rem, 2.3vmin, 1.75rem);
+      font-size: clamp(0.7rem, 1.2vmin, 0.95rem);
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+
+  <!-- Toast Bericht Container -->
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+  <!-- Hoofdcontainer -->
+  <div id="game-layout">
+
+    <!-- Bovenste Header: Titel & Actieknoppen -->
+    <header id="header-section" class="flex items-center justify-between gap-2 shrink-0">
+      <div class="header-brand flex items-center gap-2 sm:gap-3">
+        <div class="rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 flex items-center justify-center font-black text-white shadow-lg shrink-0" style="width: clamp(2.4rem, 5.2vmin, 4rem); height: clamp(2.4rem, 5.2vmin, 4rem); font-size: clamp(0.8rem, 1.6vmin, 1.2rem);">
+          2248
+        </div>
+        <div class="header-title-wrap">
+          <h1 class="header-title font-extrabold tracking-tight leading-tight" style="font-size: clamp(1rem, 2.3vmin, 1.75rem);">2248 Connect</h1>
+          <p class="font-semibold opacity-75 leading-tight flex items-center gap-2" style="color: var(--text-secondary); font-size: clamp(0.72rem, 1.35vmin, 1rem);">
+            <span>Pascal</span>
+            <span id="hud-timer" class="hidden font-mono font-bold text-amber-400">⏱ 00:00</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-hint" title="Hint tonen" class="top-btn panel-card hover:scale-105 active:scale-95 transition flex items-center justify-center relative" aria-label="Hint">
+          <svg class="text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </button>
+
+        <button id="btn-new-game" title="Nieuw spel starten" class="top-btn panel-card hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Nieuw spel">
+          <svg class="text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button id="btn-stats" title="Statistieken & Mijlpalen" class="top-btn panel-card hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Statistieken">
+          <svg class="text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </button>
+
+        <button id="btn-fullscreen" title="Volledig scherm" class="top-btn panel-card hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Volledig scherm">
+          <svg id="icon-fs-expand" class="text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <svg id="icon-fs-shrink" class="hidden text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5" />
+          </svg>
+        </button>
+
+        <button id="btn-settings" title="Instellingen" class="top-btn panel-card hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Instellingen">
+          <svg class="text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- HUD: Scores & Hoogste Tegel -->
+    <section id="hud-section" class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+      <div class="panel-card rounded-2xl px-2 sm:px-3 py-2 sm:py-2.5 text-center min-w-0 overflow-hidden">
+        <div class="font-semibold uppercase tracking-wider" style="color: var(--text-secondary); font-size: clamp(0.64rem, 1.15vmin, 0.9rem);">Score</div>
+        <div id="hud-score" class="hud-value font-extrabold">0</div>
+      </div>
+      <div class="panel-card rounded-2xl px-2 sm:px-3 py-2 sm:py-2.5 text-center min-w-0 overflow-hidden">
+        <div class="font-semibold uppercase tracking-wider" style="color: var(--text-secondary); font-size: clamp(0.64rem, 1.15vmin, 0.9rem);">Beste</div>
+        <div id="hud-best" class="hud-value font-extrabold text-amber-400">0</div>
+      </div>
+      <div class="panel-card rounded-2xl px-2 sm:px-3 py-2 sm:py-2.5 text-center min-w-0 overflow-hidden">
+        <div class="font-semibold uppercase tracking-wider" style="color: var(--text-secondary); font-size: clamp(0.64rem, 1.15vmin, 0.9rem);">Top Tegel</div>
+        <div id="hud-max-tile" class="hud-value font-extrabold text-sky-400">2</div>
+      </div>
+    </section>
+
+    <!-- Uitdaging-balk (Zetten- of Tijdlimiet, standaard verborgen) -->
+    <div id="challenge-bar" class="hidden panel-card rounded-2xl px-4 py-1.5 items-center justify-center gap-4 shrink-0 mx-auto text-xs sm:text-sm font-extrabold">
+      <span id="challenge-goal-text" class="text-sky-400"></span>
+      <span id="challenge-progress-text" class="text-amber-400 font-mono"></span>
+    </div>
+
+    <!-- Verdubbelmeter / Getallenladder (standaard verborgen) -->
+    <div id="doubling-meter-bar" class="hidden panel-card rounded-2xl px-3 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 max-w-full mx-auto"></div>
+
+    <!-- Live Merge Preview & Status Balk -->
+    <div id="status-section" class="min-h-[2.75rem] flex items-center justify-center shrink-0">
+      <div id="status-banner" class="font-medium px-4 py-1.5 sm:py-2 rounded-full panel-card flex items-center gap-2 transition-all" style="font-size: clamp(0.78rem, 1.5vmin, 1.05rem);">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <span id="status-text" style="color: var(--text-secondary);">Sleep over gelijke getallen om te verbinden</span>
+      </div>
+
+      <div id="merge-preview-pill" class="hidden flex-wrap items-center justify-center gap-2 px-5 py-1.5 rounded-full shadow-lg font-extrabold text-white transition-transform scale-100 max-w-full">
+        <span id="preview-chain-count" class="text-xs sm:text-sm bg-black/25 px-2.5 py-0.5 rounded-full whitespace-nowrap">2 tegels</span>
+        <span class="text-sm sm:text-base opacity-90">→</span>
+        <span id="preview-result-value" class="text-lg sm:text-xl tracking-tight whitespace-nowrap">4</span>
+      </div>
+    </div>
+
+    <!-- Het Speelbord -->
+    <main id="board-container" class="mx-auto">
+      <svg id="connector-svg"></svg>
+      <div id="grid-cells"></div>
+    </main>
+
+    <!-- Power-ups Balk onderaan -->
+    <section id="powerups-section" class="grid grid-cols-4 gap-2 sm:gap-3 pt-0.5 shrink-0">
+      <button id="pu-undo" class="pu-btn panel-card flex flex-col items-center justify-center hover:scale-[1.03] active:scale-95 transition relative disabled:opacity-40 disabled:pointer-events-none">
+        <span id="badge-undo" class="pu-badge absolute -top-1.5 -right-1.5 bg-sky-500 text-white font-extrabold rounded-full flex items-center justify-center shadow">2</span>
+        <svg class="text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+        </svg>
+        <span class="pu-label font-bold">Terug</span>
+      </button>
+
+      <button id="pu-bomb" class="pu-btn panel-card flex flex-col items-center justify-center hover:scale-[1.03] active:scale-95 transition relative disabled:opacity-40 disabled:pointer-events-none">
+        <span id="badge-bomb" class="pu-badge absolute -top-1.5 -right-1.5 bg-rose-500 text-white font-extrabold rounded-full flex items-center justify-center shadow">2</span>
+        <svg class="text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        <span class="pu-label font-bold">Wisser</span>
+      </button>
+
+      <button id="pu-swap" class="pu-btn panel-card flex flex-col items-center justify-center hover:scale-[1.03] active:scale-95 transition relative disabled:opacity-40 disabled:pointer-events-none">
+        <span id="badge-swap" class="pu-badge absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold rounded-full flex items-center justify-center shadow">2</span>
+        <svg class="text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        </svg>
+        <span class="pu-label font-bold">Wissel</span>
+      </button>
+
+      <button id="pu-shuffle" class="pu-btn panel-card flex flex-col items-center justify-center hover:scale-[1.03] active:scale-95 transition relative disabled:opacity-40 disabled:pointer-events-none">
+        <span id="badge-shuffle" class="pu-badge absolute -top-1.5 -right-1.5 bg-emerald-500 text-white font-extrabold rounded-full flex items-center justify-center shadow">1</span>
+        <svg class="text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="pu-label font-bold">Hussel</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- ==========================================================================
+       MODALS: INSTELLINGEN, STATISTIEKEN, BEVESTIGING, GAME OVER & UITDAGING
+       ========================================================================== -->
+
+  <!-- Instellingen Modal -->
+  <div id="modal-settings" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="panel-card w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-extrabold">Instellingen</h2>
+        <button data-close-modal="modal-settings" class="p-2 rounded-xl hover:bg-slate-500/20 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Thema keuze -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Kleurenthema</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-theme-btn="dark" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Donker</button>
+          <button data-theme-btn="light" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Licht</button>
+          <button data-theme-btn="colorblind" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Kleurenblind</button>
+          <button data-theme-btn="forest" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">🌲 Bos</button>
+          <button data-theme-btn="space" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">🚀 Ruimte</button>
+          <button data-theme-btn="candy" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">🍬 Snoep</button>
+          <button data-theme-btn="veggies" class="theme-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition col-span-3">🥕 Groenten</button>
+        </div>
+      </div>
+
+      <!-- Rastergrootte keuze -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Rastergrootte (start nieuw spel)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-grid-btn="5x6" class="grid-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">5 × 6</button>
+          <button data-grid-btn="6x7" class="grid-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">6 × 7</button>
+          <button data-grid-btn="8x5" class="grid-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">8 × 5</button>
+        </div>
+      </div>
+
+      <!-- Maximum aantal extra's (Power-ups) -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Max. aantal extra's per spel</label>
+        <div class="grid grid-cols-5 gap-1.5">
+          <button data-pu-limit="1" class="pu-limit-choice py-2 px-1 rounded-xl border border-slate-500/30 text-xs font-bold transition">1</button>
+          <button data-pu-limit="2" class="pu-limit-choice py-2 px-1 rounded-xl border border-slate-500/30 text-xs font-bold transition">2</button>
+          <button data-pu-limit="3" class="pu-limit-choice py-2 px-1 rounded-xl border border-slate-500/30 text-xs font-bold transition">3</button>
+          <button data-pu-limit="5" class="pu-limit-choice py-2 px-1 rounded-xl border border-slate-500/30 text-xs font-bold transition">5</button>
+          <button data-pu-limit="unlimited" class="pu-limit-choice py-2 px-1 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Onbeperkt</button>
+        </div>
+      </div>
+
+      <!-- Spelmodus -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Spelmodus (start nieuw spel)</label>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          <button data-mode-btn="classic" class="mode-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Klassiek</button>
+          <button data-mode-btn="sameOnly" class="mode-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Alleen gelijk</button>
+          <button data-mode-btn="plusOne" class="mode-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Tellen +1</button>
+          <button data-mode-btn="alphabet" class="mode-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Alfabet</button>
+          <button data-mode-btn="tables" class="mode-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition col-span-2 sm:col-span-2">Tafels oefenen (×)</button>
+        </div>
+      </div>
+
+      <!-- Getalweergave (Breuken / Procenten / Romeinse cijfers) -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Getalweergave (educatief)</label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button data-format-btn="normal" class="format-choice py-2 px-1 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Normaal</button>
+          <button data-format-btn="fractions" class="format-choice py-2 px-1 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Breuken</button>
+          <button data-format-btn="percent" class="format-choice py-2 px-1 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Procenten</button>
+          <button data-format-btn="roman" class="format-choice py-2 px-1 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Romeins</button>
+        </div>
+      </div>
+
+      <!-- Zetten- of tijdlimiet-modus -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Zetten- of tijdlimiet-modus (standaard uit)</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-challenge-btn="off" class="challenge-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Uit</button>
+          <button data-challenge-btn="moves" class="challenge-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Zettenlimiet</button>
+          <button data-challenge-btn="time" class="challenge-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Tijdlimiet</button>
+        </div>
+        <div id="challenge-moves-opts" class="hidden grid grid-cols-2 gap-2 pt-1">
+          <label class="flex flex-col gap-1 text-[11px] font-bold" style="color: var(--text-secondary);">
+            Doeltegel
+            <input id="input-challenge-target" type="number" min="8" step="1" class="py-1.5 px-2.5 rounded-xl border border-slate-500/30 text-xs font-bold" style="background-color: var(--bg-app); color: var(--text-primary);" />
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-bold" style="color: var(--text-secondary);">
+            Max. zetten
+            <input id="input-challenge-moves" type="number" min="5" max="200" step="1" class="py-1.5 px-2.5 rounded-xl border border-slate-500/30 text-xs font-bold" style="background-color: var(--bg-app); color: var(--text-primary);" />
+          </label>
+        </div>
+        <div id="challenge-time-opts" class="hidden grid grid-cols-2 gap-2 pt-1">
+          <label class="flex flex-col gap-1 text-[11px] font-bold" style="color: var(--text-secondary);">
+            Tijd (seconden)
+            <input id="input-challenge-seconds" type="number" min="15" max="600" step="5" class="py-1.5 px-2.5 rounded-xl border border-slate-500/30 text-xs font-bold" style="background-color: var(--bg-app); color: var(--text-primary);" />
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-bold" style="color: var(--text-secondary);">
+            Doel (merges, opt.)
+            <input id="input-challenge-merges" type="number" min="0" max="500" step="1" class="py-1.5 px-2.5 rounded-xl border border-slate-500/30 text-xs font-bold" style="background-color: var(--bg-app); color: var(--text-primary);" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tafels selecteren & manier (alleen in tafelsmodus) -->
+      <div id="tables-setting" class="hidden flex-col gap-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Kies tafels om te oefenen</label>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button data-table-btn="2" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×2</button>
+            <button data-table-btn="3" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×3</button>
+            <button data-table-btn="4" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×4</button>
+            <button data-table-btn="5" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×5</button>
+            <button data-table-btn="6" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×6</button>
+            <button data-table-btn="7" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×7</button>
+            <button data-table-btn="8" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×8</button>
+            <button data-table-btn="9" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition">×9</button>
+            <button data-table-btn="10" class="table-choice py-1.5 rounded-xl border border-slate-500/30 text-xs font-bold transition col-span-2">×10</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Verbinden in tafelmodus</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-tables-mode="seq" class="tables-mode-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">Oplopend (2 → 4 → 6...)</button>
+            <button data-tables-mode="same" class="tables-mode-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">Gelijk (4 → 4 → 4...)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lettertype & richting voor Alfabetmodus -->
+      <div id="letter-case-setting" class="hidden flex-col gap-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Letters in alfabetmodus</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-case-btn="upper" class="case-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">Hoofdletters (A, B, C...)</button>
+            <button data-case-btn="lower" class="case-choice py-2 px-2 rounded-xl border border-slate-500/30 text-xs font-bold transition">Kleine letters (a, b, c...)</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Volgorde in alfabetmodus</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-alpha-dir="asc" class="alpha-dir-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Optellend (ABC)</button>
+            <button data-alpha-dir="desc" class="alpha-dir-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Aftellend (ZYX)</button>
+            <button data-alpha-dir="same" class="alpha-dir-choice py-2 px-1.5 rounded-xl border border-slate-500/30 text-[11px] font-bold transition">Gelijk (AAA)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maximale tegel -->
+      <div class="flex flex-col gap-1.5">
+        <label for="input-max-tile" class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Maximale tegel (vrij getal, leeg = oneindig)</label>
+        <div class="flex gap-2">
+          <input id="input-max-tile" type="number" min="4" placeholder="Oneindig (bijv. 12, 64, 2048)" class="flex-1 py-2 px-3 rounded-xl border border-slate-500/30 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500" style="background-color: var(--bg-app); color: var(--text-primary);" />
+          <button id="btn-max-tile-unlimited" class="py-2 px-3 rounded-xl border border-slate-500/30 text-xs font-bold hover:bg-sky-500 hover:text-white transition">∞</button>
+        </div>
+        <div class="text-[11px]" style="color: var(--text-secondary);">In klassieke modus wordt automatisch de dichtstbijzijnde macht van 2 gekozen (bv. 12 → 8).</div>
+      </div>
+
+      <!-- Schakelaars -->
+      <div class="flex flex-col gap-3 pt-1">
+        <!-- NIEUW: Alle blokjes dezelfde kleur -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Alle blokjes dezelfde kleur</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Echte leesuitdaging zonder kleurhulp</div>
+          </div>
+          <button id="toggle-monochrome-tiles" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Vermenigvuldiger-tegel (×2)</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Zeldzame bonus die de uitkomst verdubbelt</div>
+          </div>
+          <button id="toggle-multiplier" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Toetsenbordbediening</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Pijltjes + Enter om te verbinden (i.p.v. slepen)</div>
+          </div>
+          <button id="toggle-keyboard" class="w-12 h-7 rounded-full bg-sky-500 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Geldige zetten tonen</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Licht mogelijke vervolgtegels op tijdens slepen</div>
+          </div>
+          <button id="toggle-valid-hints" class="w-12 h-7 rounded-full bg-sky-500 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Optelsom live weergeven</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Toon bijv. 2 + 2 + 4 = 8 tijdens slepen</div>
+          </div>
+          <button id="toggle-live-sum" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Geen game over (auto husselen)</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Husselt het bord automatisch als er geen zetten zijn</div>
+          </div>
+          <button id="toggle-auto-shuffle" class="w-12 h-7 rounded-full bg-sky-500 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Getalwoorden tonen (NL)</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Zet het geschreven woord onder het getal</div>
+          </div>
+          <button id="toggle-show-words" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Getalwoorden voorlezen (NL)</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Spreekt getallen hardop uit tijdens spelen</div>
+          </div>
+          <button id="toggle-speak-words" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Verdubbelmeter tonen</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Toont de getallenladder bovenaan het bord</div>
+          </div>
+          <button id="toggle-doubling-meter" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Even en oneven tonen</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Toont E (even) / O (oneven) op getaltegels</div>
+          </div>
+          <button id="toggle-even-odd" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Splitsen / verdubbelen hulp</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Toont tijdens slepen bv. 8 = 4 + 4</div>
+          </div>
+          <button id="toggle-split-double" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Klinkers extra uitlichten</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Geeft A, E, I, O, U een gouden sterretje</div>
+          </div>
+          <button id="toggle-highlight-vowels" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Woordmodus visueel (emoji)</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Toont bij elke letter een herkenbare afbeelding (bv. A 🍎)</div>
+          </div>
+          <button id="toggle-letter-emoji" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Timer tonen</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Houdt de speeltijd rustig bij bovenaan</div>
+          </div>
+          <button id="toggle-timer" class="w-12 h-7 rounded-full bg-slate-600 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Geluidseffecten</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Muzikale tonen tijdens verbinden</div>
+          </div>
+          <button id="toggle-sound" class="w-12 h-7 rounded-full bg-sky-500 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Trillen / Haptiek</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Lichte vibratie op mobiel</div>
+          </div>
+          <button id="toggle-haptics" class="w-12 h-7 rounded-full bg-sky-500 relative transition p-1 shrink-0">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+          </button>
+        </div>
+      </div>
+
+      <button data-close-modal="modal-settings" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-sm shadow-lg transition">
+        Opslaan & Sluiten
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistieken & Mijlpalen Modal -->
+  <div id="modal-stats" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="panel-card w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-extrabold">Statistieken & Mijlpalen</h2>
+        <button data-close-modal="modal-stats" class="p-2 rounded-xl hover:bg-slate-500/20 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-2xl bg-slate-500/10 text-center">
+          <div class="text-xs" style="color: var(--text-secondary);">Beste Score</div>
+          <div id="stat-best-score" class="text-lg font-black text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-500/10 text-center">
+          <div class="text-xs" style="color: var(--text-secondary);">Hoogste Tegel</div>
+          <div id="stat-highest-tile" class="text-lg font-black text-sky-400 mt-0.5">2</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-500/10 text-center">
+          <div class="text-xs" style="color: var(--text-secondary);">Langste Ketting</div>
+          <div id="stat-longest-chain" class="text-lg font-black text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-500/10 text-center">
+          <div class="text-xs" style="color: var(--text-secondary);">Gespeelde Spellen</div>
+          <div id="stat-games-played" class="text-lg font-black text-purple-400 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Behaalde Mijlpalen</h3>
+        <div id="milestones-list" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bevestiging Nieuw Spel Modal -->
+  <div id="modal-confirm-new" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="panel-card w-full max-w-xs rounded-3xl p-6 shadow-2xl flex flex-col gap-4 text-center">
+      <h3 class="text-lg font-extrabold">Nieuw spel starten?</h3>
+      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Je huidige voortgang en score van dit potje gaan verloren.</p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button data-close-modal="modal-confirm-new" class="py-2.5 rounded-xl bg-slate-500/20 font-bold text-sm hover:bg-slate-500/30 transition">Annuleren</button>
+        <button id="btn-confirm-restart" class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm shadow transition">Opnieuw</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Uitdaging Resultaat Modal -->
+  <div id="modal-gameover" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="panel-card w-full max-w-sm rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center gap-4">
+      <div id="go-icon-wrap" class="w-16 h-16 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div>
+        <h2 id="go-title" class="text-2xl font-black">Geen zetten meer!</h2>
+        <p id="go-desc" class="text-xs mt-1" style="color: var(--text-secondary);">Er zijn geen aangrenzende gelijke tegels meer om te verbinden.</p>
+      </div>
+
+      <div class="w-full grid grid-cols-3 gap-2 my-1">
+        <div class="p-2.5 rounded-2xl bg-slate-500/10 min-w-0 overflow-hidden">
+          <div class="text-[10px] uppercase font-bold" style="color: var(--text-secondary);">Score</div>
+          <div id="go-score" class="text-base font-black mt-0.5 truncate">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-500/10 min-w-0 overflow-hidden">
+          <div class="text-[10px] uppercase font-bold" style="color: var(--text-secondary);">Top Tegel</div>
+          <div id="go-max-tile" class="text-base font-black text-sky-400 mt-0.5 truncate">2</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-500/10 min-w-0 overflow-hidden">
+          <div class="text-[10px] uppercase font-bold" style="color: var(--text-secondary);">Merges</div>
+          <div id="go-chain" class="text-base font-black text-emerald-400 mt-0.5 truncate">0</div>
+        </div>
+      </div>
+
+      <button id="btn-gameover-restart" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-extrabold text-sm shadow-lg transition">
+        Opnieuw spelen
+      </button>
+    </div>
+  </div>
+
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 2248 — DRAG TO CONNECT (VOLLEDIGE LOGICA + NIEUWE FUNCTIES)
+     * ==========================================================================
+     */
+
+    // --- 1. GELUIDSSYNTHESIZER & NEDERLANDSE SPRAAK ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playChainStep(stepIndex) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const baseFreqs = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+          const freq = baseFreqs[Math.min(stepIndex, baseFreqs.length - 1)] * (1 + Math.floor(stepIndex / baseFreqs.length) * 0.5);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.14);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.15);
+        } catch (e) {}
+      }
+
+      playMerge(chainLength) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const notes = chainLength >= 5 ? [523.25, 659.25, 783.99, 1046.5] : [392.00, 523.25, 659.25];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.03);
+            gain.gain.setValueAtTime(0.15, now + idx * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.03 + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.03);
+            osc.stop(now + idx * 0.03 + 0.36);
+          });
+        } catch (e) {}
+      }
+
+      playPowerup() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch (e) {}
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    function numberToDutchWord(n) {
+      const num = Math.floor(Number(n));
+      if (!Number.isFinite(num) || num < 0) return String(n);
+      if (num === 0) return 'nul';
+      const ones = ['', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen',
+        'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'];
+      const tens = ['', '', 'twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'];
+
+      function underHundred(x) {
+        if (x < 20) return ones[x];
+        const t = Math.floor(x / 10);
+        const o = x % 10;
+        if (o === 0) return tens[t];
+        const connector = (o === 2 || o === 3) ? 'ën' : 'en';
+        return ones[o] + connector + tens[t];
+      }
+
+      function underThousand(x) {
+        if (x < 100) return underHundred(x);
+        const h = Math.floor(x / 100);
+        const r = x % 100;
+        const hPart = h === 1 ? 'honderd' : ones[h] + 'honderd';
+        return r === 0 ? hPart : hPart + underHundred(r);
+      }
+
+      if (num < 1000) return underThousand(num);
+      if (num < 1000000) {
+        const th = Math.floor(num / 1000);
+        const r = num % 1000;
+        const thPart = th === 1 ? 'duizend' : underThousand(th) + 'duizend';
+        return r === 0 ? thPart : thPart + underThousand(r);
+      }
+      const m = Math.floor(num / 1000000);
+      const r = num % 1000000;
+      return r === 0 ? `${m} miljoen` : `${m} miljoen ${numberToDutchWord(r)}`;
+    }
+
+    function toRoman(num) {
+      const n = Math.floor(Number(num));
+      if (!Number.isFinite(n) || n <= 0) return String(num);
+      if (n >= 4000) return formatNumber(n);
+      const map = [
+        [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+        [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+        [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+      ];
+      let rem = n;
+      let out = '';
+      for (const [val, sym] of map) {
+        while (rem >= val) {
+          out += sym;
+          rem -= val;
+        }
+      }
+      return out;
+    }
+
+    function toFraction(val) {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num <= 0) return String(val);
+      if (appData.settings.gameMode === 'classic' || appData.settings.gameMode === 'sameOnly') {
+        const base = 16;
+        if (num < base) {
+          const denom = Math.round(base / num);
+          if (denom === 2) return '½';
+          if (denom === 4) return '¼';
+          if (denom === 8) return '⅛';
+          return `1/${denom}`;
+        }
+        return formatNumber(num / base);
+      }
+      const halves = num / 2;
+      if (Number.isInteger(halves)) return String(halves);
+      const whole = Math.floor(halves);
+      return whole === 0 ? '½' : `${whole}½`;
+    }
+
+    const LETTER_EMOJIS = {
+      1:  { emoji: '🍎', word: 'appel' },
+      2:  { emoji: '🛏️', word: 'bed' },
+      3:  { emoji: '🍋', word: 'citroen' },
+      4:  { emoji: '🚪', word: 'deur' },
+      5:  { emoji: '🦆', word: 'eend' },
+      6:  { emoji: '🚲', word: 'fiets' },
+      7:  { emoji: '🦒', word: 'giraf' },
+      8:  { emoji: '🏠', word: 'huis' },
+      9:  { emoji: '🍦', word: 'ijs' },
+      10: { emoji: '🧥', word: 'jas' },
+      11: { emoji: '🐱', word: 'kat' },
+      12: { emoji: '🦁', word: 'leeuw' },
+      13: { emoji: '🌙', word: 'maan' },
+      14: { emoji: '👃', word: 'neus' },
+      15: { emoji: '🐘', word: 'olifant' },
+      16: { emoji: '🐴', word: 'paard' },
+      17: { emoji: '👑', word: 'quiz' },
+      18: { emoji: '🌈', word: 'regenboog' },
+      19: { emoji: '🌞', word: 'ster' },
+      20: { emoji: '🌳', word: 'taart' },
+      21: { emoji: '🦉', word: 'uil' },
+      22: { emoji: '🐟', word: 'vis' },
+      23: { emoji: '☁️', word: 'wolk' },
+      24: { emoji: '🎹', word: 'xylofoon' },
+      25: { emoji: '🧘', word: 'yoga' },
+      26: { emoji: '☀️', word: 'zon' }
+    };
+
+    const VOWEL_INDICES = new Set([1, 5, 9, 15, 21]);
+
+    function isSequentialMode() {
+      if (appData.settings.gameMode === 'plusOne') return true;
+      if (appData.settings.gameMode === 'alphabet') return appData.settings.alphabetDirection !== 'same';
+      if (appData.settings.gameMode === 'tables') return appData.settings.tablesMode !== 'same';
+      return false;
+    }
+
+    function isTablesMode() {
+      return appData.settings.gameMode === 'tables';
+    }
+
+    function getActiveTables() {
+      const arr = appData.settings.selectedTables;
+      return Array.isArray(arr) && arr.length > 0 ? arr : [2];
+    }
+
+    function getTableStepForValue(val) {
+      const tables = getActiveTables();
+      const matching = tables.filter(t => val % t === 0).sort((a, b) => b - a);
+      return matching.length > 0 ? matching[0] : tables[0];
+    }
+
+    function getSplitDoubleText(val) {
+      if (val >= 2 && val % 2 === 0) {
+        const half = val / 2;
+        return `${formatTileValue(val)} = ${formatTileValue(half)} + ${formatTileValue(half)}`;
+      }
+      return formatTileValue(val);
+    }
+
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let challengeTimeLeft = 0;
+    let challengeMovesLeft = 0;
+    let challengeMergesDone = 0;
+    let challengeEnded = false;
+
+    function formatTime(sec) {
+      const sAll = Math.max(0, Math.floor(sec));
+      const m = Math.floor(sAll / 60);
+      const s = sAll % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById('hud-timer');
+      if (!el) return;
+      if (appData.settings.showTimer) {
+        el.classList.remove('hidden');
+        el.textContent = `⏱ ${formatTime(timerSeconds)}`;
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function updateChallengeUI() {
+      const bar = document.getElementById('challenge-bar');
+      const goalText = document.getElementById('challenge-goal-text');
+      const progText = document.getElementById('challenge-progress-text');
+      const mode = appData.settings.challengeMode || 'off';
+      if (mode === 'off') {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      if (mode === 'moves') {
+        const target = Number(appData.settings.challengeTarget) || 512;
+        goalText.textContent = `Doel: ${formatTileValue(target)}`;
+        progText.textContent = `Zetten over: ${challengeMovesLeft}`;
+      } else if (mode === 'time') {
+        const targetMerges = Number(appData.settings.challengeTargetMerges) || 0;
+        goalText.textContent = targetMerges > 0 ? `Merges: ${challengeMergesDone} / ${targetMerges}` : `Merges: ${challengeMergesDone}`;
+        progText.textContent = `⏱ ${formatTime(challengeTimeLeft)}`;
+      }
+    }
+
+    function resetTimer() {
+      timerSeconds = 0;
+      challengeEnded = false;
+      challengeMergesDone = 0;
+      challengeMovesLeft = Math.max(1, Number(appData.settings.challengeMoves) || 25);
+      challengeTimeLeft = Math.max(1, Number(appData.settings.challengeSeconds) || 90);
+      updateTimerUI();
+      updateChallengeUI();
+
+      if (timerInterval) clearInterval(timerInterval);
+      if (appData.settings.showTimer || appData.settings.challengeMode === 'time') {
+        timerInterval = setInterval(() => {
+          if (appData.settings.showTimer) {
+            timerSeconds += 1;
+            updateTimerUI();
+          }
+          if (appData.settings.challengeMode === 'time' && !challengeEnded) {
+            challengeTimeLeft = Math.max(0, challengeTimeLeft - 1);
+            updateChallengeUI();
+            if (challengeTimeLeft <= 0) {
+              finishChallenge(
+                Number(appData.settings.challengeTargetMerges) > 0 && challengeMergesDone >= Number(appData.settings.challengeTargetMerges),
+                'Tijd is om!',
+                `Je maakte ${challengeMergesDone} merges binnen de tijd.`
+              );
+            }
+          }
+        }, 1000);
+      }
+    }
+
+    function valueToLetter(val) {
+      const idx = Math.max(1, Math.min(26, Math.floor(Number(val) || 1))) - 1;
+      const ch = String.fromCharCode(65 + idx);
+      return appData.settings.letterCase === 'lower' ? ch.toLowerCase() : ch;
+    }
+
+    function formatTileValue(val) {
+      if (appData.settings.gameMode === 'alphabet') {
+        return valueToLetter(val);
+      }
+      const fmt = appData.settings.numberFormat || 'normal';
+      if (fmt === 'roman') return toRoman(val);
+      if (fmt === 'fractions') return toFraction(val);
+      if (fmt === 'percent') return `${formatNumber(val)}%`;
+      return formatNumber(val);
+    }
+
+    function valueToSpokenText(val) {
+      if (appData.settings.gameMode === 'alphabet') {
+        return valueToLetter(val).toLowerCase();
+      }
+      return numberToDutchWord(val);
+    }
+
+    function speakDutchNumber(value) {
+      if (!appData.settings.speakWords) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(valueToSpokenText(value));
+        utter.lang = 'nl-NL';
+        utter.rate = 0.95;
+        const voices = window.speechSynthesis.getVoices();
+        const nlVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('nl'));
+        if (nlVoice) utter.voice = nlVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // --- 2. KLEUREN & GETALOPMAAK ---
+    const UNIFORM_TILE_STYLE = {
+      bg: 'linear-gradient(135deg, #475569, #334155)',
+      solid: '#38bdf8',
+      symbol: '■'
+    };
+
+    const TILE_PALETTE = {
+      1:     { bg: 'linear-gradient(135deg, #94a3b8, #475569)', solid: '#475569', symbol: '○' },
+      2:     { bg: 'linear-gradient(135deg, #38bdf8, #0284c7)', solid: '#0284c7', symbol: '●' },
+      3:     { bg: 'linear-gradient(135deg, #2dd4bf, #0d9488)', solid: '#0d9488', symbol: '▽' },
+      4:     { bg: 'linear-gradient(135deg, #34d399, #059669)', solid: '#059669', symbol: '▲' },
+      5:     { bg: 'linear-gradient(135deg, #a3e635, #65a30d)', solid: '#65a30d', symbol: '◇' },
+      6:     { bg: 'linear-gradient(135deg, #fbbf24, #d97706)', solid: '#d97706', symbol: '□' },
+      7:     { bg: 'linear-gradient(135deg, #fb923c, #ea580c)', solid: '#ea580c', symbol: '☆' },
+      8:     { bg: 'linear-gradient(135deg, #fbbf24, #d97706)', solid: '#d97706', symbol: '■' },
+      16:    { bg: 'linear-gradient(135deg, #fb7185, #e11d48)', solid: '#e11d48', symbol: '◆' },
+      32:    { bg: 'linear-gradient(135deg, #a78bfa, #7c3aed)', solid: '#7c3aed', symbol: '★' },
+      64:    { bg: 'linear-gradient(135deg, #f472b6, #db2777)', solid: '#db2777', symbol: '✚' },
+      128:   { bg: 'linear-gradient(135deg, #2dd4bf, #0d9488)', solid: '#0d9488', symbol: '⬟' },
+      256:   { bg: 'linear-gradient(135deg, #fb923c, #ea580c)', solid: '#ea580c', symbol: '✦' },
+      512:   { bg: 'linear-gradient(135deg, #60a5fa, #2563eb)', solid: '#2563eb', symbol: '⬢' },
+      1024:  { bg: 'linear-gradient(135deg, #c084fc, #9333ea)', solid: '#9333ea', symbol: '❖' },
+      2048:  { bg: 'linear-gradient(135deg, #facc15, #ca8a04)', solid: '#ca8a04', symbol: '♛' },
+      4096:  { bg: 'linear-gradient(135deg, #f87171, #b91c1c)', solid: '#b91c1c', symbol: '☀' },
+      8192:  { bg: 'linear-gradient(135deg, #4ade80, #15803d)', solid: '#15803d', symbol: '⚡' },
+      16384: { bg: 'linear-gradient(135deg, #22d3ee, #0e7490)', solid: '#0e7490', symbol: '❄' },
+      32768: { bg: 'linear-gradient(135deg, #e879f9, #a21caf)', solid: '#a21caf', symbol: '❂' },
+      65536: { bg: 'linear-gradient(135deg, #f97316, #9a3412)', solid: '#9a3412', symbol: '✪' }
+    };
+
+    function getTileStyle(val) {
+      if (appData && appData.settings && appData.settings.monochromeTiles) {
+        const base = TILE_PALETTE[val];
+        return {
+          bg: UNIFORM_TILE_STYLE.bg,
+          solid: UNIFORM_TILE_STYLE.solid,
+          symbol: base ? base.symbol : UNIFORM_TILE_STYLE.symbol
+        };
+      }
+      if (TILE_PALETTE[val]) return TILE_PALETTE[val];
+      const keys = Object.keys(TILE_PALETTE).map(Number);
+      const fallbackIdx = Math.abs(Math.round(isSequentialMode() ? val : Math.log2(Math.max(1, val)))) % keys.length;
+      return TILE_PALETTE[keys[fallbackIdx]];
+    }
+
+    function formatNumber(num) {
+      if (num < 10000) return String(num);
+      if (num < 1000000) {
+        const k = num / 1000;
+        return (Number.isInteger(k) ? k : k.toFixed(1)) + 'K';
+      }
+      const m = num / 1000000;
+      return (Number.isInteger(m) ? m : m.toFixed(1)) + 'M';
+    }
+
+    // --- 3. SPELSTATUS & OPSLAG ---
+    const STORAGE_KEY = '2248_nl_save_v1';
+
+    const DEFAULT_STATE = {
+      settings: {
+        theme: 'dark',
+        gridSize: '5x6',
+        showValidMoves: true,
+        maxPowerups: 2,
+        sound: true,
+        haptics: true,
+        maxTile: 'unlimited',
+        gameMode: 'classic',
+        showLiveSum: false,
+        autoShuffle: true,
+        showWords: false,
+        speakWords: false,
+        showDoublingMeter: false,
+        letterCase: 'upper',
+        alphabetDirection: 'asc',
+        selectedTables: [2, 5],
+        tablesMode: 'seq',
+        showEvenOdd: false,
+        showSplitDouble: false,
+        highlightVowels: false,
+        showLetterEmoji: false,
+        showTimer: false,
+        numberFormat: 'normal',
+        challengeMode: 'off',
+        challengeTarget: 512,
+        challengeMoves: 25,
+        challengeSeconds: 90,
+        challengeTargetMerges: 0,
+        enableMultiplier: false,
+        enableKeyboard: true,
+        monochromeTiles: false
+      },
+      stats: {
+        bestScore: 0,
+        highestTile: 2,
+        longestChain: 0,
+        gamesPlayed: 0
+      },
+      game: null
+    };
+
+    let appData = loadData();
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+          game: parsed.game || null
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {}
+    }
+
+    // --- 4. SPELVARIABELEN ---
+    let cols = 5;
+    let rows = 6;
+    let board = [];
+    let nextTileId = 1;
+    let score = 0;
+    let sessionLongestChain = 0;
+    let minSpawnValue = 2;
+    let powerups = { undo: 2, bomb: 2, swap: 2, shuffle: 1 };
+    let undoSnapshot = null;
+
+    let isDragging = false;
+    let chain = [];
+    let activePowerup = null;
+    let swapFirstCell = null;
+    let hintCells = [];
+    let isAnimating = false;
+    let currentCellSize = 64;
+    let kbCursor = null;
+
+    const appShell = document.getElementById('app-shell');
+    const gameLayout = document.getElementById('game-layout');
+    const headerSection = document.getElementById('header-section');
+    const hudSection = document.getElementById('hud-section');
+    const challengeBar = document.getElementById('challenge-bar');
+    const statusSection = document.getElementById('status-section');
+    const powerupsSection = document.getElementById('powerups-section');
+    const boardContainer = document.getElementById('board-container');
+    const gridCellsEl = document.getElementById('grid-cells');
+    const connectorSvg = document.getElementById('connector-svg');
+    const hudScoreEl = document.getElementById('hud-score');
+    const hudBestEl = document.getElementById('hud-best');
+    const hudMaxTileEl = document.getElementById('hud-max-tile');
+    const statusBanner = document.getElementById('status-banner');
+    const statusText = document.getElementById('status-text');
+    const mergePreviewPill = document.getElementById('merge-preview-pill');
+    const previewChainCount = document.getElementById('preview-chain-count');
+    const previewResultValue = document.getElementById('preview-result-value');
+    const doublingMeterBar = document.getElementById('doubling-meter-bar');
+
+    // --- 4B. SCHERMVULLENDE LAY-OUT BEREKENING ---
+    function fitLayout() {
+      if (!appShell || !boardContainer) return;
+
+      const shellRect = appShell.getBoundingClientRect();
+      const styles = getComputedStyle(appShell);
+      const padX = parseFloat(styles.paddingLeft || 0) + parseFloat(styles.paddingRight || 0);
+      const padY = parseFloat(styles.paddingTop || 0) + parseFloat(styles.paddingBottom || 0);
+
+      const availW = Math.max(240, shellRect.width - padX);
+      const availH = Math.max(300, shellRect.height - padY);
+
+      const layoutGap = parseFloat(getComputedStyle(gameLayout).gap || 10);
+      const visibleSections = [headerSection, hudSection, statusSection, powerupsSection];
+      if (!doublingMeterBar.classList.contains('hidden')) visibleSections.push(doublingMeterBar);
+      if (!challengeBar.classList.contains('hidden')) visibleSections.push(challengeBar);
+
+      let chromeH = 0;
+      for (const el of visibleSections) {
+        if (el) chromeH += el.getBoundingClientRect().height;
+      }
+      chromeH += layoutGap * visibleSections.length;
+
+      const maxBoardW = Math.min(availW, 1180);
+      const maxBoardH = Math.max(160, availH - chromeH);
+
+      const boardPadding = Math.max(6, Math.min(18, Math.min(maxBoardW, maxBoardH) * 0.022));
+      const gap = Math.max(4, Math.min(16, Math.min(maxBoardW / cols, maxBoardH / rows) * 0.11));
+
+      const innerW = Math.max(120, maxBoardW - boardPadding * 2);
+      const innerH = Math.max(120, maxBoardH - boardPadding * 2);
+
+      const cellW = (innerW - gap * (cols - 1)) / cols;
+      const cellH = (innerH - gap * (rows - 1)) / rows;
+      const cellSize = Math.max(28, Math.floor(Math.min(cellW, cellH)));
+      currentCellSize = cellSize;
+
+      const boardW = Math.round(cellSize * cols + gap * (cols - 1) + boardPadding * 2);
+      const boardH = Math.round(cellSize * rows + gap * (rows - 1) + boardPadding * 2);
+
+      const tileRadius = Math.max(10, Math.min(28, Math.round(cellSize * 0.2)));
+      const baseFontRatio = appData.settings.showWords ? 0.31 : 0.43;
+      const tileFont = Math.max(14, Math.min(54, Math.round(cellSize * baseFontRatio)));
+
+      document.documentElement.style.setProperty('--board-w', `${boardW}px`);
+      document.documentElement.style.setProperty('--board-h', `${boardH}px`);
+      document.documentElement.style.setProperty('--board-gap', `${Math.round(gap)}px`);
+      document.documentElement.style.setProperty('--tile-radius', `${tileRadius}px`);
+      document.documentElement.style.setProperty('--tile-font', `${tileFont}px`);
+      boardContainer.style.padding = `${Math.round(boardPadding)}px`;
+
+      if (chain.length > 0) requestAnimationFrame(updateChainVisuals);
+    }
+
+    // --- 5. HULPFUNCTIES VOOR BORD & REGELS ---
+    function parseGridDimensions() {
+      if (appData.settings.gridSize === '8x5') {
+        rows = 8;
+        cols = 5;
+        return;
+      }
+      const [c, r] = appData.settings.gridSize.split('x').map(Number);
+      cols = c || 5;
+      rows = r || 6;
+    }
+
+    function isUnlimitedPowerups() {
+      return appData.settings.maxPowerups === 'unlimited';
+    }
+
+    function isClassicUnlimitedMode() {
+      return appData.settings.gameMode === 'classic' && appData.settings.maxTile === 'unlimited';
+    }
+
+    function getMaxTileLimit() {
+      if (appData.settings.maxTile === 'unlimited') return Infinity;
+      const num = Number(appData.settings.maxTile);
+      if (!Number.isFinite(num) || num < 4) return Infinity;
+      if (appData.settings.gameMode === 'classic' || appData.settings.gameMode === 'sameOnly') {
+        const pow = Math.floor(Math.log2(num));
+        return Math.max(4, Math.pow(2, pow));
+      }
+      return Math.floor(num);
+    }
+
+    function getInitialPowerups() {
+      if (isUnlimitedPowerups()) {
+        return { undo: Infinity, bomb: Infinity, swap: Infinity, shuffle: Infinity };
+      }
+      const limit = Number(appData.settings.maxPowerups) || 2;
+      return { undo: limit, bomb: limit, swap: limit, shuffle: limit };
+    }
+
+    function triggerHaptic(ms = 12) {
+      if (appData.settings.haptics && navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch (e) {}
+      }
+    }
+
+    function showToast(message, accentClass = 'border-sky-400/50') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const existing = Array.from(container.children).find(el => el.textContent === message);
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.className = `toast-anim panel-card border-2 ${accentClass} px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-extrabold text-center`;
+      toast.style.backgroundColor = 'var(--bg-panel)';
+      toast.style.color = 'var(--text-primary)';
+      toast.style.opacity = '1';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 380);
+      }, 3400);
+    }
+
+    function getDefaultStatusText() {
+      if (isTablesMode()) {
+        const modeLabel = appData.settings.tablesMode === 'same' ? 'verbind gelijke' : 'sleep oplopend (bv. 2 → 4 → 6)';
+        return `Tafels ×${getActiveTables().join(', ×')}: ${modeLabel}`;
+      }
+      if (appData.settings.gameMode === 'alphabet') {
+        const dir = appData.settings.alphabetDirection || 'asc';
+        const isLower = appData.settings.letterCase === 'lower';
+        if (dir === 'desc') return isLower ? 'Achteruit (+ gelijk): z → z → y → x...' : 'Achteruit (+ gelijk): Z → Z → Y → X...';
+        if (dir === 'same') return isLower ? 'Gelijk: a → a → a...' : 'Gelijk: A → A → A...';
+        return isLower ? 'Optellend (+ gelijk): a → a → b → c...' : 'Optellend (+ gelijk): A → A → B → C...';
+      }
+      if (appData.settings.gameMode === 'plusOne') return 'Sleep in volgorde (+1): 1 → 2 → 3...';
+      if (appData.settings.gameMode === 'sameOnly') return 'Sleep alleen over gelijke getallen';
+      return 'Sleep over gelijke getallen om te verbinden';
+    }
+
+    function getSpawnPool() {
+      const maxLimit = getMaxTileLimit();
+      if (isTablesMode()) {
+        const tables = getActiveTables();
+        const pool = [];
+        tables.forEach(t => {
+          for (let m = 1; m <= 8; m++) {
+            const v = t * m;
+            if (maxLimit === Infinity || v <= maxLimit) {
+              const weight = m <= 4 ? 2 : 1;
+              for (let w = 0; w < weight; w++) pool.push(v);
+            }
+          }
+        });
+        return pool.length > 0 ? pool : [2, 4, 6];
+      }
+      if (appData.settings.gameMode === 'alphabet' && appData.settings.alphabetDirection === 'same') return [1, 2, 3, 4, 5, 6];
+      if (appData.settings.gameMode === 'alphabet' && appData.settings.alphabetDirection === 'desc') return [26, 25, 24, 23, 22, 26, 25, 24];
+
+      if (isSequentialMode()) {
+        const currentMax = getCurrentBoardMax();
+        const cap = appData.settings.gameMode === 'alphabet' ? 25 : (maxLimit === Infinity ? 12 : Math.max(1, maxLimit - 1));
+        const maxSpawn = Math.max(2, Math.min(cap, Math.max(4, currentMax - 1)));
+        const minSpawn = Math.max(1, maxSpawn - 3);
+        const weighted = [];
+        for (let v = minSpawn; v <= maxSpawn; v++) weighted.push(v, v);
+        if (minSpawn > 1) weighted.push(minSpawn - 1);
+        return weighted;
+      }
+
+      const currentMax = getCurrentBoardMax();
+      const base = isClassicUnlimitedMode() ? minSpawnValue : 2;
+      const pool = [];
+      for (let i = 0; i < 4; i++) {
+        const val = base * Math.pow(2, i);
+        const withinBoard = val <= Math.max(16, currentMax / 4);
+        const withinCap = maxLimit === Infinity || val <= Math.max(2, maxLimit / 2);
+        if (withinBoard && withinCap) pool.push(val);
+      }
+      if (pool.length === 0) pool.push(base);
+      const weighted = [];
+      pool.forEach((v, idx) => {
+        const weight = Math.max(1, 4 - idx);
+        for (let w = 0; w < weight; w++) weighted.push(v);
+      });
+      return weighted;
+    }
+
+    function randomSpawnValue() {
+      const pool = getSpawnPool();
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function maybeRollMultiplier() {
+      return Boolean(appData.settings.enableMultiplier && Math.random() < 0.07);
+    }
+
+    function getCurrentBoardMax() {
+      let max = isSequentialMode() ? 1 : 2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c] && board[r][c].value > max) max = board[r][c].value;
+        }
+      }
+      return max;
+    }
+
+    function chainHasMultiplier(selectedChain) {
+      return selectedChain.some(p => board[p.r] && board[p.r][p.c] && board[p.r][p.c].isMultiplier);
+    }
+
+    function calculateMergeResult(selectedChain) {
+      if (selectedChain.length === 0) return 0;
+
+      let result = 0;
+      if (isTablesMode()) {
+        const lastVal = board[selectedChain[selectedChain.length - 1].r][selectedChain[selectedChain.length - 1].c].value;
+        if (appData.settings.tablesMode === 'same') {
+          result = lastVal + getTableStepForValue(lastVal);
+        } else {
+          const firstVal = board[selectedChain[0].r][selectedChain[0].c].value;
+          result = lastVal + getTableStepForValue(firstVal);
+        }
+      } else if (appData.settings.gameMode === 'alphabet') {
+        const lastVal = board[selectedChain[selectedChain.length - 1].r][selectedChain[selectedChain.length - 1].c].value;
+        const dir = appData.settings.alphabetDirection || 'asc';
+        result = dir === 'desc' ? Math.max(1, lastVal - 1) : Math.min(26, lastVal + 1);
+      } else if (isSequentialMode()) {
+        const lastVal = board[selectedChain[selectedChain.length - 1].r][selectedChain[selectedChain.length - 1].c].value;
+        result = lastVal + 1;
+      } else {
+        let sum = 0;
+        for (const pos of selectedChain) sum += board[pos.r][pos.c].value;
+        const power = Math.ceil(Math.log2(sum));
+        result = Math.pow(2, Math.max(1, power));
+      }
+
+      if (chainHasMultiplier(selectedChain)) {
+        result = appData.settings.gameMode === 'alphabet' ? Math.min(26, result + 1) : result * 2;
+      }
+      return result;
+    }
+
+    function isAdjacent(a, b) {
+      const dr = Math.abs(a.r - b.r);
+      const dc = Math.abs(a.c - b.c);
+      return (dr <= 1 && dc <= 1) && !(dr === 0 && dc === 0);
+    }
+
+    function isValidNextCell(r, c) {
+      if (chain.length === 0) return true;
+      if (chain.some(item => item.r === r && item.c === c)) return false;
+
+      const lastPos = chain[chain.length - 1];
+      if (!isAdjacent(lastPos, { r, c })) return false;
+
+      const lastVal = board[lastPos.r][lastPos.c].value;
+      const candVal = board[r][c].value;
+
+      if (isTablesMode()) {
+        if (appData.settings.tablesMode === 'same') return candVal === lastVal;
+        const firstVal = board[chain[0].r][chain[0].c].value;
+        return candVal === lastVal + getTableStepForValue(firstVal);
+      }
+      if (appData.settings.gameMode === 'alphabet') {
+        const dir = appData.settings.alphabetDirection || 'asc';
+        if (dir === 'desc') return candVal === lastVal || candVal === lastVal - 1;
+        if (dir === 'same') return candVal === lastVal;
+        return candVal === lastVal || candVal === lastVal + 1;
+      }
+      if (isSequentialMode()) return candVal === lastVal + 1;
+      if (appData.settings.gameMode === 'sameOnly') return candVal === lastVal;
+
+      return chain.length === 1 ? candVal === lastVal : (candVal === lastVal || candVal === lastVal * 2);
+    }
+
+    function hasAnyValidMove() {
+      const mode = appData.settings.gameMode;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const val = board[r][c].value;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                const nVal = board[nr][nc].value;
+                if (mode === 'plusOne') {
+                  if (nVal === val + 1) return true;
+                } else if (mode === 'alphabet') {
+                  const dir = appData.settings.alphabetDirection || 'asc';
+                  if (dir === 'desc' && (nVal === val || nVal === val - 1)) return true;
+                  if (dir === 'same' && nVal === val) return true;
+                  if (dir === 'asc' && (nVal === val || nVal === val + 1)) return true;
+                } else if (mode === 'tables' && appData.settings.tablesMode !== 'same') {
+                  if (nVal === val + getTableStepForValue(val)) return true;
+                } else {
+                  if (nVal === val) return true;
+                }
+              }
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function findBestHintChain() {
+      let bestChain = [];
+      const mode = appData.settings.gameMode;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const visited = new Set([`${r},${c}`]);
+          const current = [{ r, c }];
+
+          function dfs(currChain) {
+            if (currChain.length > bestChain.length && currChain.length >= 2) bestChain = [...currChain];
+            if (currChain.length >= 6) return;
+
+            const last = currChain[currChain.length - 1];
+            const lastVal = board[last.r][last.c].value;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = last.r + dr;
+                const nc = last.c + dc;
+                const key = `${nr},${nc}`;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited.has(key)) {
+                  const candVal = board[nr][nc].value;
+                  let valid = false;
+                  if (mode === 'plusOne') valid = candVal === lastVal + 1;
+                  else if (mode === 'alphabet') {
+                    const dir = appData.settings.alphabetDirection || 'asc';
+                    valid = dir === 'desc'
+                      ? (candVal === lastVal || candVal === lastVal - 1)
+                      : (dir === 'same' ? candVal === lastVal : (candVal === lastVal || candVal === lastVal + 1));
+                  } else if (mode === 'tables' && appData.settings.tablesMode !== 'same') {
+                    const firstVal = board[currChain[0].r][currChain[0].c].value;
+                    valid = candVal === lastVal + getTableStepForValue(firstVal);
+                  } else if (mode === 'sameOnly' || mode === 'tables') valid = candVal === lastVal;
+                  else valid = currChain.length === 1 ? candVal === lastVal : (candVal === lastVal || candVal === lastVal * 2);
+
+                  if (valid) {
+                    visited.add(key);
+                    currChain.push({ r: nr, c: nc });
+                    dfs(currChain);
+                    currChain.pop();
+                    visited.delete(key);
+                  }
+                }
+              }
+            }
+          }
+          dfs(current);
+        }
+      }
+      return bestChain;
+    }
+
+    function autoShuffleBoard(silent = false) {
+      const allTiles = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) allTiles.push(board[r][c]);
+
+      let attempts = 0;
+      do {
+        for (let i = allTiles.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [allTiles[i], allTiles[j]] = [allTiles[j], allTiles[i]];
+        }
+        let idx = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            board[r][c] = allTiles[idx++];
+            board[r][c].isMerged = true;
+          }
+        }
+        attempts++;
+      } while (!hasAnyValidMove() && attempts < 25);
+
+      if (!hasAnyValidMove() && rows >= 1 && cols >= 2) {
+        board[0][1].value = isSequentialMode() ? board[0][0].value + 1 : board[0][0].value;
+        board[0][1].isMerged = true;
+      }
+
+      if (!silent) {
+        sound.playPowerup();
+        showToast('Geen zetten meer — bord automatisch gehusseld!', 'border-emerald-400');
+      }
+      renderBoard();
+      persistCurrentGame();
+    }
+
+    function handleNoMovesAvailable() {
+      if (appData.settings.autoShuffle) autoShuffleBoard(false);
+      else showGameOver();
+    }
+
+    // --- 6. SPEL INITIALISEREN & OPSLAAN ---
+    function startNewGame(incrementPlayed = true) {
+      parseGridDimensions();
+      score = 0;
+      sessionLongestChain = 0;
+      minSpawnValue = isSequentialMode() ? 1 : 2;
+      powerups = getInitialPowerups();
+      undoSnapshot = null;
+      chain = [];
+      isDragging = false;
+      activePowerup = null;
+      swapFirstCell = null;
+      hintCells = [];
+      kbCursor = { r: 0, c: 0 };
+
+      if (incrementPlayed) appData.stats.gamesPlayed += 1;
+
+      const maxLimit = getMaxTileLimit();
+      let startOptions;
+      if (isTablesMode()) {
+        const tables = getActiveTables();
+        startOptions = [];
+        tables.forEach(t => {
+          for (let m = 1; m <= 5; m++) {
+            const v = t * m;
+            if (maxLimit === Infinity || v <= maxLimit) startOptions.push(v);
+          }
+        });
+      } else if (appData.settings.gameMode === 'alphabet') {
+        startOptions = appData.settings.alphabetDirection === 'desc' ? [26, 25, 24, 23, 22] : [1, 2, 3, 4];
+      } else if (appData.settings.gameMode === 'plusOne') {
+        startOptions = [1, 2, 3, 4].filter(v => maxLimit === Infinity || v < maxLimit);
+      } else {
+        startOptions = [2, 2, 4, 4, 8].filter(v => maxLimit === Infinity || v < maxLimit);
+      }
+      const fallbackVal = isTablesMode() ? (getActiveTables()[0] || 2) : (isSequentialMode() ? 1 : 2);
+      const safeOptions = startOptions.length > 0 ? startOptions : [fallbackVal];
+
+      let attempts = 0;
+      do {
+        board = [];
+        for (let r = 0; r < rows; r++) {
+          const rowArr = [];
+          for (let c = 0; c < cols; c++) {
+            rowArr.push({
+              id: nextTileId++,
+              value: safeOptions[Math.floor(Math.random() * safeOptions.length)],
+              isNew: true,
+              isMerged: false,
+              dropSteps: rows - r,
+              isMultiplier: maybeRollMultiplier()
+            });
+          }
+          board.push(rowArr);
+        }
+        attempts++;
+      } while (!hasAnyValidMove() && attempts < 50);
+
+      if (!hasAnyValidMove() && rows >= 1 && cols >= 2) {
+        const firstVal = board[0][0].value;
+        if (isTablesMode()) board[0][1].value = appData.settings.tablesMode === 'same' ? firstVal : firstVal + getTableStepForValue(firstVal);
+        else if (appData.settings.gameMode === 'alphabet') {
+          const dir = appData.settings.alphabetDirection || 'asc';
+          board[0][1].value = dir === 'desc' ? Math.max(1, firstVal - 1) : (dir === 'same' ? firstVal : Math.min(26, firstVal + 1));
+        } else if (appData.settings.gameMode === 'plusOne') board[0][1].value = firstVal + 1;
+        else board[0][1].value = firstVal;
+      }
+
+      persistCurrentGame();
+      updateHUD();
+      resetTimer();
+      renderBoard();
+      clearChainUI();
+      setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+    }
+
+    function persistCurrentGame() {
+      appData.game = {
+        cols, rows, score, sessionLongestChain, minSpawnValue,
+        powerups: isUnlimitedPowerups()
+          ? { undo: 'unlimited', bomb: 'unlimited', swap: 'unlimited', shuffle: 'unlimited' }
+          : { ...powerups },
+        board: board.map(row => row.map(cell => ({
+          id: cell.id,
+          value: cell.value,
+          isMultiplier: Boolean(cell.isMultiplier)
+        })))
+      };
+      saveData();
+    }
+
+    function restoreSavedGame() {
+      const g = appData.game;
+      if (!g || !g.board || g.board.length !== g.rows) {
+        startNewGame(true);
+        return;
+      }
+      cols = g.cols;
+      rows = g.rows;
+      score = g.score || 0;
+      sessionLongestChain = g.sessionLongestChain || 0;
+      minSpawnValue = g.minSpawnValue || (isSequentialMode() ? 1 : 2);
+      kbCursor = { r: 0, c: 0 };
+
+      if (isUnlimitedPowerups()) {
+        powerups = { undo: Infinity, bomb: Infinity, swap: Infinity, shuffle: Infinity };
+      } else {
+        const fallback = Number(appData.settings.maxPowerups) || 2;
+        const savedPu = g.powerups || {};
+        powerups = {
+          undo: savedPu.undo === 'unlimited' ? fallback : (savedPu.undo ?? fallback),
+          bomb: savedPu.bomb === 'unlimited' ? fallback : (savedPu.bomb ?? fallback),
+          swap: savedPu.swap === 'unlimited' ? fallback : (savedPu.swap ?? fallback),
+          shuffle: savedPu.shuffle === 'unlimited' ? fallback : (savedPu.shuffle ?? fallback)
+        };
+      }
+
+      board = g.board.map(row => row.map(cell => ({
+        id: cell.id || nextTileId++,
+        value: cell.value,
+        isNew: false,
+        isMerged: false,
+        dropSteps: 0,
+        isMultiplier: Boolean(cell.isMultiplier)
+      })));
+
+      updateHUD();
+      resetTimer();
+      renderBoard();
+      setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+      if (!hasAnyValidMove()) handleNoMovesAvailable();
+    }
+
+    function saveUndoSnapshot() {
+      undoSnapshot = {
+        score, minSpawnValue,
+        challengeMovesLeft, challengeMergesDone,
+        board: board.map(row => row.map(cell => ({
+          id: cell.id, value: cell.value, isMultiplier: Boolean(cell.isMultiplier)
+        })))
+      };
+    }
+
+    // --- 7. VERDUBBELMETER RENDEREN ---
+    function renderDoublingMeter() {
+      if (!appData.settings.showDoublingMeter) {
+        doublingMeterBar.classList.add('hidden');
+        doublingMeterBar.classList.remove('flex');
+        fitLayout();
+        return;
+      }
+
+      doublingMeterBar.classList.remove('hidden');
+      doublingMeterBar.classList.add('flex');
+
+      const currentMax = getCurrentBoardMax();
+      const maxLimit = getMaxTileLimit();
+      let steps = [];
+      if (appData.settings.gameMode === 'alphabet') {
+        const top = Math.min(26, Math.max(10, currentMax + 2));
+        for (let v = 1; v <= top; v++) steps.push(v);
+      } else if (appData.settings.gameMode === 'plusOne') {
+        const top = Math.min(maxLimit === Infinity ? 12 : maxLimit, Math.max(10, currentMax + 1));
+        for (let v = 1; v <= top; v++) steps.push(v);
+      } else {
+        let v = 2;
+        const ceiling = maxLimit === Infinity ? Math.max(2048, currentMax * 2) : maxLimit;
+        while (v <= ceiling && steps.length < 14) { steps.push(v); v *= 2; }
+      }
+
+      doublingMeterBar.innerHTML = steps.map((val, idx) => {
+        const style = getTileStyle(val);
+        const reached = val <= currentMax;
+        const isCurrent = val === currentMax;
+        return `
+          <div class="meter-step shrink-0 px-2.5 py-1 rounded-lg text-xs font-black text-white ${isCurrent ? 'active' : (reached ? 'opacity-95' : 'opacity-40')}" style="background: ${style.bg};">
+            ${formatTileValue(val)}
+          </div>
+          ${idx < steps.length - 1 ? '<span class="text-[10px] opacity-40 font-bold shrink-0">→</span>' : ''}
+        `;
+      }).join('');
+      fitLayout();
+    }
+
+    // --- 8. RENDEREN VAN BORD & UI ---
+    function renderBoard() {
+      boardContainer.classList.toggle('grid-tall', rows >= 8);
+      gridCellsEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      gridCellsEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      gridCellsEl.innerHTML = '';
+
+      const showWords = appData.settings.showWords;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          const slot = document.createElement('div');
+          slot.className = 'tile-slot';
+          slot.dataset.r = r;
+          slot.dataset.c = c;
+
+          if (cell) {
+            const style = getTileStyle(cell.value);
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.style.background = style.bg;
+            tile.dataset.r = r;
+            tile.dataset.c = c;
+
+            if (cell.isNew || cell.dropSteps > 0) {
+              tile.classList.add('anim-drop');
+              tile.style.setProperty('--drop-from', `-${Math.min(260, (cell.dropSteps || 1) * 52)}px`);
+              cell.isNew = false;
+              cell.dropSteps = 0;
+            }
+            if (cell.isMerged) {
+              tile.classList.add('anim-merge');
+              cell.isMerged = false;
+            }
+            if (hintCells.some(h => h.r === r && h.c === c)) tile.classList.add('hint-highlight');
+            if (swapFirstCell && swapFirstCell.r === r && swapFirstCell.c === c) tile.classList.add('swap-first');
+            if (cell.isMultiplier) tile.classList.add('has-multiplier');
+            if (appData.settings.enableKeyboard && kbCursor && kbCursor.r === r && kbCursor.c === c) {
+              tile.classList.add('kb-focus');
+            }
+
+            const formatted = formatTileValue(cell.value);
+            const isAlpha = appData.settings.gameMode === 'alphabet';
+            const wordText = (showWords && !isAlpha) ? numberToDutchWord(cell.value) : '';
+
+            if (formatted.length >= 7) tile.classList.add('tile-xxlong-text');
+            else if (formatted.length >= 5) tile.classList.add('tile-xlong-text');
+            else if (formatted.length >= 4) tile.classList.add('tile-long-text');
+            if (wordText) tile.classList.add('has-word-label');
+
+            const isVowel = isAlpha && VOWEL_INDICES.has(cell.value);
+            if (isVowel && appData.settings.highlightVowels) tile.classList.add('vowel-highlight');
+            const vowelStarHtml = (isVowel && appData.settings.highlightVowels) ? '<span class="vowel-star">★</span>' : '';
+            const isEven = !isAlpha && (cell.value % 2 === 0);
+            if (isEven && appData.settings.showEvenOdd) tile.classList.add('even-highlight');
+            const evenStarHtml = (isEven && appData.settings.showEvenOdd) ? '<span class="even-star">★</span>' : '';
+            const eoHtml = (!isAlpha && appData.settings.showEvenOdd) ? `<span class="eo-badge">${isEven ? 'E' : 'O'}</span>` : '';
+            const multHtml = cell.isMultiplier ? '<span class="mult-badge">×2</span>' : '';
+            const emojiData = isAlpha && appData.settings.showLetterEmoji ? LETTER_EMOJIS[Math.max(1, Math.min(26, cell.value))] : null;
+            const emojiHtml = emojiData ? `<span class="letter-emoji" title="${emojiData.word}">${emojiData.emoji}</span>` : '';
+
+            const wordSizeClass = wordText.length >= 18 ? 'word-xlong' : (wordText.length >= 12 ? 'word-long' : '');
+            const wordHtml = wordText
+              ? `<span class="word-badge ${wordSizeClass}" title="${wordText}">${wordText}</span>`
+              : '';
+
+            tile.innerHTML = `
+              ${eoHtml}
+              ${evenStarHtml}
+              ${vowelStarHtml}
+              <span class="tile-value tracking-tight drop-shadow-sm">${formatted}</span>
+              ${emojiHtml}
+              ${wordHtml}
+              ${multHtml}
+              <span class="cb-badge">${style.symbol}</span>
+            `;
+            slot.appendChild(tile);
+          }
+          gridCellsEl.appendChild(slot);
+        }
+      }
+
+      boardContainer.classList.toggle('board-powerup-target', activePowerup !== null);
+      updatePowerupButtons();
+      renderDoublingMeter();
+      fitLayout();
+    }
+
+    function applyHudValueFit(el, text) {
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove('hud-len-med', 'hud-len-long', 'hud-len-xlong');
+      const len = String(text).length;
+      if (len >= 12) el.classList.add('hud-len-xlong');
+      else if (len >= 9) el.classList.add('hud-len-long');
+      else if (len >= 7) el.classList.add('hud-len-med');
+    }
+
+    function updateHUD() {
+      const scoreText = score.toLocaleString('nl-NL');
+      const currentMax = getCurrentBoardMax();
+      if (score > appData.stats.bestScore) appData.stats.bestScore = score;
+      if (currentMax > appData.stats.highestTile) appData.stats.highestTile = currentMax;
+      const bestText = appData.stats.bestScore.toLocaleString('nl-NL');
+      const maxText = formatTileValue(currentMax);
+
+      applyHudValueFit(hudScoreEl, scoreText);
+      applyHudValueFit(hudBestEl, bestText);
+      applyHudValueFit(hudMaxTileEl, maxText);
+    }
+
+    function formatPowerupCount(val) {
+      return val === Infinity || val === 'unlimited' ? '∞' : val;
+    }
+
+    function updatePowerupButtons() {
+      document.getElementById('badge-undo').textContent = formatPowerupCount(powerups.undo);
+      document.getElementById('badge-bomb').textContent = formatPowerupCount(powerups.bomb);
+      document.getElementById('badge-swap').textContent = formatPowerupCount(powerups.swap);
+      document.getElementById('badge-shuffle').textContent = formatPowerupCount(powerups.shuffle);
+      document.getElementById('pu-undo').disabled = powerups.undo <= 0 || !undoSnapshot;
+      document.getElementById('pu-bomb').disabled = powerups.bomb <= 0;
+      document.getElementById('pu-swap').disabled = powerups.swap <= 0;
+      document.getElementById('pu-shuffle').disabled = powerups.shuffle <= 0;
+    }
+
+    function setStatusBanner(text, dotColor = 'bg-emerald-400') {
+      statusText.textContent = text;
+      statusBanner.querySelector('span:first-child').className = `w-2.5 h-2.5 rounded-full ${dotColor} shrink-0`;
+    }
+
+    // --- 9. KETTING VISUALISATIE (SVG LIJNEN & PREVIEW) ---
+    function updateChainVisuals() {
+      const tileEls = gridCellsEl.querySelectorAll('.tile');
+      const showHints = appData.settings.showValidMoves !== false;
+      boardContainer.classList.toggle('board-dragging', chain.length > 0);
+      boardContainer.classList.toggle('show-valid-hints', chain.length > 0 && showHints);
+
+      tileEls.forEach(el => {
+        const r = Number(el.dataset.r);
+        const c = Number(el.dataset.c);
+        const isSel = chain.some(item => item.r === r && item.c === c);
+        const isValid = showHints && !isSel && chain.length > 0 && isValidNextCell(r, c);
+        el.classList.toggle('selected', isSel);
+        el.classList.toggle('valid-next', isValid);
+        if (appData.settings.enableKeyboard) {
+          el.classList.toggle('kb-focus', Boolean(kbCursor && kbCursor.r === r && kbCursor.c === c));
+        }
+      });
+
+      connectorSvg.innerHTML = '';
+      if (chain.length > 0) {
+        const boardRect = boardContainer.getBoundingClientRect();
+        const points = chain.map(pos => {
+          const slot = gridCellsEl.querySelector(`.tile-slot[data-r="${pos.r}"][data-c="${pos.c}"]`);
+          if (!slot) return null;
+          const rect = slot.getBoundingClientRect();
+          return { x: rect.left - boardRect.left + rect.width / 2, y: rect.top - boardRect.top + rect.height / 2 };
+        }).filter(Boolean);
+
+        const lastVal = board[chain[chain.length - 1].r][chain[chain.length - 1].c].value;
+        const resultVal = chain.length >= 2 ? calculateMergeResult(chain) : lastVal;
+        const hasMult = chainHasMultiplier(chain);
+        const lineStyle = getTileStyle(resultVal);
+        const outerWidth = Math.max(8, Math.round(currentCellSize * 0.16));
+        const innerWidth = Math.max(3, Math.round(outerWidth * 0.35));
+
+        if (points.length >= 2) {
+          const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          polyline.setAttribute('points', points.map(p => `${p.x},${p.y}`).join(' '));
+          polyline.setAttribute('fill', 'none');
+          polyline.setAttribute('stroke', hasMult ? '#facc15' : lineStyle.solid);
+          polyline.setAttribute('stroke-width', String(outerWidth));
+          polyline.setAttribute('stroke-linecap', 'round');
+          polyline.setAttribute('stroke-linejoin', 'round');
+          polyline.setAttribute('opacity', '0.88');
+          connectorSvg.appendChild(polyline);
+
+          const innerLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          innerLine.setAttribute('points', points.map(p => `${p.x},${p.y}`).join(' '));
+          innerLine.setAttribute('fill', 'none');
+          innerLine.setAttribute('stroke', '#ffffff');
+          innerLine.setAttribute('stroke-width', String(innerWidth));
+          innerLine.setAttribute('stroke-linecap', 'round');
+          innerLine.setAttribute('stroke-linejoin', 'round');
+          innerLine.setAttribute('opacity', '0.9');
+          connectorSvg.appendChild(innerLine);
+        }
+
+        statusBanner.classList.add('hidden');
+        mergePreviewPill.classList.remove('hidden');
+        mergePreviewPill.classList.add('flex');
+        mergePreviewPill.style.background = lineStyle.bg;
+
+        if (chain.length === 1) {
+          previewChainCount.textContent = hasMult ? '1 tegel (×2!)' : '1 tegel';
+          if (appData.settings.gameMode === 'alphabet') {
+            const dir = appData.settings.alphabetDirection || 'asc';
+            if (dir === 'desc') {
+              previewResultValue.textContent = lastVal > 1
+                ? `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal)} of ${formatTileValue(lastVal - 1)})`
+                : `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal)})`;
+            } else if (dir === 'same') {
+              previewResultValue.textContent = `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal)})`;
+            } else {
+              previewResultValue.textContent = lastVal < 26
+                ? `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal)} of ${formatTileValue(lastVal + 1)})`
+                : `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal)})`;
+            }
+          } else {
+            previewResultValue.textContent = isSequentialMode()
+              ? `${formatTileValue(lastVal)} (zoek ${formatTileValue(lastVal + 1)})`
+              : `${formatTileValue(lastVal)} (zoek gelijke)`;
+          }
+        } else {
+          if (appData.settings.showLiveSum) {
+            previewChainCount.textContent = isSequentialMode()
+              ? chain.map(p => formatTileValue(board[p.r][p.c].value)).join(' → ')
+              : chain.map(p => formatTileValue(board[p.r][p.c].value)).join(' + ');
+          } else {
+            previewChainCount.textContent = `${chain.length} tegels${hasMult ? ' • ×2 BONUS' : ''}`;
+          }
+          previewResultValue.textContent = (appData.settings.showSplitDouble && appData.settings.gameMode !== 'alphabet')
+            ? `${formatTileValue(resultVal)} (${getSplitDoubleText(resultVal)})`
+            : formatTileValue(resultVal);
+        }
+      } else {
+        clearChainUI();
+      }
+    }
+
+    function clearChainUI() {
+      boardContainer.classList.remove('board-dragging', 'show-valid-hints');
+      connectorSvg.innerHTML = '';
+      gridCellsEl.querySelectorAll('.tile').forEach(el => el.classList.remove('selected', 'valid-next'));
+      mergePreviewPill.classList.add('hidden');
+      mergePreviewPill.classList.remove('flex');
+      statusBanner.classList.remove('hidden');
+    }
+
+    // --- 10. SAMENVOEGEN & ZWAARTEKRACHT ---
+    function finishChallenge(isWin, title, desc) {
+      challengeEnded = true;
+      if (timerInterval) clearInterval(timerInterval);
+      const wrap = document.getElementById('go-icon-wrap');
+      wrap.className = isWin
+        ? 'w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center'
+        : 'w-16 h-16 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center';
+      document.getElementById('go-title').textContent = title;
+      document.getElementById('go-desc').textContent = desc;
+      document.getElementById('go-score').textContent = score.toLocaleString('nl-NL');
+      document.getElementById('go-max-tile').textContent = formatTileValue(getCurrentBoardMax());
+      document.getElementById('go-chain').textContent = challengeMergesDone;
+      openModal('modal-gameover');
+    }
+
+    function executeMerge() {
+      if (chain.length < 2) {
+        chain = [];
+        clearChainUI();
+        return;
+      }
+      if (challengeEnded) {
+        chain = [];
+        clearChainUI();
+        return;
+      }
+
+      isAnimating = true;
+      saveUndoSnapshot();
+
+      const chainLen = chain.length;
+      const usedMultiplier = chainHasMultiplier(chain);
+      if (chainLen > sessionLongestChain) sessionLongestChain = chainLen;
+      if (chainLen > appData.stats.longestChain) appData.stats.longestChain = chainLen;
+
+      const resultVal = calculateMergeResult(chain);
+      const targetPos = chain[chain.length - 1];
+      const maxLimit = appData.settings.gameMode === 'alphabet' ? 26 : getMaxTileLimit();
+      const reachedCap = maxLimit !== Infinity && resultVal >= maxLimit;
+
+      const comboBonus = chainLen >= 4 ? Math.round(resultVal * 0.25 * (chainLen - 3)) : 0;
+      const gainedPoints = resultVal + comboBonus + (reachedCap ? resultVal : 0);
+      score += gainedPoints;
+      challengeMergesDone += 1;
+
+      if (appData.settings.challengeMode === 'moves') {
+        challengeMovesLeft = Math.max(0, challengeMovesLeft - 1);
+      }
+
+      if (chainLen >= 7 && !isUnlimitedPowerups()) {
+        const keys = ['undo', 'bomb', 'swap', 'shuffle'];
+        const randomPu = keys[Math.floor(Math.random() * keys.length)];
+        powerups[randomPu] += 1;
+        showToast(`Superketting (${chainLen})! +1 Extra verdiend!`, 'border-amber-400');
+      }
+
+      spawnFloatingScore(
+        targetPos.r,
+        targetPos.c,
+        `+${formatNumber(gainedPoints)}${usedMultiplier ? ' (×2!)' : ''}`
+      );
+
+      for (let i = 0; i < chain.length - 1; i++) {
+        board[chain[i].r][chain[i].c] = null;
+      }
+
+      if (reachedCap) {
+        board[targetPos.r][targetPos.c] = null;
+        showToast(
+          appData.settings.gameMode === 'alphabet'
+            ? `Hoera! Letter ${formatTileValue(26)} behaald! (+bonus)`
+            : `Hoera! Doelgetal ${formatTileValue(maxLimit)} behaald! (+bonus)`,
+          'border-amber-400'
+        );
+      } else {
+        board[targetPos.r][targetPos.c] = {
+          id: nextTileId++,
+          value: resultVal,
+          isNew: false,
+          isMerged: true,
+          dropSteps: 0,
+          isMultiplier: false
+        };
+      }
+
+      sound.playMerge(chainLen);
+      triggerHaptic(22);
+      speakDutchNumber(resultVal);
+
+      chain = [];
+      clearChainUI();
+
+      if (isClassicUnlimitedMode()) checkMilestoneElimination(resultVal);
+      applyGravityAndRefill();
+
+      updateHUD();
+      updateChallengeUI();
+      renderBoard();
+      persistCurrentGame();
+
+      if (appData.settings.challengeMode === 'moves') {
+        const target = Number(appData.settings.challengeTarget) || 512;
+        if (resultVal >= target || getCurrentBoardMax() >= target) {
+          setTimeout(() => finishChallenge(true, 'Doel behaald! 🎉', `Je bereikte ${formatTileValue(target)} met nog ${challengeMovesLeft} zetten over.`), 320);
+        } else if (challengeMovesLeft <= 0) {
+          setTimeout(() => finishChallenge(false, 'Zetten op!', `Doel ${formatTileValue(target)} net niet gehaald. Probeer het opnieuw!`), 320);
+        }
+      }
+
+      setTimeout(() => {
+        isAnimating = false;
+        if (!challengeEnded && !hasAnyValidMove()) handleNoMovesAvailable();
+      }, 300);
+    }
+
+    function checkMilestoneElimination(createdVal) {
+      const milestoneThreshold = minSpawnValue * 512;
+      if (createdVal >= milestoneThreshold) {
+        const eliminatedVal = minSpawnValue;
+        minSpawnValue *= 2;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (board[r][c] && board[r][c].value === eliminatedVal) board[r][c] = null;
+          }
+        }
+        showToast(`Mijlpaal ${formatTileValue(createdVal)}! Alle ${formatTileValue(eliminatedVal)}-tegels opgeruimd!`, 'border-purple-400');
+      }
+    }
+
+    function applyGravityAndRefill() {
+      for (let c = 0; c < cols; c++) {
+        let writeRow = rows - 1;
+        for (let r = rows - 1; r >= 0; r--) {
+          if (board[r][c] !== null) {
+            const tile = board[r][c];
+            tile.dropSteps = writeRow - r;
+            board[r][c] = null;
+            board[writeRow][c] = tile;
+            writeRow--;
+          }
+        }
+        const emptyCount = writeRow + 1;
+        for (let r = writeRow; r >= 0; r--) {
+          board[r][c] = {
+            id: nextTileId++,
+            value: randomSpawnValue(),
+            isNew: true,
+            isMerged: false,
+            dropSteps: emptyCount,
+            isMultiplier: maybeRollMultiplier()
+          };
+        }
+      }
+    }
+
+    function spawnFloatingScore(r, c, text) {
+      const slot = gridCellsEl.querySelector(`.tile-slot[data-r="${r}"][data-c="${c}"]`);
+      if (!slot) return;
+      const boardRect = boardContainer.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'floating-score';
+      el.textContent = text;
+      el.style.left = `${slotRect.left - boardRect.left + slotRect.width / 2}px`;
+      el.style.top = `${slotRect.top - boardRect.top + slotRect.height * 0.25}px`;
+      boardContainer.appendChild(el);
+      setTimeout(() => el.remove(), 2100);
+    }
+
+    // --- 11. POINTER / TOUCH INPUT HANDLERS ---
+    function getCellFromClientPoint(clientX, clientY) {
+      const slots = gridCellsEl.querySelectorAll('.tile-slot');
+      for (const slot of slots) {
+        const rect = slot.getBoundingClientRect();
+        const padX = rect.width * 0.08;
+        const padY = rect.height * 0.08;
+        if (
+          clientX >= rect.left + padX && clientX <= rect.right - padX &&
+          clientY >= rect.top + padY && clientY <= rect.bottom - padY
+        ) {
+          return { r: Number(slot.dataset.r), c: Number(slot.dataset.c) };
+        }
+      }
+      return null;
+    }
+
+    function handlePointerDown(e) {
+      if (isAnimating || challengeEnded) return;
+      if (e.button !== undefined && e.button !== 0) return;
+
+      if (hintCells.length > 0) {
+        hintCells = [];
+        renderBoard();
+      }
+
+      const cell = getCellFromClientPoint(e.clientX, e.clientY);
+      if (!cell) return;
+      kbCursor = { ...cell };
+
+      if (activePowerup === 'bomb') { handleBombClick(cell.r, cell.c); return; }
+      if (activePowerup === 'swap') { handleSwapClick(cell.r, cell.c); return; }
+
+      isDragging = true;
+      chain = [cell];
+      sound.playChainStep(0);
+      triggerHaptic(10);
+      speakDutchNumber(board[cell.r][cell.c].value);
+      updateChainVisuals();
+    }
+
+    function handlePointerMove(e) {
+      if (!isDragging || isAnimating) return;
+      const cell = getCellFromClientPoint(e.clientX, e.clientY);
+      if (!cell) return;
+
+      const lastPos = chain[chain.length - 1];
+      if (lastPos.r === cell.r && lastPos.c === cell.c) return;
+
+      if (chain.length >= 2) {
+        const prevPos = chain[chain.length - 2];
+        if (prevPos.r === cell.r && prevPos.c === cell.c) {
+          chain.pop();
+          sound.playChainStep(chain.length - 1);
+          triggerHaptic(8);
+          updateChainVisuals();
+          return;
+        }
+      }
+
+      if (isValidNextCell(cell.r, cell.c)) {
+        chain.push(cell);
+        kbCursor = { ...cell };
+        sound.playChainStep(chain.length - 1);
+        triggerHaptic(10);
+        speakDutchNumber(board[cell.r][cell.c].value);
+        updateChainVisuals();
+      }
+    }
+
+    function handlePointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      executeMerge();
+    }
+
+    boardContainer.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+
+    // --- 11B. TOETSENBORD- / TOEGANKELIJKHEIDSBEDIENING ---
+    window.addEventListener('keydown', (e) => {
+      if (!appData.settings.enableKeyboard) return;
+      if (isAnimating || challengeEnded) return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const anyModalOpen = Array.from(document.querySelectorAll('[id^="modal-"]')).some(m => !m.classList.contains('hidden'));
+      if (anyModalOpen) return;
+
+      if (!kbCursor) kbCursor = { r: 0, c: 0 };
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === 'ArrowUp') kbCursor.r = Math.max(0, kbCursor.r - 1);
+        if (e.key === 'ArrowDown') kbCursor.r = Math.min(rows - 1, kbCursor.r + 1);
+        if (e.key === 'ArrowLeft') kbCursor.c = Math.max(0, kbCursor.c - 1);
+        if (e.key === 'ArrowRight') kbCursor.c = Math.min(cols - 1, kbCursor.c + 1);
+        updateChainVisuals();
+        return;
+      }
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const { r, c } = kbCursor;
+        if (activePowerup === 'bomb') { handleBombClick(r, c); return; }
+        if (activePowerup === 'swap') { handleSwapClick(r, c); return; }
+
+        if (chain.length === 0) {
+          chain = [{ r, c }];
+          sound.playChainStep(0);
+          speakDutchNumber(board[r][c].value);
+          updateChainVisuals();
+          return;
+        }
+        const last = chain[chain.length - 1];
+        if (last.r === r && last.c === c) {
+          executeMerge();
+          return;
+        }
+        if (isValidNextCell(r, c)) {
+          chain.push({ r, c });
+          sound.playChainStep(chain.length - 1);
+          speakDutchNumber(board[r][c].value);
+          updateChainVisuals();
+        } else {
+          showToast('Geen geldige volgende tegel — gebruik pijltjes of Enter op laatste tegel.');
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace' && chain.length > 0) {
+        e.preventDefault();
+        chain.pop();
+        updateChainVisuals();
+        return;
+      }
+
+      if (e.key === 'Escape' && chain.length > 0) {
+        e.preventDefault();
+        chain = [];
+        clearChainUI();
+        updateChainVisuals();
+      }
+    });
+
+    // --- 12. POWER-UPS LOGICA ---
+    function cancelActivePowerup() {
+      activePowerup = null;
+      swapFirstCell = null;
+      setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+      renderBoard();
+    }
+
+    document.getElementById('pu-undo').addEventListener('click', () => {
+      if (powerups.undo <= 0 || !undoSnapshot || isAnimating) return;
+      cancelActivePowerup();
+      if (!isUnlimitedPowerups()) powerups.undo -= 1;
+      score = undoSnapshot.score;
+      minSpawnValue = undoSnapshot.minSpawnValue;
+      challengeMovesLeft = undoSnapshot.challengeMovesLeft ?? challengeMovesLeft;
+      challengeMergesDone = undoSnapshot.challengeMergesDone ?? challengeMergesDone;
+      board = undoSnapshot.board.map(row => row.map(c => ({
+        id: c.id, value: c.value, isNew: false, isMerged: false, dropSteps: 0, isMultiplier: Boolean(c.isMultiplier)
+      })));
+      undoSnapshot = null;
+      sound.playPowerup();
+      triggerHaptic(15);
+      updateHUD();
+      updateChallengeUI();
+      renderBoard();
+      persistCurrentGame();
+      showToast('Vorige zet ongedaan gemaakt');
+    });
+
+    document.getElementById('pu-bomb').addEventListener('click', () => {
+      if (powerups.bomb <= 0 || isAnimating) return;
+      if (activePowerup === 'bomb') { cancelActivePowerup(); return; }
+      activePowerup = 'bomb';
+      swapFirstCell = null;
+      setStatusBanner('Tik op een tegel om deze te verwijderen', 'bg-rose-400');
+      renderBoard();
+    });
+
+    function handleBombClick(r, c) {
+      saveUndoSnapshot();
+      if (!isUnlimitedPowerups()) powerups.bomb -= 1;
+      activePowerup = null;
+      board[r][c] = null;
+      applyGravityAndRefill();
+      sound.playPowerup();
+      triggerHaptic(25);
+      setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+      renderBoard();
+      persistCurrentGame();
+      showToast('Tegel verwijderd!');
+      if (!hasAnyValidMove()) handleNoMovesAvailable();
+    }
+
+    document.getElementById('pu-swap').addEventListener('click', () => {
+      if (powerups.swap <= 0 || isAnimating) return;
+      if (activePowerup === 'swap') { cancelActivePowerup(); return; }
+      activePowerup = 'swap';
+      swapFirstCell = null;
+      setStatusBanner('Selecteer de eerste tegel om te wisselen', 'bg-amber-400');
+      renderBoard();
+    });
+
+    function handleSwapClick(r, c) {
+      if (!swapFirstCell) {
+        swapFirstCell = { r, c };
+        setStatusBanner('Selecteer nu de tweede tegel', 'bg-amber-400');
+        triggerHaptic(10);
+        renderBoard();
+        return;
+      }
+      if (swapFirstCell.r === r && swapFirstCell.c === c) {
+        swapFirstCell = null;
+        setStatusBanner('Selecteer de eerste tegel om te wisselen', 'bg-amber-400');
+        renderBoard();
+        return;
+      }
+      saveUndoSnapshot();
+      const temp = board[swapFirstCell.r][swapFirstCell.c];
+      board[swapFirstCell.r][swapFirstCell.c] = board[r][c];
+      board[r][c] = temp;
+      if (!isUnlimitedPowerups()) powerups.swap -= 1;
+      activePowerup = null;
+      swapFirstCell = null;
+      sound.playPowerup();
+      triggerHaptic(20);
+      setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+      renderBoard();
+      persistCurrentGame();
+      showToast('Tegels verwisseld!');
+      if (!hasAnyValidMove()) handleNoMovesAvailable();
+    }
+
+    document.getElementById('pu-shuffle').addEventListener('click', () => {
+      if (powerups.shuffle <= 0 || isAnimating) return;
+      cancelActivePowerup();
+      saveUndoSnapshot();
+      if (!isUnlimitedPowerups()) powerups.shuffle -= 1;
+      sound.playPowerup();
+      triggerHaptic(20);
+      autoShuffleBoard(true);
+      showToast('Bord door elkaar gehusseld!');
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      if (isAnimating) return;
+      cancelActivePowerup();
+      const found = findBestHintChain();
+      if (found.length >= 2) {
+        hintCells = found;
+        renderBoard();
+        sound.playChainStep(2);
+        showToast(`Tip: verbind ${found.length} tegels!`, 'border-amber-400');
+      } else showToast('Geen hint beschikbaar.');
+    });
+
+    // --- 13. MODALS, INSTELLINGEN & STATISTIEKEN ---
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    document.getElementById('btn-new-game').addEventListener('click', () => openModal('modal-confirm-new'));
+    document.getElementById('btn-confirm-restart').addEventListener('click', () => {
+      closeModal('modal-confirm-new');
+      startNewGame(true);
+      showToast('Nieuw spel gestart!');
+    });
+
+    function showGameOver() {
+      const wrap = document.getElementById('go-icon-wrap');
+      wrap.className = 'w-16 h-16 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center';
+      document.getElementById('go-title').textContent = 'Geen zetten meer!';
+      document.getElementById('go-desc').textContent = 'Er zijn geen aangrenzende gelijke tegels meer om te verbinden.';
+      document.getElementById('go-score').textContent = score.toLocaleString('nl-NL');
+      document.getElementById('go-max-tile').textContent = formatTileValue(getCurrentBoardMax());
+      document.getElementById('go-chain').textContent = challengeMergesDone;
+      openModal('modal-gameover');
+    }
+
+    document.getElementById('btn-gameover-restart').addEventListener('click', () => {
+      closeModal('modal-gameover');
+      startNewGame(true);
+    });
+
+    function applyTheme(themeName) {
+      document.body.classList.remove('theme-light', 'theme-colorblind', 'theme-forest', 'theme-space', 'theme-candy', 'theme-veggies');
+      if (['light', 'colorblind', 'forest', 'space', 'candy', 'veggies'].includes(themeName)) {
+        document.body.classList.add('theme-' + themeName);
+      }
+      document.querySelectorAll('.theme-choice').forEach(btn => {
+        const active = btn.dataset.themeBtn === themeName;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+    }
+
+    function setToggleUI(id, isOn) {
+      const btn = document.getElementById(id);
+      const knob = btn.querySelector('span');
+      btn.classList.toggle('bg-sky-500', isOn);
+      btn.classList.toggle('bg-slate-600', !isOn);
+      knob.classList.toggle('translate-x-5', isOn);
+      knob.classList.toggle('translate-x-0', !isOn);
+    }
+
+    function updateSettingsUI() {
+      applyTheme(appData.settings.theme);
+
+      document.querySelectorAll('.grid-choice').forEach(btn => {
+        const active = btn.dataset.gridBtn === appData.settings.gridSize;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const currentLimit = String(appData.settings.maxPowerups ?? 2);
+      document.querySelectorAll('.pu-limit-choice').forEach(btn => {
+        const active = btn.dataset.puLimit === currentLimit;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      document.querySelectorAll('.mode-choice').forEach(btn => {
+        const active = btn.dataset.modeBtn === appData.settings.gameMode;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const fmt = appData.settings.numberFormat || 'normal';
+      document.querySelectorAll('.format-choice').forEach(btn => {
+        const active = btn.dataset.formatBtn === fmt;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const cMode = appData.settings.challengeMode || 'off';
+      document.querySelectorAll('.challenge-choice').forEach(btn => {
+        const active = btn.dataset.challengeBtn === cMode;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+      document.getElementById('challenge-moves-opts').classList.toggle('hidden', cMode !== 'moves');
+      document.getElementById('challenge-time-opts').classList.toggle('hidden', cMode !== 'time');
+      document.getElementById('input-challenge-target').value = appData.settings.challengeTarget ?? 512;
+      document.getElementById('input-challenge-moves').value = appData.settings.challengeMoves ?? 25;
+      document.getElementById('input-challenge-seconds').value = appData.settings.challengeSeconds ?? 90;
+      document.getElementById('input-challenge-merges').value = appData.settings.challengeTargetMerges ?? 0;
+
+      const letterCaseEl = document.getElementById('letter-case-setting');
+      if (letterCaseEl) {
+        const isAlpha = appData.settings.gameMode === 'alphabet';
+        letterCaseEl.classList.toggle('hidden', !isAlpha);
+        letterCaseEl.classList.toggle('flex', isAlpha);
+      }
+      document.querySelectorAll('.case-choice').forEach(btn => {
+        const active = btn.dataset.caseBtn === (appData.settings.letterCase || 'upper');
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const tablesEl = document.getElementById('tables-setting');
+      if (tablesEl) {
+        const isT = isTablesMode();
+        tablesEl.classList.toggle('hidden', !isT);
+        tablesEl.classList.toggle('flex', isT);
+      }
+      const activeTables = getActiveTables();
+      document.querySelectorAll('.table-choice').forEach(btn => {
+        const active = activeTables.includes(Number(btn.dataset.tableBtn));
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const tMode = appData.settings.tablesMode || 'seq';
+      document.querySelectorAll('.tables-mode-choice').forEach(btn => {
+        const active = btn.dataset.tablesMode === tMode;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const alphaDir = appData.settings.alphabetDirection || 'asc';
+      document.querySelectorAll('.alpha-dir-choice').forEach(btn => {
+        const active = btn.dataset.alphaDir === alphaDir;
+        btn.classList.toggle('bg-sky-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-500', active);
+      });
+
+      const maxTileInput = document.getElementById('input-max-tile');
+      if (maxTileInput) maxTileInput.value = appData.settings.maxTile === 'unlimited' ? '' : String(appData.settings.maxTile);
+
+      setToggleUI('toggle-monochrome-tiles', Boolean(appData.settings.monochromeTiles));
+      setToggleUI('toggle-multiplier', Boolean(appData.settings.enableMultiplier));
+      setToggleUI('toggle-keyboard', appData.settings.enableKeyboard !== false);
+      setToggleUI('toggle-valid-hints', appData.settings.showValidMoves !== false);
+      setToggleUI('toggle-live-sum', Boolean(appData.settings.showLiveSum));
+      setToggleUI('toggle-auto-shuffle', appData.settings.autoShuffle !== false);
+      setToggleUI('toggle-show-words', Boolean(appData.settings.showWords));
+      setToggleUI('toggle-speak-words', Boolean(appData.settings.speakWords));
+      setToggleUI('toggle-doubling-meter', Boolean(appData.settings.showDoublingMeter));
+      setToggleUI('toggle-even-odd', Boolean(appData.settings.showEvenOdd));
+      setToggleUI('toggle-split-double', Boolean(appData.settings.showSplitDouble));
+      setToggleUI('toggle-highlight-vowels', Boolean(appData.settings.highlightVowels));
+      setToggleUI('toggle-letter-emoji', Boolean(appData.settings.showLetterEmoji));
+      setToggleUI('toggle-timer', Boolean(appData.settings.showTimer));
+      updateTimerUI();
+      setToggleUI('toggle-sound', Boolean(appData.settings.sound));
+      setToggleUI('toggle-haptics', Boolean(appData.settings.haptics));
+      sound.enabled = appData.settings.sound;
+    }
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      updateSettingsUI();
+      openModal('modal-settings');
+    });
+
+    document.querySelectorAll('.theme-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        appData.settings.theme = btn.dataset.themeBtn;
+        saveData();
+        updateSettingsUI();
+      });
+    });
+
+    document.querySelectorAll('.grid-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.gridBtn;
+        if (chosen !== appData.settings.gridSize) {
+          appData.settings.gridSize = chosen;
+          saveData();
+          updateSettingsUI();
+          startNewGame(true);
+          showToast(`Raster aangepast naar ${chosen}`);
+        }
+      });
+    });
+
+    document.querySelectorAll('.pu-limit-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const raw = btn.dataset.puLimit;
+        appData.settings.maxPowerups = raw === 'unlimited' ? 'unlimited' : Number(raw);
+        powerups = getInitialPowerups();
+        saveData();
+        updateSettingsUI();
+        updatePowerupButtons();
+        persistCurrentGame();
+        showToast(raw === 'unlimited' ? 'Extra\'s op onbeperkt gezet (∞)' : `Max. extra's ingesteld op ${raw}`);
+      });
+    });
+
+    document.querySelectorAll('.mode-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.modeBtn;
+        if (chosen !== appData.settings.gameMode) {
+          appData.settings.gameMode = chosen;
+          saveData();
+          updateSettingsUI();
+          startNewGame(true);
+          const names = { classic: 'Klassiek', sameOnly: 'Alleen gelijke getallen', plusOne: 'Tellen (+1)', alphabet: 'Alfabet', tables: 'Tafels oefenen' };
+          showToast(`Spelmodus: ${names[chosen] || chosen}`);
+        }
+      });
+    });
+
+    document.querySelectorAll('.format-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        appData.settings.numberFormat = btn.dataset.formatBtn;
+        saveData();
+        updateSettingsUI();
+        updateHUD();
+        updateChallengeUI();
+        renderBoard();
+        const labels = { normal: 'Normaal', fractions: 'Breuken', percent: 'Procenten', roman: 'Romeinse cijfers' };
+        showToast(`Weergave: ${labels[appData.settings.numberFormat]}`);
+      });
+    });
+
+    document.querySelectorAll('.challenge-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        appData.settings.challengeMode = btn.dataset.challengeBtn;
+        saveData();
+        updateSettingsUI();
+        resetTimer();
+        fitLayout();
+      });
+    });
+
+    document.getElementById('input-challenge-target').addEventListener('change', (e) => {
+      appData.settings.challengeTarget = Math.max(8, Number(e.target.value) || 512);
+      saveData();
+      updateChallengeUI();
+    });
+    document.getElementById('input-challenge-moves').addEventListener('change', (e) => {
+      appData.settings.challengeMoves = Math.max(5, Math.min(200, Number(e.target.value) || 25));
+      saveData();
+      resetTimer();
+    });
+    document.getElementById('input-challenge-seconds').addEventListener('change', (e) => {
+      appData.settings.challengeSeconds = Math.max(15, Math.min(600, Number(e.target.value) || 90));
+      saveData();
+      resetTimer();
+    });
+    document.getElementById('input-challenge-merges').addEventListener('change', (e) => {
+      appData.settings.challengeTargetMerges = Math.max(0, Math.min(500, Number(e.target.value) || 0));
+      saveData();
+      updateChallengeUI();
+    });
+
+    document.getElementById('toggle-monochrome-tiles').addEventListener('click', () => {
+      appData.settings.monochromeTiles = !appData.settings.monochromeTiles;
+      saveData();
+      updateSettingsUI();
+      renderBoard();
+      showToast(appData.settings.monochromeTiles ? 'Alle blokjes dezelfde kleur: aan!' : 'Alle blokjes dezelfde kleur: uit');
+    });
+
+    document.getElementById('toggle-multiplier').addEventListener('click', () => {
+      appData.settings.enableMultiplier = !appData.settings.enableMultiplier;
+      saveData();
+      updateSettingsUI();
+      showToast(appData.settings.enableMultiplier ? 'Vermenigvuldiger-tegel (×2) aan!' : 'Vermenigvuldiger-tegel (×2) uit');
+    });
+
+    document.getElementById('toggle-keyboard').addEventListener('click', () => {
+      appData.settings.enableKeyboard = !(appData.settings.enableKeyboard !== false);
+      saveData();
+      updateSettingsUI();
+      renderBoard();
+      showToast(appData.settings.enableKeyboard ? 'Toetsenbordbediening aan (pijltjes + Enter)' : 'Toetsenbordbediening uit');
+    });
+
+    document.querySelectorAll('.case-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.caseBtn;
+        if (chosen !== appData.settings.letterCase) {
+          appData.settings.letterCase = chosen;
+          saveData();
+          updateSettingsUI();
+          renderBoard();
+          setStatusBanner(getDefaultStatusText(), 'bg-emerald-400');
+          showToast(chosen === 'lower' ? 'Kleine letters (a, b, c...)' : 'Hoofdletters (A, B, C...)');
+        }
+      });
+    });
+
+    document.getElementById('input-max-tile').addEventListener('change', (e) => {
+      const raw = e.target.value.trim();
+      if (!raw || Number(raw) <= 0) {
+        appData.settings.maxTile = 'unlimited';
+        showToast('Maximale tegel: Oneindig');
+      } else {
+        const num = Math.max(4, Math.floor(Number(raw)));
+        appData.settings.maxTile = num;
+        const effective = getMaxTileLimit();
+        showToast(effective !== num ? `Doeltegel ingesteld op ${effective} (dichtstbijzijnde macht van 2 bij ${num})` : `Maximale tegel: ${effective}`);
+      }
+      saveData();
+      updateSettingsUI();
+      renderDoublingMeter();
+    });
+
+    document.getElementById('btn-max-tile-unlimited').addEventListener('click', () => {
+      appData.settings.maxTile = 'unlimited';
+      saveData();
+      updateSettingsUI();
+      renderDoublingMeter();
+      showToast('Maximale tegel: Oneindig');
+    });
+
+    document.querySelectorAll('.table-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = Number(btn.dataset.tableBtn);
+        let list = Array.isArray(appData.settings.selectedTables) ? [...appData.settings.selectedTables] : [2];
+        if (list.includes(t)) { if (list.length > 1) list = list.filter(x => x !== t); }
+        else { list.push(t); list.sort((a, b) => a - b); }
+        appData.settings.selectedTables = list;
+        saveData();
+        updateSettingsUI();
+        if (isTablesMode()) { startNewGame(true); showToast(`Tafels ×${list.join(', ×')} — nieuw bord gestart`); }
+      });
+    });
+
+    document.querySelectorAll('.tables-mode-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.tablesMode;
+        if (chosen !== appData.settings.tablesMode) {
+          appData.settings.tablesMode = chosen;
+          saveData();
+          updateSettingsUI();
+          if (isTablesMode()) { startNewGame(true); showToast(chosen === 'same' ? 'Tafelmodus: gelijke getallen' : 'Tafelmodus: oplopend (2, 4, 6...)'); }
+        }
+      });
+    });
+
+    document.querySelectorAll('.alpha-dir-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.alphaDir;
+        if (chosen !== appData.settings.alphabetDirection) {
+          appData.settings.alphabetDirection = chosen;
+          saveData();
+          updateSettingsUI();
+          if (appData.settings.gameMode === 'alphabet') startNewGame(true);
+        }
+      });
+    });
+
+    document.getElementById('toggle-even-odd').addEventListener('click', () => { appData.settings.showEvenOdd = !appData.settings.showEvenOdd; saveData(); updateSettingsUI(); renderBoard(); });
+    document.getElementById('toggle-split-double').addEventListener('click', () => { appData.settings.showSplitDouble = !appData.settings.showSplitDouble; saveData(); updateSettingsUI(); });
+    document.getElementById('toggle-highlight-vowels').addEventListener('click', () => { appData.settings.highlightVowels = !appData.settings.highlightVowels; saveData(); updateSettingsUI(); renderBoard(); });
+    document.getElementById('toggle-letter-emoji').addEventListener('click', () => { appData.settings.showLetterEmoji = !appData.settings.showLetterEmoji; saveData(); updateSettingsUI(); renderBoard(); });
+    document.getElementById('toggle-timer').addEventListener('click', () => { appData.settings.showTimer = !appData.settings.showTimer; saveData(); updateSettingsUI(); resetTimer(); });
+    document.getElementById('toggle-valid-hints').addEventListener('click', () => { appData.settings.showValidMoves = !(appData.settings.showValidMoves !== false); saveData(); updateSettingsUI(); });
+    document.getElementById('toggle-live-sum').addEventListener('click', () => { appData.settings.showLiveSum = !appData.settings.showLiveSum; saveData(); updateSettingsUI(); });
+    document.getElementById('toggle-auto-shuffle').addEventListener('click', () => { appData.settings.autoShuffle = !(appData.settings.autoShuffle !== false); saveData(); updateSettingsUI(); });
+    document.getElementById('toggle-show-words').addEventListener('click', () => { appData.settings.showWords = !appData.settings.showWords; saveData(); updateSettingsUI(); renderBoard(); });
+    document.getElementById('toggle-speak-words').addEventListener('click', () => { appData.settings.speakWords = !appData.settings.speakWords; saveData(); updateSettingsUI(); if (appData.settings.speakWords) speakDutchNumber(2); });
+    document.getElementById('toggle-doubling-meter').addEventListener('click', () => { appData.settings.showDoublingMeter = !appData.settings.showDoublingMeter; saveData(); updateSettingsUI(); renderDoublingMeter(); });
+    document.getElementById('toggle-sound').addEventListener('click', () => { appData.settings.sound = !appData.settings.sound; saveData(); updateSettingsUI(); if (appData.settings.sound) sound.playChainStep(3); });
+    document.getElementById('toggle-haptics').addEventListener('click', () => { appData.settings.haptics = !appData.settings.haptics; saveData(); updateSettingsUI(); if (appData.settings.haptics) triggerHaptic(15); });
+
+    document.getElementById('btn-stats').addEventListener('click', () => {
+      document.getElementById('stat-best-score').textContent = appData.stats.bestScore.toLocaleString('nl-NL');
+      document.getElementById('stat-highest-tile').textContent = formatNumber(appData.stats.highestTile);
+      document.getElementById('stat-longest-chain').textContent = appData.stats.longestChain;
+      document.getElementById('stat-games-played').textContent = appData.stats.gamesPlayed;
+
+      const milestones = [
+        { title: 'Eerste 512', desc: 'Bereik een tegel van 512', done: appData.stats.highestTile >= 512 },
+        { title: 'Meester van 1024', desc: 'Bereik een tegel van 1024', done: appData.stats.highestTile >= 1024 },
+        { title: '2048 Kampioen', desc: 'Bereik de klassieke 2048-tegel', done: appData.stats.highestTile >= 2048 },
+        { title: 'Voorbij 2248 (4096)', desc: 'Bereik een tegel van 4096', done: appData.stats.highestTile >= 4096 },
+        { title: 'Kettingreactie', desc: 'Maak een ketting van 6 of meer tegels', done: appData.stats.longestChain >= 6 },
+        { title: 'Hoogvlieger', desc: 'Behaal minstens 25.000 punten', done: appData.stats.bestScore >= 25000 }
+      ];
+
+      document.getElementById('milestones-list').innerHTML = milestones.map(m => `
+        <div class="flex items-center justify-between p-3 rounded-2xl ${m.done ? 'bg-emerald-500/15 border border-emerald-500/30' : 'bg-slate-500/10 opacity-60'}">
+          <div>
+            <div class="text-xs font-extrabold">${m.title}</div>
+            <div class="text-[11px]" style="color: var(--text-secondary);">${m.desc}</div>
+          </div>
+          <span class="text-sm font-black ${m.done ? 'text-emerald-400' : ''}">${m.done ? '✓' : '🔒'}</span>
+        </div>
+      `).join('');
+
+      openModal('modal-stats');
+    });
+
+    // --- 13B. VOLLEDIG SCHERM ---
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenIcon() {
+      const expandIcon = document.getElementById('icon-fs-expand');
+      const shrinkIcon = document.getElementById('icon-fs-shrink');
+      const active = isFullscreenActive();
+      if (expandIcon) expandIcon.classList.toggle('hidden', active);
+      if (shrinkIcon) shrinkIcon.classList.toggle('hidden', !active);
+      requestAnimationFrame(fitLayout);
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!isFullscreenActive()) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+          else showToast('Volledig scherm wordt niet ondersteund door deze browser.');
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+        }
+      } catch (err) {
+        showToast('Kon volledig scherm niet wisselen.');
+      }
+      updateFullscreenIcon();
+    }
+
+    document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullscreenIcon);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
+
+    // --- 14. INITIALISATIE ---
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSettingsUI();
+      restoreSavedGame();
+      fitLayout();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => fitLayout());
+        ro.observe(appShell);
+      }
+      window.addEventListener('resize', fitLayout);
+      window.addEventListener('orientationchange', () => setTimeout(fitLayout, 120));
+    });
+  </script>
+</body>
+</html>
