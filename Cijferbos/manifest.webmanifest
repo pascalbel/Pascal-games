@@ -1,6 +1,6 @@
 {
   "name": "Cijferbos",
-  "short_name": "Webapp",
+  "short_name": "Cijferbos",
   "start_url": "./Cijferbos.html",
   "scope": "./",
   "display": "standalone",
