@@ -6,6 +6,13 @@
   <meta name="theme-color" content="#2A1548">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#38bdf8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <title>Professor Momo's Paarse Lab</title>
   <style>
     /* ==========================================================================
@@ -945,7 +952,13 @@
 <body>
   <div class="bg-decor" id="bgDecor"></div>
   <canvas id="fxCanvas"></canvas>
-
+<script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js");
+      });
+    }
+  </script>
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand-pill">
