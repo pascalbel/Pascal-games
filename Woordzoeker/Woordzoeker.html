@@ -10,6 +10,13 @@
     <meta name="apple-mobile-web-app-title" content="Woordzoeker">
     <meta name="application-name" content="Woordzoeker">
     <meta name="description" content="Kleurrijk Nederlands Woordzoeker spel voor GSM Chrome, voor jong en oud (AVI-Start t/m AVI-Plus)!">
+    <meta name="theme-color" content="#38bdf8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
     <title>Woordzoeker - Nederlands Puzzelspel</title>
 
     <!-- Dynamisch gegenereerde app-iconen & Web App Manifest voor "Toevoegen aan startscherm" -->
@@ -169,7 +176,13 @@
     </style>
 </head>
 <body class="flex flex-col items-center justify-between min-h-dvh">
-
+<script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js");
+      });
+    }
+  </script>
     <!-- Confetti overlay bij voltooien van puzzel -->
     <canvas id="confetti-canvas"></canvas>
 
