@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#04040a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Deeltjesspel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#04040a;color:#eef;font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;cursor:pointer}
+button:active{background:rgba(255,255,255,.22)}
+#balk{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:7px;background:rgba(14,14,26,.82);border:1px solid rgba(255,255,255,.1);border-radius:18px;transition:opacity .35s;z-index:3;max-width:calc(100vw - 12px)}
+#balk button{min-width:44px;height:44px;padding:0 9px;font-size:19px}
+#naam{position:fixed;top:calc(14px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;pointer-events:none;transition:opacity .6s;text-shadow:0 1px 8px #000;z-index:2}
+#naam b{display:block;font-size:20px}
+#naam span{font-size:13px;opacity:.75}
+.weg{opacity:0!important;pointer-events:none!important}
+#paneel{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;height:min(72vh,640px);background:rgba(13,13,24,.95);border:1px solid rgba(255,255,255,.12);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .28s;z-index:4;visibility:hidden}
+#paneel.open{transform:none;visibility:visible}
+#kop{display:flex;gap:8px;padding:12px}
+#kop button{flex:1}
+#kop button.aan{background:#5b5bf0;border-color:#8a8aff}
+#kop #sluit{flex:0 0 48px}
+.blad{overflow-y:auto;padding:0 14px calc(24px + env(safe-area-inset-bottom));flex:1;touch-action:pan-y}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+.fav{text-align:left;padding:10px;position:relative;min-height:86px}
+.fav i{display:block;height:10px;border-radius:5px;margin-bottom:8px}
+.fav b{display:block;font-size:14px}
+.fav small{display:block;opacity:.65;font-size:11.5px}
+.fav.aan{border-color:#9a9aff;box-shadow:0 0 0 2px #5b5bf0 inset}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.09em;opacity:.55;margin:18px 0 6px}
+.rij{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:7px 0}
+.rij output{opacity:.65;font-variant-numeric:tabular-nums}
+.rij input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:#7b7bff}
+.rij select{background:#1c1c30;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;max-width:220px}
+.rij input[type=checkbox]{width:24px;height:24px;accent-color:#7b7bff}
+.acties{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.uitleg{font-size:13px;opacity:.65;margin:8px 0}
+.wis{position:absolute;right:4px;top:18px;opacity:.7;padding:2px 8px;font-size:13px}
+#fout{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;background:#04040a;z-index:9}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="naam"><b></b><span></span></div>
+<nav id="balk" aria-label="Bediening">
+  <button id="vorige" title="Vorige favoriet" aria-label="Vorige favoriet">‹</button>
+  <button id="bFav" title="Favorieten" aria-label="Favorieten">⭐</button>
+  <button id="bInst" title="Instellingen" aria-label="Instellingen">⚙️</button>
+  <button id="verras" title="Verras me" aria-label="Verras me">🎲</button>
+  <button id="pauze" title="Pauze" aria-label="Pauze">⏸</button>
+  <button id="vol" title="Volledig scherm" aria-label="Volledig scherm">⛶</button>
+  <button id="volgende" title="Volgende favoriet" aria-label="Volgende favoriet">›</button>
+</nav>
+<section id="paneel">
+  <div id="kop">
+    <button id="tFav">⭐ Favorieten</button>
+    <button id="tInst">⚙️ Instellingen</button>
+    <button id="sluit" aria-label="Sluiten">✕</button>
+  </div>
+  <div class="blad" id="bladFav">
+    <div class="raster" id="lijst"></div>
+    <h3 id="eigenKop">Mijn favorieten</h3>
+    <div class="raster" id="eigen"></div>
+    <div class="acties"><button id="bewaar">＋ Huidige instellingen bewaren</button></div>
+    <p class="uitleg">Tip: leg 1, 2, 3, 4 of meer vingers op het scherm. Op een computer: klik en sleep, rechtermuisknop duwt weg, Shift+klik zet een vaste “vinger” neer (Esc wist ze).</p>
+  </div>
+  <div class="blad" id="bladInst" hidden></div>
+</section>
+<div id="fout"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const canvas = $('#c');
+const MAXV = 10;               // maximaal aantal vingers
+const MAXN = 500000;           // maximaal aantal deeltjes
+
+function toonFout(t){ const f=$('#fout'); f.textContent=t; f.style.display='grid'; }
+const gl = canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+if(!gl){ toonFout('Dit spel heeft WebGL 2 nodig. Open het bestand in een recente versie van Chrome, Edge, Firefox of Safari.'); throw new Error('geen webgl2'); }
+
+/* ---------- Keuzelijsten ---------- */
+const EFFECTEN = ['Aantrekken','Wegduwen','Draaikolk','Zwart gat','Meeslepen','Golven','Ring','Snaren'];
+const VINGERMODI = ['Alle vingers hetzelfde','Elke vinger een ander effect','Aantal vingers kiest effect'];
+const VORMEN = ['Geen (vrij zweven)','Sterrenwolk','Raster','Cirkels','Spiraal'];
+const KLEURMODI = ['Op snelheid','Op richting','Op plaats','Per deeltje'];
+const RANDEN = ['Stuiteren','Doorlopen'];
+const PALETTEN = {
+  'Neon':['#1b2cff','#00e5ff','#b84dff','#ffffff'],
+  'Vuur':['#5a0700','#ff3b00','#ffb000','#fff3c0'],
+  'Oceaan':['#02205e','#0077c8','#00e0c0','#dcfff8'],
+  'Sterrenstof':['#3a2a8c','#8a6cff','#ffb3e6','#fff8e7'],
+  'Vuurvlieg':['#14400f','#5fbf1f','#e8ff4a','#ffffe0'],
+  'Regenboog':['#ff2d55','#ffd60a','#30d158','#0a84ff'],
+  'IJs':['#2a4a8a','#6fb6ff','#cfeaff','#ffffff'],
+  'Snoep':['#ff1f8f','#ff8ad8','#56e1ff','#fff27a'],
+  'Matrix':['#002b0a','#008f2a','#00ff55','#d6ffe0'],
+  'Zand':['#5c3b1e','#b9813f','#efc879','#fff0cc'],
+  'Wit':['#555a70','#9aa0b8','#d8dcef','#ffffff']
+};
+
+/* ---------- Standaardwaarden en favorieten ---------- */
+const mobiel = matchMedia('(pointer:coarse)').matches;
+const BASIS = {
+  aantal: mobiel?80000:150000, grootte:1.6, helder:1,
+  effect:0, vingermodus:0, kracht:1, bereik:.3, naloslaten:false,
+  vorm:1, veer:0, wrijving:.8, zwaartekracht:0, stroming:.15, randen:0,
+  palet:'Neon', kleurmodus:0, spoor:.82, gloed:.6
+};
+const F = (naam,uitleg,o) => ({naam,uitleg,s:Object.assign({},BASIS,o)});
+const FAVORIETEN = [
+ F('Neonzwerm','Deeltjes volgen je vingers',{wrijving:1.1}),
+ F('Melkweg','Draai sterrenstelsels',{effect:2,vorm:4,palet:'Sterrenstof',spoor:.88,veer:.05,stroming:.05,wrijving:.5,kleurmodus:3}),
+ F('Trampoline','Raster dat terugveert',{effect:1,vorm:2,veer:1.6,wrijving:2.6,stroming:0,palet:'Oceaan',spoor:.4,grootte:1.8,naloslaten:false}),
+ F('Zwart gat','Alles wordt opgeslokt',{effect:3,palet:'Vuur',spoor:.9,kracht:1.1,bereik:.4,wrijving:.35}),
+ F('Vuurvliegjes','Rustig en dromerig',{effect:6,aantal:12000,grootte:3.2,palet:'Vuurvlieg',stroming:.9,wrijving:1.4,spoor:.9,kracht:.6,kleurmodus:3}),
+ F('Snaren','Span lichtdraden tussen 2+ vingers',{effect:7,palet:'Snoep',wrijving:3.2,kracht:1.4,stroming:.35,spoor:.8,kleurmodus:2}),
+ F('Inktwolk','Roer door gekleurde inkt',{effect:4,vorm:1,palet:'Regenboog',kleurmodus:2,wrijving:1.3,stroming:.25,spoor:.93,bereik:.28,kracht:1.3}),
+ F('Vuurwerk','Verzamel en laat los: BOEM',{effect:0,naloslaten:true,palet:'Regenboog',kleurmodus:1,spoor:.9,zwaartekracht:.15,wrijving:.9,kracht:1.3}),
+ F('Watergolven','Rimpels onder je vingers',{effect:5,vorm:3,veer:.9,wrijving:2.2,stroming:0,palet:'IJs',spoor:.6,bereik:.45}),
+ F('Sneeuwbui','Veeg door de sneeuw',{effect:4,vorm:0,zwaartekracht:.12,randen:1,palet:'Wit',grootte:2.4,aantal:30000,stroming:.5,wrijving:1.6,spoor:.5}),
+ F('Lavalamp','Trage gloeiende bellen',{effect:6,palet:'Vuur',grootte:2.6,zwaartekracht:-.08,stroming:1,wrijving:1.8,spoor:.92,kracht:.8,bereik:.38}),
+ F('Digitale regen','Groene druppels, duw ze weg',{effect:1,vorm:0,randen:1,zwaartekracht:.6,wrijving:1.2,stroming:0,palet:'Matrix',spoor:.93,aantal:25000,grootte:2,kleurmodus:3}),
+ F('Vingertovenaar','Elke vinger doet iets anders',{vingermodus:1,palet:'Snoep',kleurmodus:1,spoor:.86}),
+ F('Een, twee, drie, vier','Het aantal vingers kiest het effect',{vingermodus:2,palet:'Neon',spoor:.86}),
+ F('Zandtuin','Teken sporen in het zand',{effect:1,vorm:1,palet:'Zand',wrijving:7,stroming:0,spoor:.3,bereik:.16,grootte:2,kracht:.9}),
+ F('Deeltjesstorm','Het uiterste van je toestel',{effect:2,aantal:mobiel?200000:400000,grootte:1.1,palet:'Sterrenstof',stroming:.6,spoor:.75})
+];
+
+/* ---------- Opslag (mag ontbreken) ---------- */
+function lees(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function schrijf(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+const EXTRA = Object.assign({geluid:false,tril:false,kantel:false,demo:true,fps:false,autokwaliteit:true},lees('ds_extra',{}));
+EXTRA.kantel=false; // sensortoestemming moet telkens opnieuw door een tik gevraagd worden
+function ongeldig(s){ return !s||typeof s!=='object'; }
+function schoon(s){ // bewaarde waarden controleren
+  const r=Object.assign({},BASIS);
+  if(ongeldig(s)) return r;
+  for(const k in BASIS) if(typeof s[k]===typeof BASIS[k]) r[k]=s[k];
+  if(!PALETTEN[r.palet]) r.palet=BASIS.palet;
+  r.aantal=Math.min(MAXN,Math.max(2000,r.aantal));
+  return r;
+}
+const vorige = lees('ds_laatste',null);
+let S = vorige&&vorige.s ? schoon(vorige.s) : Object.assign({},FAVORIETEN[0].s);
+let huidige = vorige&&Number.isInteger(vorige.i) ? vorige.i : 0;
+let eigen = lees('ds_eigen',[]); if(!Array.isArray(eigen)) eigen=[];
+
+/* ---------- Shaders ---------- */
+const VS_SIM = `#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in vec4 a;            // xy = plaats, zw = snelheid
+out vec4 v;
+uniform vec2 uRes;
+uniform float uDt,uTijd,uKracht,uBereik,uVeer,uWrijving,uZwaar,uStroming;
+uniform vec2 uKantel;
+uniform int uN,uVorm,uRand,uReset,uAantalV,uAantalK;
+uniform vec4 uV[${MAXV}];                // xy plaats, z effect, w sterkte
+uniform vec2 uVV[${MAXV}];               // snelheid van de vinger
+uniform vec4 uKnal[${MAXV}];             // xy plaats, z leeftijd, w sterkte
+
+uint hu(uint x){ x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16; return x; }
+float h(int n,int k){ return float(hu(uint(n)*4u+uint(k)+1u))/4294967295.0; }
+
+vec2 thuis(int i){
+  float m=min(uRes.x,uRes.y);
+  vec2 c=uRes*.5;
+  if(uVorm==2){
+    float kol=max(1.0,floor(sqrt(float(uN)*uRes.x/uRes.y)));
+    float rij=ceil(float(uN)/kol);
+    vec2 g=vec2(mod(float(i),kol),floor(float(i)/kol));
+    return (g+.5)/vec2(kol,rij)*uRes;
+  }
+  if(uVorm==3){
+    float ring=floor(h(i,0)*9.0)+1.0;
+    float hoek=h(i,1)*6.2831853;
+    return c+vec2(cos(hoek),sin(hoek))*ring*m*.052;
+  }
+  if(uVorm==4){
+    float t=pow(h(i,0),.7);
+    float arm=floor(h(i,1)*3.0);
+    float hoek=arm*2.0944+t*7.0+(h(i,2)-.5)*(1.2-t);
+    return c+vec2(cos(hoek),sin(hoek))*t*length(uRes)*.46;
+  }
+  return vec2(h(i,0),h(i,1))*uRes;
+}
+
+void main(){
+  int i=gl_VertexID;
+  vec2 p=a.xy, s=a.zw;
+  if(uReset==1){ v=vec4(thuis(i),(vec2(h(i,2),h(i,3))-.5)*30.0); return; }
+  float m=min(uRes.x,uRes.y);
+  float e=m/400.0;                        // schaal volgens schermgrootte
+  float R=max(20.0,uBereik*m);
+  float wild=.6+.8*h(i,3);                // elk deeltje reageert iets anders
+  vec2 kr=vec2(0.0);
+  float rem=0.0;
+
+  for(int k=0;k<uAantalV;k++){
+    int soort=int(uV[k].z+.5);
+    float w=uV[k].w*uKracht;
+    vec2 d=uV[k].xy-p;
+    float l=length(d)+.001;
+    vec2 n=d/l, t=vec2(-n.y,n.x);
+    float ver=1.0/(1.0+(l*l)/(R*R*2.2));
+    if(soort==0){                         // aantrekken
+      kr+=n*1500.0*e*w*ver*wild*smoothstep(0.0,30.0*e,l);
+      kr+=t*220.0*e*w*ver*(h(i,2)-.35);
+      rem+=1.6*exp(-l/(40.0*e));
+    } else if(soort==1){                  // wegduwen
+      float q=max(0.0,1.0-l/R);
+      kr-=n*9000.0*e*w*q*wild;
+    } else if(soort==2){                  // draaikolk
+      kr+=t*1700.0*e*w*ver*wild;
+      kr+=n*(620.0*e*w*ver);
+      rem+=.9*ver;
+    } else if(soort==3){                  // zwart gat
+      float q=R/(l+R*.12);
+      kr+=(n*650.0+t*420.0)*e*w*min(q*q,7.0)*wild;
+      if(l<9.0*e && h(i,int(uTijd*60.0)%97+5)<.22){
+        float hoek=h(i,int(uTijd*47.0)%89+7)*6.2831853;
+        p=uV[k].xy+vec2(cos(hoek),sin(hoek))*R*(1.6+h(i,2));
+        s=vec2(-sin(hoek),cos(hoek))*90.0*e;
+      }
+    } else if(soort==4){                  // meeslepen
+      float q=max(0.0,1.0-l/R);
+      vec2 doel=uVV[k]*wild + t*40.0*e;
+      s=mix(s,doel,clamp(q*q*9.0*w*uDt,0.0,1.0));
+      kr-=n*350.0*e*w*q;
+    } else if(soort==5){                  // golven
+      float golf=sin(l/(16.0*e)-uTijd*11.0);
+      kr-=n*golf*2100.0*e*w*exp(-l/(R*1.3));
+    } else if(soort==6){                  // ring
+      float r=R*.55*(1.0+.12*sin(uTijd*3.0+float(k)));
+      float af=l-r;
+      kr+=n*clamp(af*14.0,-1500.0*e,1500.0*e)*w*ver*wild;
+      kr+=t*520.0*e*w*ver*(h(i,2)<.5?1.0:-.6);
+      rem+=2.2*exp(-abs(af)/(30.0*e));
+    }
+  }
+
+  if(uAantalK>0){                         // snaren tussen vingers
+    int paren=uAantalK<3?max(1,uAantalK-1):uAantalK;
+    int j=int(h(i,1)*float(paren));
+    vec2 A=uV[0].xy, B=uV[0].xy; float w=0.0; int teller=0; vec4 P[${MAXV}]; int np=0;
+    for(int k=0;k<uAantalV;k++) if(int(uV[k].z+.5)==7){ P[np]=uV[k]; np++; }
+    vec2 doel;
+    if(np==1){
+      float hoek=h(i,0)*6.2831853+uTijd*(h(i,2)<.5?.7:-.5);
+      doel=P[0].xy+vec2(cos(hoek),sin(hoek))*R*(.25+.55*floor(h(i,3)*3.0)/2.0);
+      w=P[0].w;
+    } else {
+      A=P[j].xy; B=P[(j+1)%np].xy; w=P[j].w;
+      float f=fract(h(i,0)+uTijd*.04*(h(i,2)-.5));
+      vec2 ab=B-A; vec2 loodr=normalize(vec2(-ab.y,ab.x)+.0001);
+      doel=mix(A,B,f)+loodr*sin(f*18.0+uTijd*6.0+float(j)*2.0)*9.0*e*sin(f*3.14159)*(h(i,3)*2.0-1.0)*2.0;
+    }
+    vec2 d=doel-p;
+    float trek=step(h(i,2),.9);           // 10% blijft vrij zweven
+    kr+=d*34.0*w*uKracht*wild*trek;
+    rem+=3.0*trek*w;
+  }
+
+  for(int k=0;k<${MAXV};k++){             // knal bij loslaten
+    if(uKnal[k].w<=0.0) continue;
+    vec2 d=p-uKnal[k].xy; float l=length(d)+.001;
+    float q=max(0.0,1.0-l/(R*1.2));
+    s+=d/l*q*uKnal[k].w*900.0*e*(.3+1.4*h(i,2));
+  }
+
+  if(uStroming>0.0){
+    vec2 q=p/(90.0*e);
+    vec2 st=vec2(sin(q.y*1.3+uTijd*.6)+sin(q.y*.47-q.x*.31+uTijd*.23),
+                 cos(q.x*1.1-uTijd*.5)+cos(q.x*.53+q.y*.29+uTijd*.31));
+    kr+=st*70.0*e*uStroming*wild;
+  }
+  kr+=(vec2(0.0,uZwaar)+uKantel)*900.0*e*wild;
+
+  if(uVorm>0 && uVeer>0.0){
+    vec2 d=thuis(i)-p;
+    kr+=d*uVeer*6.0;
+  }
+
+  s+=kr*uDt;
+  s*=exp(-(uWrijving+rem)*uDt);
+  float sn=length(s), maxs=1800.0*e;
+  if(sn>maxs) s*=maxs/sn;
+  p+=s*uDt;
+
+  if(uRand==1){
+    p=mod(p,uRes);
+  } else {
+    if(p.x<0.0){p.x=0.0; s.x=abs(s.x)*.6;}
+    if(p.x>uRes.x){p.x=uRes.x; s.x=-abs(s.x)*.6;}
+    if(p.y<0.0){p.y=0.0; s.y=abs(s.y)*.6;}
+    if(p.y>uRes.y){p.y=uRes.y; s.y=-abs(s.y)*.6;}
+  }
+  v=vec4(p,s);
+}`;
+const FS_LEEG = `#version 300 es
+precision highp float; out vec4 o; void main(){ o=vec4(0.0); }`;
+
+const VS_PUNT = `#version 300 es
+precision highp float;
+layout(location=0) in vec4 a;
+uniform vec2 uRes;
+uniform float uPunt,uAlfa;
+uniform int uModus;
+uniform vec3 uPal[4];
+out vec3 kleur;
+vec3 pal(float t){ t=clamp(t,0.0,1.0)*3.0; int i=int(min(t,2.0)); return mix(uPal[i],uPal[i+1],t-float(i)); }
+vec3 ring(float t){ t=fract(t)*4.0; int i=int(t); return mix(uPal[i%4],uPal[(i+1)%4],fract(t)); }
+void main(){
+  vec2 p=a.xy, s=a.zw;
+  float sn=length(s)/min(uRes.x,uRes.y);
+  float r=fract(float(gl_VertexID)*.61803398875);
+  if(uModus==0) kleur=pal(sqrt(sn*1.1)+r*.12);
+  else if(uModus==1) kleur=ring(atan(s.y,s.x+.0001)/6.2831853+.5);
+  else if(uModus==2) kleur=ring((p.x/uRes.x+p.y/uRes.y)*.6);
+  else kleur=pal(r);
+  kleur*=uAlfa*(.75+min(sn,1.0)*.7);
+  gl_Position=vec4(p/uRes*vec2(2,-2)+vec2(-1,1),0,1);
+  gl_PointSize=uPunt;
+}`;
+const FS_PUNT = `#version 300 es
+precision highp float; in vec3 kleur; uniform float uPunt; out vec4 o;
+void main(){
+  float f=1.0;
+  if(uPunt>2.5){ float d=length(gl_PointCoord-.5)*2.0; f=smoothstep(1.0,.35,d); }
+  o=vec4(kleur*f,1.0);
+}`;
+const VS_VLAK = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0); uv=p*.5+.5; gl_Position=vec4(p,0,1); }`;
+const FS_VERVAAG = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D t; uniform float uF; out vec4 o;
+void main(){ o=vec4(max(texture(t,uv).rgb*uF-vec3(.004),0.0),1.0); }`;
+const FS_WAZIG = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D t; uniform vec2 uStap; out vec4 o;
+void main(){
+  vec3 c=texture(t,uv).rgb*.227;
+  c+=(texture(t,uv+uStap*1.385).rgb+texture(t,uv-uStap*1.385).rgb)*.316;
+  c+=(texture(t,uv+uStap*3.23).rgb+texture(t,uv-uStap*3.23).rgb)*.070;
+  o=vec4(c,1.0);
+}`;
+const FS_SCHERM = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D t,g; uniform float uGloed,uHelder;
+uniform vec4 uV[${MAXV}]; uniform int uN; uniform vec2 uRes; out vec4 o;
+void main(){
+  vec3 c=(texture(t,uv).rgb+texture(g,uv).rgb*uGloed*1.6)*uHelder;
+  float mx=max(c.r,max(c.g,c.b));
+  vec3 uit=vec3(0.0);
+  if(mx>0.0){ float k=1.0-exp(-mx*1.15); uit=c/mx*k; uit=mix(uit,vec3(k),smoothstep(1.8,7.0,mx)*.45); }
+  vec2 p=vec2(uv.x,1.0-uv.y)*uRes;
+  for(int i=0;i<uN;i++){ float d=length(p-uV[i].xy); uit+=vec3(.22,.24,.34)*smoothstep(2.5,0.0,abs(d-34.0))*uV[i].w; }
+  o=vec4(uit+vec3(.014,.014,.033)*(1.0-.6*length(uv-.5)),1.0);
+}`;
+
+function shader(type,bron){
+  const s=gl.createShader(type); gl.shaderSource(s,bron); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function programma(vs,fs,tf){
+  const p=gl.createProgram();
+  gl.attachShader(p,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));
+  if(tf) gl.transformFeedbackVaryings(p,tf,gl.INTERLEAVED_ATTRIBS);
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+  const u={}; const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){ const naam=gl.getActiveUniform(p,i).name.replace('[0]',''); u[naam]=gl.getUniformLocation(p,naam); }
+  return {p,u};
+}
+
+let G;                 // alle GPU-objecten
+let W=1,H=1,dpr=1;     // schermmaten
+let zweef=false;       // zwevende-komma-textures beschikbaar
+function initGL(){
+  zweef=!!gl.getExtension('EXT_color_buffer_float');
+  G={ sim:programma(VS_SIM,FS_LEEG,['v']), punt:programma(VS_PUNT,FS_PUNT),
+      vervaag:programma(VS_VLAK,FS_VERVAAG), wazig:programma(VS_VLAK,FS_WAZIG), scherm:programma(VS_VLAK,FS_SCHERM),
+      buf:[],vao:[],tf:[],nu:0, leeg:gl.createVertexArray() };
+  for(let i=0;i<2;i++){
+    const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,MAXN*16,gl.DYNAMIC_COPY);
+    const va=gl.createVertexArray(); gl.bindVertexArray(va); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER,null);
+    const tf=gl.createTransformFeedback(); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,b);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
+    G.buf.push(b); G.vao.push(va); G.tf.push(tf);
+  }
+}
+function doel(w,h){
+  const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,zweef?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,zweef?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  return {t,f,w,h};
+}
+let resetNodig=true;
+function maat(){
+  const oudW=W, oudH=H;
+  W=Math.max(1,canvas.clientWidth); H=Math.max(1,canvas.clientHeight);
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  if(G.spoor) for(const d of [...G.spoor,...G.klein]){ gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); }
+  const s=Math.min(dpr,1.5);
+  const sw=Math.round(W*s), sh=Math.round(H*s);
+  G.schaal=s;
+  G.spoor=[doel(sw,sh),doel(sw,sh)];
+  G.klein=[doel(Math.max(1,sw>>2),Math.max(1,sh>>2)),doel(Math.max(1,sw>>2),Math.max(1,sh>>2))];
+  if(oudW<=1 || Math.abs(oudW-W)>40 || Math.abs(oudH-H)>160) resetNodig=true;
+}
+
+/* ---------- Vingers ---------- */
+const vingers=new Map();     // id -> {x,y,vx,vy,px,py,duw}
+let vast=[];                 // vaste punten (Shift+klik)
+let knallen=[];
+let laatsteAanraking=performance.now();
+function plek(e){ const r=canvas.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const [x,y]=plek(e);
+  if(paneelOpen()){ sluitPaneel(); }
+  if(e.shiftKey && e.pointerType==='mouse'){ if(vast.length<MAXV) vast.push({x,y,vx:0,vy:0}); return; }
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  vingers.set(e.pointerId,{x,y,px:x,py:y,vx:0,vy:0,duw:e.button===2});
+  laatsteAanraking=performance.now();
+  verbergUI();
+  startGeluid();
+  if(EXTRA.tril && navigator.vibrate) try{ navigator.vibrate(12); }catch(_){}
+});
+canvas.addEventListener('pointermove',e=>{
+  const v=vingers.get(e.pointerId); if(!v) return;
+  [v.x,v.y]=plek(e); laatsteAanraking=performance.now();
+});
+function los(e){
+  const v=vingers.get(e.pointerId); if(!v) return;
+  vingers.delete(e.pointerId); laatsteAanraking=performance.now();
+  if(S.naloslaten && e.type==='pointerup'){ knallen.push({x:v.x,y:v.y,w:S.kracht,nieuw:true}); }
+  if(!vingers.size) toonUI(900);
+}
+canvas.addEventListener('pointerup',los);
+canvas.addEventListener('pointercancel',los);
+canvas.addEventListener('lostpointercapture',los);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>{ vingers.clear(); toonUI(); });
+// voorkom scrollen/zoomen door de browser tijdens het spelen
+for(const n of ['touchstart','touchmove','gesturestart']) canvas.addEventListener(n,e=>e.preventDefault(),{passive:false});
+
+function effectVoor(i,totaal,duw){
+  if(duw) return 1;
+  if(S.vingermodus===1) return [0,1,2,6,3,5,4,2,0,1][i%10];
+  if(S.vingermodus===2) return [0,7,2,3,5,6,6,6,6,6][Math.min(totaal,10)-1];
+  return S.effect;
+}
+const uV=new Float32Array(MAXV*4), uVV=new Float32Array(MAXV*2), uKnal=new Float32Array(MAXV*4);
+let nV=0, nSnaar=0, demoActief=false;
+function verzamelVingers(dt,tijd){
+  let lijst=[...vingers.values(),...vast];
+  demoActief=EXTRA.demo && !lijst.length && performance.now()-laatsteAanraking>9000 && !paneelOpen();
+  if(demoActief){
+    lijst=[0,1].map(i=>({demo:true,x:W*(.5+.34*Math.sin(tijd*(.41+i*.17)+i*3)),y:H*(.5+.3*Math.sin(tijd*(.57-i*.11)+i*1.7)),vx:W*.14*Math.cos(tijd*.4+i*3),vy:H*.17*Math.cos(tijd*.57+i*1.7)}));
+  }
+  nV=Math.min(MAXV,lijst.length); nSnaar=0;
+  for(let i=0;i<nV;i++){
+    const v=lijst[i];
+    if(v.px!==undefined){ // snelheid van de vinger, licht uitgemiddeld
+      v.vx+=((v.x-v.px)/dt-v.vx)*.5; v.vy+=((v.y-v.py)/dt-v.vy)*.5; v.px=v.x; v.py=v.y;
+    }
+    const soort=effectVoor(i,nV,v.duw);
+    if(soort===7) nSnaar++;
+    uV.set([v.x,v.y,soort,v.demo?.55:1],i*4);
+    uVV.set([v.vx,v.vy],i*2);
+  }
+  uKnal.fill(0);
+  knallen.slice(-MAXV).forEach((k,i)=>uKnal.set([k.x,k.y,0,k.w],i*4));
+  knallen=[];
+}
+
+/* ---------- Kantelen ---------- */
+let kantelX=0,kantelY=0;
+function opKantel(e){
+  if(e.gamma===null||e.beta===null) return;
+  let x=Math.max(-1,Math.min(1,e.gamma/45)), y=Math.max(-1,Math.min(1,e.beta/45));
+  const hoek=(screen.orientation&&screen.orientation.angle)||0;
+  if(hoek===90) [x,y]=[y,-x]; else if(hoek===270) [x,y]=[-y,x]; else if(hoek===180) [x,y]=[-x,-y];
+  kantelX=x*.7; kantelY=y*.7;
+}
+async function zetKantel(aan){
+  removeEventListener('deviceorientation',opKantel); kantelX=kantelY=0;
+  if(!aan) return true;
+  if(!window.DeviceOrientationEvent) return false;
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{ if(await DeviceOrientationEvent.requestPermission()!=='granted') return false; }catch(_){ return false; }
+  }
+  addEventListener('deviceorientation',opKantel); return true;
+}
+
+/* ---------- Geluid ---------- */
+let ac=null, stemmen=[];
+function startGeluid(){
+  if(!EXTRA.geluid) return;
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  if(!ac){
+    ac=new AC();
+    const uit=ac.createGain(); uit.gain.value=.5; uit.connect(ac.destination);
+    stemmen=[0,1,2,3,4,5].map(()=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; g.gain.value=0; o.connect(g); g.connect(uit); o.start(); return {o,g}; });
+  }
+  if(ac.state==='suspended') ac.resume();
+}
+const TONEN=[130.8,146.8,164.8,196,220,261.6,293.7,329.6,392,440,523.3,587.3,659.3];
+function werkGeluidBij(){
+  if(!ac) return;
+  const l=[...vingers.values()];
+  stemmen.forEach((s,i)=>{
+    const v=l[i];
+    if(v && EXTRA.geluid && !gepauzeerd){
+      const toon=TONEN[Math.max(0,Math.min(12,Math.round((1-v.y/H)*12)))];
+      s.o.frequency.setTargetAtTime(toon,ac.currentTime,.05);
+      s.g.gain.setTargetAtTime(.07+Math.min(.13,Math.hypot(v.vx,v.vy)/9000),ac.currentTime,.06);
+    } else s.g.gain.setTargetAtTime(0,ac.currentTime,.12);
+  });
+}
+
+/* ---------- Tekenen ---------- */
+let beeldDt=1/60;
+let tijd=0, gepauzeerd=false, vorigeT=performance.now();
+let fps=60, fpsT=0, fpsN=0, traag=0, factor=1;
+const kleurVan=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function actief(){ return Math.max(2000,Math.round(Math.min(MAXN,S.aantal)*factor)); }
+let vorigN=0;
+
+function stap(dt){
+  const N=actief();
+  // nieuwe deeltjes (of nieuwe vorm) moeten eerst een startplaats krijgen
+  if(N>vorigN) resetNodig=resetNodig||'bij';
+  const P=G.sim, u=P.u;
+  gl.useProgram(P.p);
+  gl.uniform2f(u.uRes,W,H); gl.uniform1f(u.uDt,dt); gl.uniform1f(u.uTijd,tijd);
+  gl.uniform1f(u.uKracht,S.kracht); gl.uniform1f(u.uBereik,S.bereik); gl.uniform1f(u.uVeer,S.veer);
+  gl.uniform1f(u.uWrijving,S.wrijving); gl.uniform1f(u.uZwaar,S.zwaartekracht); gl.uniform1f(u.uStroming,S.stroming);
+  gl.uniform2f(u.uKantel,kantelX,kantelY);
+  gl.uniform1i(u.uN,N); gl.uniform1i(u.uVorm,S.vorm); gl.uniform1i(u.uRand,S.randen);
+  gl.uniform1i(u.uAantalV,nV); gl.uniform1i(u.uAantalK,nSnaar);
+  gl.uniform4fv(u.uV,uV); gl.uniform2fv(u.uVV,uVV); gl.uniform4fv(u.uKnal,uKnal);
+  gl.enable(gl.RASTERIZER_DISCARD);
+  const volledig=resetNodig===true;
+  const loop=(van,aantal,reset)=>{
+    gl.uniform1i(u.uReset,reset?1:0);
+    gl.bindVertexArray(G.vao[G.nu]);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,G.tf[1-G.nu]);
+    gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER,0,G.buf[1-G.nu],van*16,aantal*16);
+    gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS,van,aantal); gl.endTransformFeedback();
+  };
+  if(volledig) loop(0,N,true);
+  else if(resetNodig==='bij' && N>vorigN){ loop(0,vorigN,false); loop(vorigN,N-vorigN,true); }
+  else loop(0,N,false);
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
+  gl.bindVertexArray(null);
+  gl.disable(gl.RASTERIZER_DISCARD);
+  G.nu=1-G.nu; resetNodig=false; vorigN=N;
+  uKnal.fill(0);
+}
+
+function teken(){
+  const N=vorigN;
+  const [a,b]=G.spoor;
+  // 1. vorig beeld vervagen
+  gl.bindFramebuffer(gl.FRAMEBUFFER,b.f); gl.viewport(0,0,b.w,b.h);
+  gl.bindVertexArray(G.leeg);
+  gl.useProgram(G.vervaag.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,a.t);
+  gl.uniform1i(G.vervaag.u.t,0); gl.uniform1f(G.vervaag.u.uF,gepauzeerd?1:Math.pow(S.spoor,beeldDt*60));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // 2. deeltjes erbovenop
+  if(!gepauzeerd){
+    const P=G.punt, u=P.u;
+    gl.useProgram(P.p); gl.bindVertexArray(G.vao[G.nu]);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
+    const punt=Math.max(1,S.grootte*G.schaal);
+    // helderheid schaalt mee met dekking, zodat elk aantal goed zichtbaar blijft
+    const dekking=N*punt*punt/(b.w*b.h);
+    const alfa=Math.min(1,Math.max(.04,.3/Math.sqrt(dekking+.02)))*(.1+(1-S.spoor)*1.25);
+    gl.uniform2f(u.uRes,W,H); gl.uniform1f(u.uPunt,punt); gl.uniform1f(u.uAlfa,alfa);
+    gl.uniform1i(u.uModus,S.kleurmodus);
+    gl.uniform3fv(u.uPal,PALETTEN[S.palet].flatMap(kleurVan));
+    gl.drawArrays(gl.POINTS,0,N);
+    gl.disable(gl.BLEND);
+  }
+  G.spoor.reverse();
+  // 3. gloed op kwart resolutie
+  gl.bindVertexArray(G.leeg);
+  const [k0,k1]=G.klein, w=G.wazig;
+  gl.useProgram(w.p); gl.uniform1i(w.u.t,0); gl.viewport(0,0,k0.w,k0.h);
+  if(S.gloed>0){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,k0.f); gl.bindTexture(gl.TEXTURE_2D,b.t); gl.uniform2f(w.u.uStap,1/k0.w,0); gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,k1.f); gl.bindTexture(gl.TEXTURE_2D,k0.t); gl.uniform2f(w.u.uStap,0,1/k0.h); gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  // 4. naar het scherm
+  const s=G.scherm;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height);
+  gl.useProgram(s.p);
+  gl.bindTexture(gl.TEXTURE_2D,b.t);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,k1.t); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(s.u.t,0); gl.uniform1i(s.u.g,1); gl.uniform1f(s.u.uGloed,S.gloed); gl.uniform1f(s.u.uHelder,S.helder);
+  gl.uniform2f(s.u.uRes,W,H); gl.uniform4fv(s.u.uV,uV); gl.uniform1i(s.u.uN,demoActief?0:nV);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+let verloren=false, beelden=0;
+function lus(nu){
+  requestAnimationFrame(lus);
+  if(verloren) return;
+  const echt=(nu-vorigeT)/1000; vorigeT=nu;
+  const dt=Math.min(1/30,Math.max(1/240,echt||1/60));
+  if(canvas.clientWidth!==W||canvas.clientHeight!==H) maat();
+  beeldDt=dt;
+  if(!gepauzeerd){ tijd+=dt; verzamelVingers(dt,tijd); }
+  if(!gepauzeerd || resetNodig) stap(dt);
+  teken();
+  werkGeluidBij();
+  beelden++;
+  // prestaties meten en zo nodig het aantal verlagen
+  if(echt<.5){ fpsT+=echt; fpsN++; }
+  if(fpsT>=1){
+    fps=fpsN/fpsT; fpsT=0; fpsN=0;
+    if(EXTRA.autokwaliteit && !gepauzeerd){
+      traag=fps<38?traag+1:0;
+      if(traag>=2 && actief()>10000){ factor*=.75; traag=0; melding('Aantal deeltjes verlaagd voor vloeiend beeld',Math.round(actief()).toLocaleString('nl-BE')+' deeltjes'); }
+    }
+    if(EXTRA.fps) $('#naam span').textContent=`${Math.round(fps)} beelden/s · ${actief().toLocaleString('nl-BE')} deeltjes · ${vingers.size} vinger(s)`, $('#naam').classList.remove('weg');
+  }
+}
+
+/* ---------- Bediening ---------- */
+let meldT=0, uiT=0;
+function melding(titel,onder=''){
+  $('#naam b').textContent=titel; $('#naam span').textContent=onder;
+  $('#naam').classList.remove('weg'); clearTimeout(meldT);
+  meldT=setTimeout(()=>{ if(!EXTRA.fps) $('#naam').classList.add('weg'); else $('#naam b').textContent=''; },2600);
+}
+function verbergUI(){ clearTimeout(uiT); $('#balk').classList.add('weg'); if(!EXTRA.fps) $('#naam').classList.add('weg'); }
+function toonUI(na=0){ clearTimeout(uiT); uiT=setTimeout(()=>{ if(!vingers.size) $('#balk').classList.remove('weg'); },na); }
+const paneelOpen=()=>$('#paneel').classList.contains('open');
+function openPaneel(blad){
+  $('#paneel').classList.add('open'); $('#balk').classList.add('weg');
+  $('#bladFav').hidden=blad!=='fav'; $('#bladInst').hidden=blad!=='inst';
+  $('#tFav').classList.toggle('aan',blad==='fav'); $('#tInst').classList.toggle('aan',blad==='inst');
+}
+function sluitPaneel(){ $('#paneel').classList.remove('open'); toonUI(); laatsteAanraking=performance.now(); }
+
+function bewaarLaatste(){ schrijf('ds_laatste',{s:S,i:huidige}); }
+function alle(){ return FAVORIETEN.concat(eigen.map(e=>({naam:e.naam,uitleg:'Eigen favoriet',s:schoon(e.s)}))); }
+function kies(i,stil){
+  const l=alle(); huidige=(i+l.length)%l.length;
+  S=Object.assign({},l[huidige].s); factor=1; traag=0; resetNodig=true; vast=[];
+  syncInst(); tekenLijst(); bewaarLaatste();
+  if(!stil) melding(l[huidige].naam,l[huidige].uitleg);
+}
+function verras(){
+  const r=a=>a[Math.floor(Math.random()*a.length)], t=(a,b)=>+(a+Math.random()*(b-a)).toFixed(2);
+  const vorm=r([0,1,1,2,3,4]);
+  S=Object.assign({},BASIS,{
+    effect:r([0,1,2,3,4,5,6,7]), vingermodus:r([0,0,0,1,2]), vorm,
+    veer:vorm>1?t(.1,1.5):0, wrijving:t(.4,2.8), stroming:r([0,.15,.4,.9]), kracht:t(.7,1.5), bereik:t(.2,.45),
+    grootte:t(1.2,2.6), spoor:t(.5,.93), gloed:t(.2,1), palet:r(Object.keys(PALETTEN)), kleurmodus:r([0,1,2,3]),
+    naloslaten:Math.random()<.25, aantal:r(mobiel?[30000,60000,100000]:[60000,150000,250000])
+  });
+  huidige=-1; factor=1; resetNodig=true; syncInst(); tekenLijst(); bewaarLaatste();
+  melding('🎲 Verrassing',`${EFFECTEN[S.effect]} · ${S.palet}`);
+}
+
+function tegel(f,i){
+  const b=document.createElement('button'); b.className='fav'+(i===huidige?' aan':''); b.dataset.i=i;
+  const balkje=document.createElement('i'); balkje.style.background=`linear-gradient(90deg,${PALETTEN[f.s.palet].join(',')})`;
+  const n=document.createElement('b'); n.textContent=f.naam;
+  const u=document.createElement('small'); u.textContent=f.uitleg;
+  b.append(balkje,n,u); b.onclick=()=>{ kies(i); sluitPaneel(); };
+  return b;
+}
+function tekenLijst(){
+  const l=alle();
+  $('#lijst').replaceChildren(...l.slice(0,FAVORIETEN.length).map(tegel));
+  $('#eigen').replaceChildren(...l.slice(FAVORIETEN.length).map((f,j)=>{
+    const t=tegel(f,FAVORIETEN.length+j);
+    const x=document.createElement('span'); x.className='wis'; x.textContent='🗑'; x.title='Verwijderen';
+    x.onclick=ev=>{ ev.stopPropagation(); eigen.splice(j,1); huidige=-1; schrijf('ds_eigen',eigen); tekenLijst(); };
+    t.append(x); return t;
+  }));
+  $('#eigenKop').hidden=!eigen.length;
+}
+
+/* ---------- Instellingenblad ---------- */
+const pct=v=>Math.round(v*100)+'%';
+const INST=[
+  ['Vingers'],
+  {k:'vingermodus',n:'Vingers',keus:VINGERMODI},
+  {k:'effect',n:'Effect',keus:EFFECTEN},
+  {k:'kracht',n:'Kracht',min:.1,max:3,st:.05,f:pct},
+  {k:'bereik',n:'Bereik',min:.08,max:.8,st:.01,f:pct},
+  {k:'naloslaten',n:'Knal bij loslaten',vink:true},
+  ['Deeltjes'],
+  {k:'aantal',n:'Aantal deeltjes',min:2000,max:MAXN,st:1000,f:v=>v.toLocaleString('nl-BE')},
+  {k:'grootte',n:'Grootte',min:1,max:6,st:.1,f:v=>v.toFixed(1)},
+  {k:'vorm',n:'Beginvorm',keus:VORMEN,reset:true},
+  {k:'veer',n:'Terugveren naar vorm',min:0,max:3,st:.05,f:pct},
+  ['Beweging'],
+  {k:'wrijving',n:'Wrijving',min:0,max:8,st:.05,f:v=>v.toFixed(2)},
+  {k:'zwaartekracht',n:'Zwaartekracht',min:-1,max:1,st:.01,f:pct},
+  {k:'stroming',n:'Stroming (wind)',min:0,max:2,st:.05,f:pct},
+  {k:'randen',n:'Randen',keus:RANDEN},
+  ['Uiterlijk'],
+  {k:'palet',n:'Kleuren',keus:Object.keys(PALETTEN),tekst:true},
+  {k:'kleurmodus',n:'Kleur bepalen',keus:KLEURMODI},
+  {k:'spoor',n:'Lengte van sporen',min:0,max:.97,st:.01,f:pct},
+  {k:'gloed',n:'Gloed',min:0,max:1.5,st:.05,f:pct},
+  {k:'helder',n:'Helderheid',min:.3,max:2.5,st:.05,f:pct},
+  ['Extra (geldt voor alle favorieten)'],
+  {x:'geluid',n:'Geluid bij aanraken'},
+  {x:'tril',n:'Trillen bij aanraken'},
+  {x:'kantel',n:'Zwaartekracht door kantelen'},
+  {x:'demo',n:'Speelt zelf als je niets doet'},
+  {x:'autokwaliteit',n:'Automatisch soepel houden'},
+  {x:'fps',n:'Prestaties tonen'}
+];
+const velden=[];
+function bouwInst(){
+  const blad=$('#bladInst');
+  for(const d of INST){
+    if(Array.isArray(d)){ const h=document.createElement('h3'); h.textContent=d[0]; blad.append(h); continue; }
+    const rij=document.createElement('label'); rij.className='rij';
+    const naam=document.createElement('span'); naam.textContent=d.n; rij.append(naam);
+    let el,uit;
+    if(d.keus){
+      el=document.createElement('select');
+      d.keus.forEach((t,i)=>el.add(new Option(t,d.tekst?t:i)));
+      rij.append(el);
+    } else if(d.vink||d.x){
+      el=document.createElement('input'); el.type='checkbox'; rij.append(el);
+    } else {
+      uit=document.createElement('output'); el=document.createElement('input');
+      Object.assign(el,{type:'range',min:d.min,max:d.max,step:d.st}); rij.append(uit,el);
+    }
+    el.id='i_'+(d.k||d.x);
+    el.addEventListener(el.type==='range'?'input':'change',async()=>{
+      if(d.x){
+        EXTRA[d.x]=el.checked;
+        if(d.x==='kantel' && !(await zetKantel(el.checked))){ EXTRA.kantel=el.checked=false; melding('Kantelen lukt niet op dit toestel'); }
+        if(d.x==='geluid') startGeluid();
+        if(d.x==='fps' && !el.checked) $('#naam').classList.add('weg');
+        if(d.x==='autokwaliteit') factor=1;
+        schrijf('ds_extra',EXTRA); return;
+      }
+      S[d.k]=d.vink?el.checked:d.tekst?el.value:+el.value;
+      if(d.k==='aantal') factor=1;
+      if(d.k==='vorm'){ resetNodig=true; if(S.vorm>1&&!S.veer){ S.veer=.6; syncInst(); } }
+      if(d.k==='effect' && S.vingermodus){ S.vingermodus=0; syncInst(); }
+      if(uit) uit.textContent=d.f(+el.value);
+      bewaarLaatste();
+    });
+    velden.push({d,el,uit});
+    blad.append(rij);
+  }
+  const acties=document.createElement('div'); acties.className='acties';
+  const knop=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=f; acties.append(b); return b; };
+  knop('↻ Deeltjes opnieuw plaatsen',()=>{ resetNodig=true; });
+  knop('📷 Foto opslaan',foto).id='foto';
+  knop('⟲ Favoriet herstellen',()=>{ kies(huidige<0?0:huidige); });
+  blad.append(acties);
+}
+function syncInst(){
+  for(const {d,el,uit} of velden){
+    const v=d.x?EXTRA[d.x]:S[d.k];
+    if(el.type==='checkbox') el.checked=v; else el.value=v;
+    if(uit) uit.textContent=d.f(v);
+  }
+}
+function foto(){
+  teken();
+  canvas.toBlob(b=>{
+    if(!b){ melding('Foto maken is niet gelukt'); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='deeltjes.png'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000); melding('Foto opgeslagen');
+  });
+}
+
+$('#bFav').onclick=()=>openPaneel('fav');
+$('#bInst').onclick=()=>openPaneel('inst');
+$('#tFav').onclick=()=>openPaneel('fav');
+$('#tInst').onclick=()=>openPaneel('inst');
+$('#sluit').onclick=sluitPaneel;
+$('#vorige').onclick=()=>kies(huidige<0?alle().length-1:huidige-1);
+$('#volgende').onclick=()=>kies(huidige+1);
+$('#verras').onclick=verras;
+function zetPauze(){ gepauzeerd=!gepauzeerd; $('#pauze').textContent=gepauzeerd?'▶':'⏸'; melding(gepauzeerd?'Gepauzeerd':'Verder spelen'); }
+$('#pauze').onclick=zetPauze;
+$('#vol').onclick=async()=>{
+  const d=document.documentElement;
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement) await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else{
+      const f=d.requestFullscreen||d.webkitRequestFullscreen;
+      if(!f) throw 0;
+      await f.call(d,{navigationUI:'hide'});
+    }
+  }catch(_){ melding('Volledig scherm kan hier niet','Probeer het via het browsermenu'); }
+};
+$('#bewaar').onclick=()=>{
+  let nr=1; while(eigen.some(e=>e.naam==='Mijn favoriet '+nr)) nr++;
+  eigen.push({naam:'Mijn favoriet '+nr,s:Object.assign({},S)});
+  const ok=schrijf('ds_eigen',eigen);
+  huidige=FAVORIETEN.length+eigen.length-1; tekenLijst(); bewaarLaatste();
+  melding('Bewaard: Mijn favoriet '+nr,ok?'':'Alleen tot je de pagina sluit');
+};
+addEventListener('keydown',e=>{
+  if(e.target.matches('select,input')) return;
+  if(e.key==='ArrowRight') kies(huidige+1);
+  else if(e.key==='ArrowLeft') kies(huidige-1);
+  else if(e.key===' '){ e.preventDefault(); zetPauze(); }
+  else if(e.key==='Escape'){ vast=[]; sluitPaneel(); }
+});
+
+/* ---------- Start ---------- */
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); verloren=true; });
+canvas.addEventListener('webglcontextrestored',()=>{ initGL(); W=H=1; vorigN=0; resetNodig=true; maat(); verloren=false; });
+try{
+  initGL(); maat(); bouwInst(); syncInst(); tekenLijst();
+  melding(huidige>=0&&alle()[huidige]?alle()[huidige].naam:'Deeltjesspel','Raak het scherm aan met zoveel vingers als je wil');
+  requestAnimationFrame(lus);
+}catch(err){ console.error(err); toonFout('Het spel kon niet starten op dit toestel: '+err.message); }
+</script>
+</body>
+</html>

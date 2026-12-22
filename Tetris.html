@@ -1,0 +1,3252 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3b82f6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Blokkenpret Tetris</title>
+  <style>
+    /* ==========================================================================
+       1. CSS VARIABELEN & THEMA'S (LICHT, DONKER & SFEREN)
+       ========================================================================== */
+    :root {
+      --bg-grad-1: #e0f2fe;
+      --bg-grad-2: #fef3c7;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-border: rgba(59, 130, 246, 0.25);
+      --board-bg: rgba(248, 250, 252, 0.94);
+      --board-grid: rgba(148, 163, 184, 0.24);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+      --btn-bg: #ffffff;
+      --btn-shadow: 0 4px 0 #cbd5e1, 0 6px 12px rgba(15, 23, 42, 0.12);
+      --btn-active-shadow: 0 1px 0 #cbd5e1, 0 2px 4px rgba(15, 23, 42, 0.12);
+      --modal-backdrop: rgba(15, 23, 42, 0.55);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --ctrl-scale: 1;
+    }
+
+    body.dark {
+      --bg-grad-1: #0f172a;
+      --bg-grad-2: #1e1b4b;
+      --surface: rgba(30, 41, 59, 0.88);
+      --surface-solid: #1e293b;
+      --surface-border: rgba(148, 163, 184, 0.22);
+      --board-bg: rgba(15, 23, 42, 0.94);
+      --board-grid: rgba(148, 163, 184, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --btn-bg: #334155;
+      --btn-shadow: 0 4px 0 #0f172a, 0 6px 12px rgba(0, 0, 0, 0.35);
+      --btn-active-shadow: 0 1px 0 #0f172a, 0 2px 4px rgba(0, 0, 0, 0.35);
+      --modal-backdrop: rgba(2, 6, 23, 0.72);
+    }
+
+    /* Sferen */
+    body.ambience-forest {
+      --bg-grad-1: #dcfce7;
+      --bg-grad-2: #fef9c3;
+      --surface-border: rgba(22, 163, 74, 0.28);
+    }
+    body.dark.ambience-forest {
+      --bg-grad-1: #052e16;
+      --bg-grad-2: #14532d;
+    }
+
+    body.ambience-space {
+      --bg-grad-1: #ede9fe;
+      --bg-grad-2: #dbeafe;
+      --surface-border: rgba(124, 58, 237, 0.28);
+    }
+    body.dark.ambience-space {
+      --bg-grad-1: #090d16;
+      --bg-grad-2: #1e1b4b;
+    }
+
+    body.ambience-ocean {
+      --bg-grad-1: #cffafe;
+      --bg-grad-2: #bae6fd;
+      --surface-border: rgba(6, 182, 212, 0.3);
+    }
+    body.dark.ambience-ocean {
+      --bg-grad-1: #082f49;
+      --bg-grad-2: #164e63;
+    }
+
+    /* ==========================================================================
+       2. BASIS & VOLLEDIG SCHERM LAYOUT (ANDROID CHROME OPTIMALISATIE)
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+      touch-action: manipulation;
+    }
+
+    /* Subtiele sfeer-decoratie op achtergrond */
+    #ambience-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.45;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Hoofdcontainer */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 8px);
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       3. TOP BAR (HUD)
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--surface-border);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: clamp(0.82rem, 2.5vw, 1rem);
+      white-space: nowrap;
+    }
+
+    .stat-pill .icon {
+      font-size: 1.1em;
+      line-height: 1;
+    }
+
+    .goal-pill {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--success);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 2px solid var(--surface-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      min-width: 40px;
+      height: 40px;
+      padding: 0 8px;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: var(--btn-active-shadow);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .icon-btn.btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .icon-btn.btn-success {
+      background: var(--success);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .icon-btn.btn-warning {
+      background: var(--warning);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .icon-btn.btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .badge-count {
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       4. SPEELGEBIED (PORTRET & LANDSCHAP ADAPTATIE)
+       ========================================================================== */
+    .game-workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .play-area-row {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    /* Zijpanelen voor Hold & Next */
+    .side-panels {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100%;
+      max-height: 100%;
+      flex-shrink: 0;
+    }
+
+    .mini-box {
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--surface-border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+    }
+
+    .mini-box-header {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-canvas {
+      display: block;
+      border-radius: 8px;
+      background: var(--board-bg);
+    }
+
+    /* Hoofd Canvas Wrapper */
+    .board-container {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    #game-canvas {
+      display: block;
+      background: var(--board-bg);
+      border: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+      touch-action: none;
+    }
+
+    /* Som-popup voor Cijfer-modus & Combo feedback */
+    #floating-feedback {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 15;
+    }
+
+    .float-toast {
+      background: var(--surface-solid);
+      border: 3px solid var(--warning);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1.1rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      animation: popFloat 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes popFloat {
+      0% { opacity: 0; transform: translateY(15px) scale(0.7); }
+      20% { opacity: 1; transform: translateY(0) scale(1.08); }
+      80% { opacity: 1; transform: translateY(-18px) scale(1); }
+      100% { opacity: 0; transform: translateY(-32px) scale(0.95); }
+    }
+
+    /* ==========================================================================
+       5. TOUCH BESTURINGSPANEEL
+       ========================================================================== */
+    .controls-bar {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+      flex-shrink: 0;
+    }
+
+    .controls-bar.handed-left {
+      flex-direction: row-reverse;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 2px solid var(--surface-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border-radius: var(--radius-lg);
+      width: calc(56px * var(--ctrl-scale));
+      height: calc(54px * var(--ctrl-scale));
+      font-size: calc(1.55rem * var(--ctrl-scale));
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--btn-shadow);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: var(--btn-active-shadow);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.ctrl-drop {
+      background: linear-gradient(180deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .ctrl-btn.ctrl-rotate {
+      background: linear-gradient(180deg, #8b5cf6, #7c3aed);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .ctrl-btn.ctrl-soft {
+      background: linear-gradient(180deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Landschapsmodus (Horizontaal op smartphone/tablet) */
+    @media (orientation: landscape) and (max-height: 650px) {
+      #app {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      .top-bar {
+        padding: 3px 8px;
+      }
+      .icon-btn {
+        min-width: 34px;
+        height: 34px;
+        font-size: 1.05rem;
+      }
+      .game-workspace {
+        flex-direction: row;
+        justify-content: center;
+        gap: 10px;
+      }
+      .game-workspace.landscape-left {
+        flex-direction: row-reverse;
+      }
+      .play-area-row {
+        width: auto;
+        flex: 1 1 auto;
+        height: 100%;
+      }
+      .controls-bar {
+        width: auto;
+        max-width: none;
+        height: 100%;
+        flex-direction: column !important;
+        justify-content: center;
+        gap: 10px;
+      }
+      .ctrl-group {
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 190px;
+      }
+      .ctrl-btn {
+        width: calc(52px * var(--ctrl-scale));
+        height: calc(50px * var(--ctrl-scale));
+        font-size: calc(1.4rem * var(--ctrl-scale));
+      }
+    }
+
+    /* Grotere schermen / Tablets / Laptops in landschap */
+    @media (orientation: landscape) and (min-height: 651px) {
+      .game-workspace {
+        flex-direction: row;
+        justify-content: center;
+        gap: 20px;
+      }
+      .game-workspace.landscape-left {
+        flex-direction: row-reverse;
+      }
+      .play-area-row {
+        width: auto;
+        flex: 1 1 auto;
+        height: 100%;
+      }
+      .controls-bar {
+        width: auto;
+        flex-direction: column !important;
+        justify-content: center;
+        gap: 16px;
+      }
+    }
+
+    /* ==========================================================================
+       6. OVERLAYS (PAUZE, GAME OVER, DOEL GEHAALD)
+       ========================================================================== */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-solid);
+      border-radius: var(--radius-md);
+      border: 3px solid var(--accent);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+      text-align: center;
+      z-index: 20;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .board-overlay.active {
+      display: flex;
+    }
+
+    .overlay-emoji {
+      font-size: 3.4rem;
+      line-height: 1;
+      animation: bounce 1.5s infinite ease-in-out;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .overlay-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .overlay-sub {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .overlay-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .big-action-btn {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+      touch-action: manipulation;
+    }
+
+    .big-action-btn:active {
+      transform: translateY(2px);
+    }
+
+    .big-action-btn.green { background: var(--success); }
+    .big-action-btn.orange { background: var(--warning); }
+
+    /* ==========================================================================
+       7. MODALS (INSTELLINGEN & SCOREBORD)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface-solid);
+      color: var(--text-main);
+      border: 2px solid var(--surface-border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 580px;
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 2px solid var(--surface-border);
+      flex-shrink: 0;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .preset-card {
+      appearance: none;
+      border: 2px solid var(--surface-border);
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text-main);
+      border-radius: var(--radius-md);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.16);
+      transform: scale(1.02);
+    }
+
+    .preset-card .p-icon {
+      font-size: 1.8rem;
+    }
+
+    .preset-card .p-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Secties in instellingen */
+    .settings-section {
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 36px;
+    }
+
+    .setting-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .setting-label .s-ico {
+      font-size: 1.25rem;
+      width: 24px;
+      text-align: center;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    body.dark .slider {
+      background-color: #475569;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider {
+      background-color: var(--success);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    /* Segmented buttons / Keuzeknoppen */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 2px solid var(--surface-border);
+      background: var(--surface-solid);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    /* Range slider */
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 210px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 32px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      background: var(--surface-solid);
+      padding: 2px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+    }
+
+    /* Scorebord & Historiek */
+    .top-scores-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .score-card {
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: var(--radius-md);
+      padding: 10px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border: 2px solid var(--surface-border);
+    }
+
+    .score-card .sc-period {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .score-card .sc-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--warning);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(148, 163, 184, 0.09);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+    }
+
+    .history-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-score {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .history-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Beveiligde wis-box */
+    .clear-box {
+      border: 2px dashed var(--danger);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .math-confirm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .math-input {
+      width: 64px;
+      padding: 6px;
+      border-radius: 8px;
+      border: 2px solid var(--danger);
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 900;
+      background: var(--surface-solid);
+      color: var(--text-main);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtiele sfeer achtergrond -->
+  <div id="ambience-bg"></div>
+  <!-- Confetti laag -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="app">
+    <!-- BOVENBALK (HUD) -->
+    <header class="top-bar">
+      <div class="hud-stats">
+        <div class="stat-pill" title="Punten">
+          <span class="icon">⭐</span>
+          <span id="hud-score">0</span>
+        </div>
+        <div class="stat-pill" title="Level">
+          <span class="icon">🚀</span>
+          <span id="hud-level">1</span>
+        </div>
+        <div class="stat-pill" title="Lijnen">
+          <span class="icon">📏</span>
+          <span id="hud-lines">0</span>
+        </div>
+        <div class="stat-pill" id="hud-timer-pill" title="Tijd">
+          <span class="icon">⏱️</span>
+          <span id="hud-timer">00:00</span>
+        </div>
+        <div class="stat-pill goal-pill hidden" id="hud-goal-pill" title="Doel">
+          <span class="icon">🎯</span>
+          <span id="hud-goal">0/5</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-undo" title="Ongedaan maken" aria-label="Ongedaan maken">
+          ↩️
+        </button>
+        <button class="icon-btn" id="btn-pause" title="Pauze" aria-label="Pauze">
+          ⏸️
+        </button>
+        <button class="icon-btn" id="btn-scores" title="Topscores" aria-label="Topscores">
+          🏆
+        </button>
+        <button class="icon-btn" id="btn-settings" title="Instellingen" aria-label="Instellingen">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- WERKRUIMTE: SPEELVELD + ZIJPANELEN + BESTURING -->
+    <main class="game-workspace" id="game-workspace">
+      <div class="play-area-row">
+        <!-- Links zijpaneel: Bewaren (Hold) -->
+        <div class="side-panels" id="left-side-panel">
+          <div class="mini-box" id="hold-box" title="Blok bewaren / wisselen">
+            <div class="mini-box-header">📦 <span id="hold-label">Bewaar</span></div>
+            <canvas id="hold-canvas" class="mini-canvas" width="76" height="76"></canvas>
+          </div>
+          <button class="icon-btn btn-warning" id="btn-new-quick" title="Nieuw spel" style="width: 100%; height: 42px;">
+            🔄
+          </button>
+        </div>
+
+        <!-- Midden: Hoofd Speelveld -->
+        <div class="board-container" id="board-container">
+          <canvas id="game-canvas"></canvas>
+          <div id="floating-feedback"></div>
+
+          <!-- Pauze Overlay (verbergt veld tegen spieken) -->
+          <div class="board-overlay" id="overlay-pause">
+            <div class="overlay-emoji">😴</div>
+            <h3 class="overlay-title">Pauze</h3>
+            <p class="overlay-sub">Even uitrusten!</p>
+            <div class="overlay-btns">
+              <button class="big-action-btn green" id="btn-resume">▶️ Verder</button>
+              <button class="big-action-btn orange" id="btn-restart-pause">🔄 Nieuw</button>
+            </div>
+          </div>
+
+          <!-- Game Over / Doel Gehaald Overlay -->
+          <div class="board-overlay" id="overlay-end">
+            <div class="overlay-emoji" id="end-emoji">🎉</div>
+            <h3 class="overlay-title" id="end-title">Goed gedaan!</h3>
+            <p class="overlay-sub" id="end-summary">Score: 0</p>
+            <div class="overlay-btns">
+              <button class="big-action-btn green" id="btn-play-again">▶️ Nog een keer!</button>
+              <button class="big-action-btn" id="btn-undo-gameover">↩️ Stap terug</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rechts zijpaneel: Volgende blokjes (0, 1 of 2) -->
+        <div class="side-panels" id="right-side-panel">
+          <div class="mini-box" id="next-box-1">
+            <div class="mini-box-header">👀 <span>1</span></div>
+            <canvas id="next-canvas-1" class="mini-canvas" width="76" height="76"></canvas>
+          </div>
+          <div class="mini-box" id="next-box-2">
+            <div class="mini-box-header">👀 <span>2</span></div>
+            <canvas id="next-canvas-2" class="mini-canvas" width="76" height="76"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOUCH BESTURINGSKNOPPEN -->
+      <section class="controls-bar" id="controls-bar" aria-label="Besturing">
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="ctrl-left" aria-label="Links">⬅️</button>
+          <button class="ctrl-btn ctrl-soft" id="ctrl-down" aria-label="Omlaag">⬇️</button>
+          <button class="ctrl-btn" id="ctrl-right" aria-label="Rechts">➡️</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="ctrl-btn ctrl-rotate hidden" id="ctrl-rot-ccw" aria-label="Draai linksom">↺</button>
+          <button class="ctrl-btn ctrl-rotate" id="ctrl-rot-cw" aria-label="Draaien">↻</button>
+          <button class="ctrl-btn ctrl-drop" id="ctrl-drop" aria-label="Direct vallen">⏬</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: INSTELLINGEN
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ Instellingen</h2>
+        <button class="icon-btn" id="close-settings" aria-label="Sluiten">✖️</button>
+      </div>
+      <div class="modal-body">
+        <!-- 1. Leeftijdsprofielen -->
+        <div class="settings-section">
+          <div class="section-title">👶👦🧑 Kies een niveau (1 tik)</div>
+          <div class="preset-grid">
+            <button class="preset-card" data-preset="easy">
+              <span class="p-icon">🧸</span>
+              <span>Makkelijk</span>
+              <span class="p-sub">5+ • 7 breed • Simpel</span>
+            </button>
+            <button class="preset-card" data-preset="normal">
+              <span class="p-icon">🚀</span>
+              <span>Normaal</span>
+              <span class="p-sub">8+ • 10 breed</span>
+            </button>
+            <button class="preset-card" data-preset="hard">
+              <span class="p-icon">🏆</span>
+              <span>Uitdagend</span>
+              <span class="p-sub">Pro • 15 breed • Snel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Visuele & Educatieve Varianten -->
+        <div class="settings-section">
+          <div class="section-title">🎨 Blokjes & Leren</div>
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🧩</span> Stijl</span>
+            <div class="chip-group" id="opt-blockMode">
+              <button class="chip-btn" data-val="classic">🟦 Blokken</button>
+              <button class="chip-btn" data-val="fruit">🍎 Fruit & Dier</button>
+              <button class="chip-btn" data-val="numbers">🔢 Cijfers</button>
+              <button class="chip-btn" data-val="letters">🔤 Letters</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">✨</span> Magische blokjes</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-magicBlocks" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🔷</span> Vorm-symbolen (kleurhulp)</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-colorAssist" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Doel-modus -->
+        <div class="settings-section">
+          <div class="section-title">🎯 Speldoel</div>
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🏁</span> Modus</span>
+            <div class="chip-group" id="opt-goalMode">
+              <button class="chip-btn" data-val="endless">♾️ Eindeloos</button>
+              <button class="chip-btn" data-val="lines">📏 Lijnen</button>
+              <button class="chip-btn" data-val="time">⏱️ Tijd</button>
+            </div>
+          </div>
+          <div class="setting-row hidden" id="row-goalLines">
+            <span class="setting-label"><span class="s-ico">📏</span> Aantal lijnen</span>
+            <div class="range-wrap">
+              <input type="range" id="opt-goalLines" min="3" max="50" step="1" />
+              <span class="range-val" id="val-goalLines">10</span>
+            </div>
+          </div>
+          <div class="setting-row hidden" id="row-goalMinutes">
+            <span class="setting-label"><span class="s-ico">⏳</span> Minuten</span>
+            <div class="range-wrap">
+              <input type="range" id="opt-goalMinutes" min="1" max="15" step="1" />
+              <span class="range-val" id="val-goalMinutes">2</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Snelheid & Speelveld -->
+        <div class="settings-section">
+          <div class="section-title">⚡ Snelheid & Veld</div>
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🐢</span> Startsnelheid</span>
+            <div class="range-wrap">
+              <input type="range" id="opt-startSpeed" min="1" max="10" step="1" />
+              <span class="range-val" id="val-startSpeed">3</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">📈</span> Snelheidstoename</span>
+            <div class="chip-group" id="opt-speedCurve">
+              <button class="chip-btn" data-val="off">Uit</button>
+              <button class="chip-btn" data-val="gentle">Rustig</button>
+              <button class="chip-btn" data-val="normal">Normaal</button>
+              <button class="chip-btn" data-val="turbo">Turbo</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">📐</span> Veldbreedte (3-40)</span>
+            <div class="range-wrap">
+              <input type="range" id="opt-cols" min="3" max="40" step="1" />
+              <span class="range-val" id="val-cols">10</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🧱</span> Start-onderlagen</span>
+            <div class="range-wrap">
+              <input type="range" id="opt-garbageRows" min="0" max="6" step="1" />
+              <span class="range-val" id="val-garbageRows">0</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🪶</span> Zachte landing</span>
+            <div class="chip-group" id="opt-lockDelay">
+              <button class="chip-btn" data-val="300">Kort</button>
+              <button class="chip-btn" data-val="650">Normaal</button>
+              <button class="chip-btn" data-val="1500">Lang</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🌫️</span> Mist-modus</span>
+            <div class="chip-group" id="opt-mistMode">
+              <button class="chip-btn" data-val="off">Uit</button>
+              <button class="chip-btn" data-val="top">Boven mist</button>
+              <button class="chip-btn" data-val="land">Kleur bij land</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Besturing & Hulp -->
+        <div class="settings-section">
+          <div class="section-title">🎮 Besturing & Hulp</div>
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">👆</span> Tik op veld draait</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-tapRotate" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🔄</span> Draaiknoppen</span>
+            <div class="chip-group" id="opt-rotateButtons">
+              <button class="chip-btn" data-val="single">1 knop (↻)</button>
+              <button class="chip-btn" data-val="dual">2 knoppen (↺/↻)</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🖐️</span> Knoppen kant</span>
+            <div class="chip-group" id="opt-handedness">
+              <button class="chip-btn" data-val="right">Rechts</button>
+              <button class="chip-btn" data-val="left">Links</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🔘</span> Knopgrootte</span>
+            <div class="chip-group" id="opt-buttonSize">
+              <button class="chip-btn" data-val="normal">Normaal</button>
+              <button class="chip-btn" data-val="large">Extra groot</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">👀</span> Vooruitkijken</span>
+            <div class="chip-group" id="opt-previewCount">
+              <button class="chip-btn" data-val="0">0</button>
+              <button class="chip-btn" data-val="1">1</button>
+              <button class="chip-btn" data-val="2">2</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">📦</span> Bewaarvak (Hold)</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-holdEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">👻</span> Schaduwblok</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-ghostPiece" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🌐</span> Rasterlijnen</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-gridLines" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">⏱️</span> Timer tonen</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-showTimer" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 6. Sfeer, Geluid & Thema -->
+        <div class="settings-section">
+          <div class="section-title">🌈 Sfeer, Geluid & Thema</div>
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🖼️</span> Sfeer</span>
+            <div class="chip-group" id="opt-ambience">
+              <button class="chip-btn" data-val="default">☀️ Standaard</button>
+              <button class="chip-btn" data-val="forest">🌳 Bos</button>
+              <button class="chip-btn" data-val="space">🌌 Ruimte</button>
+              <button class="chip-btn" data-val="ocean">🐠 Zee</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🌙</span> Donker thema</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-darkTheme" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🔊</span> Geluidjes</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-sound" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">🎊</span> Confetti & Sprankels</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-confetti" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label"><span class="s-ico">📳</span> Trillen</span>
+            <label class="switch">
+              <input type="checkbox" id="opt-vibrate" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <button class="big-action-btn green" id="btn-apply-new" style="justify-content: center;">
+          🎮 Nieuw spel met deze instellingen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: TOPSCORES & HISTORIEK
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-scores" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🏆 Topscores & Historiek</h2>
+        <button class="icon-btn" id="close-scores" aria-label="Sluiten">✖️</button>
+      </div>
+      <div class="modal-body">
+        <div class="top-scores-grid">
+          <div class="score-card">
+            <span class="sc-period">📅 Vandaag</span>
+            <span class="sc-val" id="best-today">0</span>
+          </div>
+          <div class="score-card">
+            <span class="sc-period">🗓️ Deze week</span>
+            <span class="sc-val" id="best-week">0</span>
+          </div>
+          <div class="score-card">
+            <span class="sc-period">👑 Ooit</span>
+            <span class="sc-val" id="best-ever">0</span>
+          </div>
+        </div>
+
+        <div class="section-title">📜 Laatste potjes</div>
+        <div class="history-list" id="history-list"></div>
+
+        <!-- Beveiligde wis-functie -->
+        <div class="clear-box">
+          <button class="icon-btn btn-danger" id="btn-start-clear" style="width: 100%; font-size: 0.95rem;">
+            🗑️ Historiek wissen
+          </button>
+          <div class="math-confirm-row hidden" id="clear-confirm-box">
+            <span id="math-question" style="font-weight: 900;">3 + 4 =</span>
+            <input type="number" id="math-answer" class="math-input" inputmode="numeric" placeholder="?" />
+            <button class="icon-btn btn-danger" id="btn-confirm-clear">✔️</button>
+            <button class="icon-btn" id="btn-cancel-clear">✖️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BLOKKENPRET TETRIS - VOLLEDIGE GAME ENGINE
+     * ============================================================================
+     */
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. STORAGE SLEUTELS & STANDAARD INSTELLINGEN
+         -------------------------------------------------------------------------- */
+      const STORAGE_KEYS = {
+        SETTINGS: 'blokkenpret_settings_v1',
+        STATE: 'blokkenpret_gamestate_v1',
+        HISTORY: 'blokkenpret_history_v1'
+      };
+
+      const DEFAULT_SETTINGS = {
+        preset: 'normal',
+        blockMode: 'classic',     // 'classic' | 'fruit' | 'numbers' | 'letters'
+        magicBlocks: true,        // Regenboog, Bom, Ster
+        colorAssist: false,       // Vorm-symbolen op blokjes
+        goalMode: 'endless',      // 'endless' | 'lines' | 'time'
+        goalLines: 10,
+        goalMinutes: 2,
+        startSpeed: 3,            // 1..10
+        speedCurve: 'normal',     // 'off' | 'gentle' | 'normal' | 'turbo'
+        cols: 10,                 // 3..40
+        garbageRows: 0,           // 0..6
+        lockDelay: 650,           // 300 | 650 | 1500 ms
+        mistMode: 'off',          // 'off' | 'top' | 'land'
+        tapRotate: true,
+        rotateButtons: 'single',  // 'single' | 'dual'
+        handedness: 'right',      // 'right' | 'left'
+        buttonSize: 'normal',     // 'normal' | 'large'
+        previewCount: 1,          // 0 | 1 | 2
+        holdEnabled: true,
+        ghostPiece: true,
+        gridLines: true,
+        showTimer: true,
+        ambience: 'default',      // 'default' | 'forest' | 'space' | 'ocean'
+        darkTheme: false,
+        sound: true,
+        confetti: true,
+        vibrate: true,
+        simpleShapes: false       // Wordt geactiveerd in preset 'easy'
+      };
+
+      let settings = loadSettings();
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (raw) {
+            return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+          }
+        } catch (e) { /* negeer storage fouten */ }
+        return { ...DEFAULT_SETTINGS };
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        } catch (e) { /* negeer */ }
+      }
+
+      /* --------------------------------------------------------------------------
+         2. GELUID (WEB AUDIO API SYNTHESIZER - GEEN EXTERNE BESTANDEN)
+         -------------------------------------------------------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+        }
+
+        ensureContext() {
+          if (!settings.sound) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        tone(freq, duration = 0.08, type = 'sine', vol = 0.14, slideTo = null) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+
+        move() { this.tone(280, 0.045, 'triangle', 0.09); }
+        rotate() { this.tone(420, 0.07, 'sine', 0.12, 560); }
+        drop() { this.tone(180, 0.11, 'triangle', 0.16, 85); }
+        lock() { this.tone(150, 0.06, 'sine', 0.12); }
+        hold() { this.tone(350, 0.08, 'sine', 0.12, 480); }
+        undo() { this.tone(480, 0.1, 'triangle', 0.12, 260); }
+        bomb() { this.tone(130, 0.28, 'sawtooth', 0.2, 40); }
+        magic() {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.12, 'sine', 0.14), i * 55);
+          });
+        }
+        lineClear(count) {
+          const notes = count >= 4 ? [523, 659, 784, 1046, 1318] : [440, 554, 659, 880];
+          notes.slice(0, count + 1).forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.14, 'triangle', 0.16), i * 65);
+          });
+        }
+        win() {
+          [523, 659, 784, 1046, 784, 1046].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.18, 'triangle', 0.18), i * 110);
+          });
+        }
+        gameOver() {
+          [392, 349, 311, 261].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.22, 'sawtooth', 0.12), i * 140);
+          });
+        }
+      }
+
+      const sfx = new SoundEngine();
+
+      function triggerHaptic(ms = 18) {
+        if (settings.vibrate && navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (e) {}
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         3. CONFETTI & SPRANKEL ANIMATIE SYSTEEM
+         -------------------------------------------------------------------------- */
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      let particles = [];
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function spawnConfetti(x, y, amount = 35, colors = null) {
+        if (!settings.confetti) return;
+        const palette = colors || ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+        for (let i = 0; i < amount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2 + Math.random() * 6;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.5,
+            size: 5 + Math.random() * 6,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.015
+          });
+        }
+      }
+
+      function updateAndDrawConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        if (particles.length === 0) return;
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16; // zwaartekracht
+          p.rot += p.vRot;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         4. TETROMINO DEFINITIES, KLEUREN, FRUIT, CIJFERS, LETTERS & MAGIE
+         -------------------------------------------------------------------------- */
+      const PIECE_DEFS = {
+        I: { color: '#06b6d4', light: '#67e8f9', dark: '#0891b2', symbol: '➖', fruit: '🍓', matrix: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] },
+        O: { color: '#eab308', light: '#fde047', dark: '#ca8a04', symbol: '⬛', fruit: '🍌', matrix: [[1,1],[1,1]] },
+        T: { color: '#a855f7', light: '#d8b4fe', dark: '#7e22ce', symbol: '▲',  fruit: '🍇', matrix: [[0,1,0],[1,1,1],[0,0,0]] },
+        S: { color: '#22c55e', light: '#86efac', dark: '#15803d', symbol: '●',  fruit: '🍏', matrix: [[0,1,1],[1,1,0],[0,0,0]] },
+        Z: { color: '#ef4444', light: '#fca5a5', dark: '#b91c1c', symbol: '◆',  fruit: '🍎', matrix: [[1,1,0],[0,1,1],[0,0,0]] },
+        J: { color: '#3b82f6', light: '#93c5fd', dark: '#1d4ed8', symbol: '★',  fruit: '🐳', matrix: [[1,0,0],[1,1,1],[0,0,0]] },
+        L: { color: '#f97316', light: '#fdba74', dark: '#c2410c', symbol: '♥',  fruit: '🦊', matrix: [[0,0,1],[1,1,1],[0,0,0]] },
+        // Simpele kinder-blokjes (1, 2 en 3 blokjes) voor preset Makkelijk (5+)
+        D1: { color: '#ec4899', light: '#f9a8d4', dark: '#be185d', symbol: '☀️', fruit: '🐣', matrix: [[1]] },
+        D2: { color: '#14b8a6', light: '#5eead4', dark: '#0f766e', symbol: '✦',  fruit: '🐸', matrix: [[1,1],[0,0]] },
+        D3: { color: '#8b5cf6', light: '#c4b5fd', dark: '#6d28d9', symbol: '⬟',  fruit: '🦋', matrix: [[1,0],[1,1]] }
+      };
+
+      const STANDARD_KEYS = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+      const EASY_KEYS = ['D1', 'D2', 'D2', 'D3', 'D3', 'O', 'T', 'L', 'I'];
+
+      const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+      const CONSONANTS = ['B', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V', 'W', 'Z'];
+
+      function createCellData(pieceKey, special = null) {
+        const num = Math.floor(Math.random() * 9) + 1;
+        const isVowel = Math.random() < 0.38;
+        const letter = isVowel
+          ? VOWELS[Math.floor(Math.random() * VOWELS.length)]
+          : CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
+        return {
+          key: pieceKey,
+          num,
+          letter,
+          isVowel,
+          special // null | 'rainbow' | 'bomb' | 'star'
+        };
+      }
+
+      /* --------------------------------------------------------------------------
+         5. GAME STATE & BORD LOGICA
+         -------------------------------------------------------------------------- */
+      let game = {
+        cols: 10,
+        rows: 20,
+        board: [],
+        current: null,
+        queue: [],
+        hold: null,
+        canHold: true,
+        score: 0,
+        lines: 0,
+        level: 1,
+        elapsedMs: 0,
+        isPaused: false,
+        isGameOver: false,
+        isGoalWon: false,
+        undoStack: []
+      };
+
+      let dropAccumulator = 0;
+      let lockAccumulator = 0;
+      let isGrounded = false;
+      let lastFrameTime = 0;
+      let saveThrottleTimer = 0;
+
+      // Bereken proportioneel aantal rijen op basis van breedte (3..40)
+      function computeRowsForCols(cols) {
+        return Math.max(8, Math.min(44, Math.round(cols * 2)));
+      }
+
+      function createEmptyBoard(rows, cols) {
+        return Array.from({ length: rows }, () => Array(cols).fill(null));
+      }
+
+      function generatePiece() {
+        const pool = settings.simpleShapes ? EASY_KEYS : STANDARD_KEYS;
+        const key = pool[Math.floor(Math.random() * pool.length)];
+        const baseMatrix = PIECE_DEFS[key].matrix.map(row => [...row]);
+
+        // Bepaal of dit blokje een magisch speciaal blokje bevat
+        let special = null;
+        if (settings.magicBlocks && Math.random() < 0.14) {
+          const specials = ['rainbow', 'bomb', 'star'];
+          special = specials[Math.floor(Math.random() * specials.length)];
+        }
+
+        // Vul elke gevulde cel met eigen data (cijfer, letter, evt magisch icoon op 1 cel)
+        let specialPlaced = false;
+        const cells = baseMatrix.map(row =>
+          row.map(val => {
+            if (!val) return null;
+            const cellSpecial = (special && !specialPlaced) ? (specialPlaced = true, special) : null;
+            return createCellData(key, cellSpecial);
+          })
+        );
+
+        const spawnX = Math.max(0, Math.floor((game.cols - baseMatrix[0].length) / 2));
+        return {
+          key,
+          matrix: baseMatrix,
+          cells,
+          x: spawnX,
+          y: 0
+        };
+      }
+
+      function clonePiece(p) {
+        if (!p) return null;
+        return {
+          key: p.key,
+          matrix: p.matrix.map(r => [...r]),
+          cells: p.cells.map(r => r.map(c => (c ? { ...c } : null))),
+          x: p.x,
+          y: p.y
+        };
+      }
+
+      function pushUndoState() {
+        const snapshot = {
+          board: game.board.map(r => r.map(c => (c ? { ...c } : null))),
+          current: clonePiece(game.current),
+          queue: game.queue.map(clonePiece),
+          hold: clonePiece(game.hold),
+          canHold: game.canHold,
+          score: game.score,
+          lines: game.lines,
+          level: game.level,
+          elapsedMs: game.elapsedMs
+        };
+        game.undoStack.push(snapshot);
+        if (game.undoStack.length > 40) {
+          game.undoStack.shift();
+        }
+        updateUndoButton();
+      }
+
+      function performUndo() {
+        if (game.undoStack.length === 0) return;
+        const prev = game.undoStack.pop();
+        game.board = prev.board;
+        game.current = prev.current;
+        game.queue = prev.queue;
+        game.hold = prev.hold;
+        game.canHold = prev.canHold;
+        game.score = prev.score;
+        game.lines = prev.lines;
+        game.level = prev.level;
+        game.elapsedMs = prev.elapsedMs;
+        game.isGameOver = false;
+        game.isGoalWon = false;
+        isGrounded = false;
+        lockAccumulator = 0;
+        dropAccumulator = 0;
+
+        hideOverlays();
+        sfx.undo();
+        triggerHaptic(20);
+        updateHUD();
+        updateUndoButton();
+        drawMiniCanvases();
+        saveGameState();
+      }
+
+      function fillGarbageRows(count) {
+        if (count <= 0) return;
+        const maxRows = Math.min(count, game.rows - 4);
+        const pool = STANDARD_KEYS;
+        for (let r = game.rows - 1; r >= game.rows - maxRows; r--) {
+          const holeCol = Math.floor(Math.random() * game.cols);
+          for (let c = 0; c < game.cols; c++) {
+            if (c === holeCol) continue;
+            if (Math.random() < 0.78) {
+              const k = pool[Math.floor(Math.random() * pool.length)];
+              game.board[r][c] = createCellData(k, null);
+            }
+          }
+        }
+      }
+
+      function startNewGame() {
+        const cols = Math.max(3, Math.min(40, parseInt(settings.cols, 10) || 10));
+        const rows = computeRowsForCols(cols);
+
+        game = {
+          cols,
+          rows,
+          board: createEmptyBoard(rows, cols),
+          current: null,
+          queue: [],
+          hold: null,
+          canHold: true,
+          score: 0,
+          lines: 0,
+          level: parseInt(settings.startSpeed, 10) || 1,
+          elapsedMs: 0,
+          isPaused: false,
+          isGameOver: false,
+          isGoalWon: false,
+          undoStack: []
+        };
+
+        fillGarbageRows(parseInt(settings.garbageRows, 10) || 0);
+
+        game.queue = [generatePiece(), generatePiece(), generatePiece()];
+        spawnNextPiece(false);
+
+        dropAccumulator = 0;
+        lockAccumulator = 0;
+        isGrounded = false;
+
+        hideOverlays();
+        resizeCanvases();
+        updateHUD();
+        updateUndoButton();
+        drawMiniCanvases();
+        saveGameState();
+      }
+
+      function spawnNextPiece(recordUndo = true) {
+        if (recordUndo && game.current) {
+          pushUndoState();
+        }
+        game.current = game.queue.shift();
+        game.queue.push(generatePiece());
+        game.current.x = Math.max(0, Math.floor((game.cols - game.current.matrix[0].length) / 2));
+        game.current.y = 0;
+        game.canHold = true;
+        isGrounded = false;
+        lockAccumulator = 0;
+
+        if (!isValidPosition(game.current.matrix, game.current.x, game.current.y)) {
+          // Spel afgelopen
+          game.isGameOver = true;
+          sfx.gameOver();
+          triggerHaptic(80);
+          recordHistoryEntry(false);
+          showEndOverlay(false);
+          clearSavedGameState();
+        }
+        drawMiniCanvases();
+      }
+
+      /* --------------------------------------------------------------------------
+         6. BOTSINGSDETECTIE, ROTATIE (MET WALL-KICKS) & ACTIES
+         -------------------------------------------------------------------------- */
+      function isValidPosition(matrix, offsetX, offsetY) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const boardX = offsetX + c;
+            const boardY = offsetY + r;
+            if (boardX < 0 || boardX >= game.cols || boardY >= game.rows) {
+              return false;
+            }
+            if (boardY >= 0 && game.board[boardY][boardX] !== null) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function rotateMatrix(matrix, cells, dir = 1) {
+        const N = matrix.length;
+        const M = matrix[0].length;
+        const newMat = Array.from({ length: M }, () => Array(N).fill(0));
+        const newCells = Array.from({ length: M }, () => Array(N).fill(null));
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < M; c++) {
+            if (dir === 1) {
+              newMat[c][N - 1 - r] = matrix[r][c];
+              newCells[c][N - 1 - r] = cells[r][c];
+            } else {
+              newMat[M - 1 - c][r] = matrix[r][c];
+              newCells[M - 1 - c][r] = cells[r][c];
+            }
+          }
+        }
+        return { matrix: newMat, cells: newCells };
+      }
+
+      function tryMove(dx, dy) {
+        if (game.isPaused || game.isGameOver || game.isGoalWon || !game.current) return false;
+        const nx = game.current.x + dx;
+        const ny = game.current.y + dy;
+        if (isValidPosition(game.current.matrix, nx, ny)) {
+          game.current.x = nx;
+          game.current.y = ny;
+          if (dx !== 0) {
+            sfx.move();
+            triggerHaptic(10);
+          }
+          checkGroundedState();
+          return true;
+        }
+        return false;
+      }
+
+      function tryRotate(dir = 1) {
+        if (game.isPaused || game.isGameOver || game.isGoalWon || !game.current) return false;
+        const rotated = rotateMatrix(game.current.matrix, game.current.cells, dir);
+        // Uitgebreide wall-kicks zodat draaien tegen randen of smalle velden soepel werkt
+        const kicks = [0, -1, 1, -2, 2, -3, 3];
+        const yKicks = [0, -1, -2];
+
+        for (const ky of yKicks) {
+          for (const kx of kicks) {
+            if (isValidPosition(rotated.matrix, game.current.x + kx, game.current.y + ky)) {
+              game.current.matrix = rotated.matrix;
+              game.current.cells = rotated.cells;
+              game.current.x += kx;
+              game.current.y += ky;
+              sfx.rotate();
+              triggerHaptic(14);
+              checkGroundedState();
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function softDrop() {
+        if (tryMove(0, 1)) {
+          game.score += 1;
+          dropAccumulator = 0;
+          updateHUD();
+        }
+      }
+
+      function hardDrop() {
+        if (game.isPaused || game.isGameOver || game.isGoalWon || !game.current) return;
+        let dropped = 0;
+        while (isValidPosition(game.current.matrix, game.current.x, game.current.y + 1)) {
+          game.current.y++;
+          dropped++;
+        }
+        game.score += dropped * 2;
+        sfx.drop();
+        triggerHaptic(25);
+        lockCurrentPiece();
+        updateHUD();
+      }
+
+      function holdCurrentPiece() {
+        if (!settings.holdEnabled || !game.canHold || game.isPaused || game.isGameOver || game.isGoalWon) return;
+        pushUndoState();
+        const active = clonePiece(game.current);
+        active.matrix = PIECE_DEFS[active.key].matrix.map(r => [...r]);
+        // Herstel standaard rotatie van cellen
+        const fresh = generatePiece();
+        active.cells = active.matrix.map((row, r) =>
+          row.map((v, c) => (v ? (fresh.cells[r] && fresh.cells[r][c] ? fresh.cells[r][c] : createCellData(active.key)) : null))
+        );
+
+        if (game.hold === null) {
+          game.hold = active;
+          spawnNextPiece(false);
+        } else {
+          const temp = game.hold;
+          game.hold = active;
+          game.current = temp;
+          game.current.x = Math.max(0, Math.floor((game.cols - game.current.matrix[0].length) / 2));
+          game.current.y = 0;
+        }
+        game.canHold = false;
+        isGrounded = false;
+        lockAccumulator = 0;
+        sfx.hold();
+        triggerHaptic(15);
+        drawMiniCanvases();
+        saveGameState();
+      }
+
+      function checkGroundedState() {
+        if (!game.current) return;
+        const onFloor = !isValidPosition(game.current.matrix, game.current.x, game.current.y + 1);
+        if (onFloor) {
+          isGrounded = true;
+        } else {
+          isGrounded = false;
+          lockAccumulator = 0;
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         7. VASTZETTEN, MAGISCHE EFFECTEN, LIJNEN WEGSPELEN & CIJFER-SOM
+         -------------------------------------------------------------------------- */
+      function showFloatingToast(text) {
+        const container = document.getElementById('floating-feedback');
+        const el = document.createElement('div');
+        el.className = 'float-toast';
+        el.textContent = text;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 1400);
+      }
+
+      function lockCurrentPiece() {
+        if (!game.current) return;
+        pushUndoState();
+
+        const landedCoords = [];
+        const specialsTriggered = [];
+
+        for (let r = 0; r < game.current.matrix.length; r++) {
+          for (let c = 0; c < game.current.matrix[r].length; c++) {
+            if (!game.current.matrix[r][c]) continue;
+            const bx = game.current.x + c;
+            const by = game.current.y + r;
+            if (by >= 0 && by < game.rows && bx >= 0 && bx < game.cols) {
+              const cell = game.current.cells[r][c] || createCellData(game.current.key);
+              game.board[by][bx] = cell;
+              landedCoords.push({ x: bx, y: by, cell });
+              if (cell.special) {
+                specialsTriggered.push({ x: bx, y: by, type: cell.special });
+              }
+            }
+          }
+        }
+
+        sfx.lock();
+
+        // Verwerk magische blokjes bij landing
+        let magicBonus = 0;
+        for (const sp of specialsTriggered) {
+          const rect = gameCanvas.getBoundingClientRect();
+          const px = rect.left + (sp.x + 0.5) * cellSize;
+          const py = rect.top + (sp.y + 0.5) * cellSize;
+
+          if (sp.type === 'bomb') {
+            // Bom: ruimt 3x3 gebied rondom de bom op
+            sfx.bomb();
+            triggerHaptic(55);
+            spawnConfetti(px, py, 32, ['#ef4444', '#f97316', '#facc15']);
+            showFloatingToast('💣 BOEM! +150');
+            magicBonus += 150;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const tx = sp.x + dx;
+                const ty = sp.y + dy;
+                if (tx >= 0 && tx < game.cols && ty >= 0 && ty < game.rows) {
+                  game.board[ty][tx] = null;
+                }
+              }
+            }
+          } else if (sp.type === 'rainbow') {
+            // Regenboog: maakt de hele rij waar hij landt direct compleet/schoon
+            sfx.magic();
+            spawnConfetti(px, py, 36);
+            showFloatingToast('🌈 REGENBOOG! +200');
+            magicBonus += 200;
+            for (let x = 0; x < game.cols; x++) {
+              if (!game.board[sp.y][x]) {
+                game.board[sp.y][x] = createCellData('I', null);
+              }
+            }
+          } else if (sp.type === 'star') {
+            // Ster: extra bonuspunten
+            sfx.magic();
+            spawnConfetti(px, py, 24, ['#fde047', '#f59e0b']);
+            showFloatingToast('🌟 STERBONUS! +250');
+            magicBonus += 250;
+            game.board[sp.y][sp.x].special = null;
+          }
+        }
+
+        game.score += magicBonus;
+
+        // Controleer volle lijnen
+        clearCompletedLines();
+
+        // Controleer of Lijnen-doel behaald is
+        if (settings.goalMode === 'lines' && game.lines >= settings.goalLines) {
+          winGoal();
+          return;
+        }
+
+        updateHUD();
+        spawnNextPiece(false);
+        saveGameState();
+      }
+
+      function clearCompletedLines() {
+        let clearedCount = 0;
+        let numbersSum = 0;
+        const clearedRowIndices = [];
+
+        for (let r = game.rows - 1; r >= 0; r--) {
+          const isFull = game.board[r].every(cell => cell !== null);
+          if (isFull) {
+            clearedCount++;
+            clearedRowIndices.push(r);
+            // Tel cijfers op voor Cijfer-modus
+            for (let c = 0; c < game.cols; c++) {
+              if (game.board[r][c] && typeof game.board[r][c].num === 'number') {
+                numbersSum += game.board[r][c].num;
+              }
+            }
+            game.board.splice(r, 1);
+            game.board.unshift(Array(game.cols).fill(null));
+            r++; // Controleer dezelfde index opnieuw na verschuiving
+          }
+        }
+
+        if (clearedCount > 0) {
+          // Eerlijke Tetris puntentelling geschaald naar level
+          const basePoints = [0, 100, 300, 500, 800];
+          const pts = (basePoints[Math.min(4, clearedCount)] || clearedCount * 250) * game.level;
+          game.score += pts;
+          game.lines += clearedCount;
+
+          // Level & snelheid bijwerken
+          const startLvl = parseInt(settings.startSpeed, 10) || 1;
+          if (settings.speedCurve !== 'off') {
+            const linesPerLevel = settings.speedCurve === 'turbo' ? 5 : (settings.speedCurve === 'gentle' ? 15 : 10);
+            game.level = startLvl + Math.floor(game.lines / linesPerLevel);
+          }
+
+          sfx.lineClear(clearedCount);
+          triggerHaptic(35);
+
+          // Confetti op het speelveld
+          const rect = gameCanvas.getBoundingClientRect();
+          const midY = rect.top + (clearedRowIndices[0] / game.rows) * rect.height;
+          spawnConfetti(rect.left + rect.width / 2, midY, 22 + clearedCount * 14);
+
+          if (settings.blockMode === 'numbers') {
+            const sumBonus = numbersSum * 5;
+            game.score += sumBonus;
+            showFloatingToast(`🔢 Som = ${numbersSum} (+${pts + sumBonus})`);
+          } else {
+            const label = clearedCount >= 4 ? 'TETRIS! 🔥' : (clearedCount > 1 ? `${clearedCount} LIJNEN! ✨` : `+${pts} ⭐`);
+            showFloatingToast(label);
+          }
+        }
+      }
+
+      function winGoal() {
+        game.isGoalWon = true;
+        sfx.win();
+        triggerHaptic(90);
+        const rect = gameCanvas.getBoundingClientRect();
+        spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 90);
+        recordHistoryEntry(true);
+        showEndOverlay(true);
+        clearSavedGameState();
+      }
+
+      /* --------------------------------------------------------------------------
+         8. CANVAS TEKENEN (MET SCHADUWBLOK, FRUIT, CIJFERS, LETTERS, MIST)
+         -------------------------------------------------------------------------- */
+      const gameCanvas = document.getElementById('game-canvas');
+      const ctx = gameCanvas.getContext('2d');
+      const holdCanvas = document.getElementById('hold-canvas');
+      const holdCtx = holdCanvas.getContext('2d');
+      const nextCanvas1 = document.getElementById('next-canvas-1');
+      const nextCtx1 = nextCanvas1.getContext('2d');
+      const nextCanvas2 = document.getElementById('next-canvas-2');
+      const nextCtx2 = nextCanvas2.getContext('2d');
+
+      let cellSize = 24;
+
+      function resizeCanvases() {
+        const playRow = document.querySelector('.play-area-row');
+        const container = document.getElementById('board-container');
+        if (!playRow || !container) return;
+
+        // Meet exacte beschikbare hoogte & breedte van de speelrij op
+        const rowRect = playRow.getBoundingClientRect();
+        const leftPanel = document.getElementById('left-side-panel');
+        const rightPanel = document.getElementById('right-side-panel');
+
+        const leftW = leftPanel && !leftPanel.classList.contains('hidden') ? leftPanel.offsetWidth : 0;
+        const rightW = rightPanel && !rightPanel.classList.contains('hidden') ? rightPanel.offsetWidth : 0;
+        const gaps = (leftW > 0 ? 8 : 0) + (rightW > 0 ? 8 : 0);
+
+        const availH = Math.max(80, rowRect.height - 6);
+        const availW = Math.max(80, rowRect.width - leftW - rightW - gaps - 6);
+
+        const sizeByH = Math.floor(availH / game.rows);
+        const sizeByW = Math.floor(availW / game.cols);
+        cellSize = Math.max(6, Math.min(sizeByH, sizeByW));
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const cssW = cellSize * game.cols;
+        const cssH = cellSize * game.rows;
+
+        gameCanvas.style.width = cssW + 'px';
+        gameCanvas.style.height = cssH + 'px';
+        gameCanvas.width = Math.floor(cssW * dpr);
+        gameCanvas.height = Math.floor(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Mini canvassen schalen mee op grotere schermen
+        const miniSize = window.innerHeight < 500 ? 58 : (window.innerHeight > 850 ? 94 : 76);
+        [holdCanvas, nextCanvas1, nextCanvas2].forEach(c => {
+          c.style.width = miniSize + 'px';
+          c.style.height = miniSize + 'px';
+          c.width = Math.floor(miniSize * dpr);
+          c.height = Math.floor(miniSize * dpr);
+          c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+
+        drawMiniCanvases();
+        renderGame();
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          requestAnimationFrame(resizeCanvases);
+        });
+        ro.observe(document.getElementById('app'));
+        ro.observe(document.querySelector('.play-area-row'));
+      }
+      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 140));
+
+      function drawCell(context, gridX, gridY, size, cellData, isGhost = false, isLanded = true) {
+        const def = PIECE_DEFS[cellData.key] || PIECE_DEFS.I;
+        const px = gridX * size;
+        const py = gridY * size;
+        const pad = Math.max(1, size * 0.06);
+        const radius = Math.max(2, size * 0.22);
+
+        context.save();
+
+        if (isGhost) {
+          context.globalAlpha = 0.24;
+          roundRect(context, px + pad, py + pad, size - pad * 2, size - pad * 2, radius);
+          context.fillStyle = def.color;
+          context.fill();
+          context.lineWidth = 2;
+          context.strokeStyle = def.color;
+          context.stroke();
+          context.restore();
+          return;
+        }
+
+        // Mist-modus 'land': vallende blokjes zijn neutraal grijs totdat ze landen
+        let fillMain = def.color;
+        let fillLight = def.light;
+        let fillDark = def.dark;
+
+        if (!isLanded && settings.mistMode === 'land') {
+          fillMain = '#94a3b8';
+          fillLight = '#cbd5e1';
+          fillDark = '#64748b';
+        } else if (settings.blockMode === 'letters') {
+          // Klinkers warm oranje/rood, medeklinkers fris blauw/paars
+          if (cellData.isVowel) {
+            fillMain = '#f97316';
+            fillLight = '#fdba74';
+            fillDark = '#c2410c';
+          } else {
+            fillMain = '#3b82f6';
+            fillLight = '#93c5fd';
+            fillDark = '#1d4ed8';
+          }
+        }
+
+        // Basis afgerond blok
+        roundRect(context, px + pad, py + pad, size - pad * 2, size - pad * 2, radius);
+        context.fillStyle = fillMain;
+        context.fill();
+
+        // Glans bovenaan (kindvriendelijk 3D-effect)
+        if (size >= 10) {
+          context.fillStyle = fillLight;
+          context.globalAlpha = 0.42;
+          roundRect(context, px + pad * 1.5, py + pad * 1.5, size - pad * 3, (size - pad * 2) * 0.42, radius * 0.7);
+          context.fill();
+          context.globalAlpha = 1;
+
+          // Subtiele rand onderaan
+          context.strokeStyle = fillDark;
+          context.lineWidth = 1;
+          roundRect(context, px + pad, py + pad, size - pad * 2, size - pad * 2, radius);
+          context.stroke();
+        }
+
+        // Inhoud op het blokje (Magisch / Fruit / Cijfer / Letter / Kleurhulp)
+        if (size >= 11) {
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          const cx = px + size / 2;
+          const cy = py + size / 2 + 0.5;
+
+          if (cellData.special) {
+            const spIcon = cellData.special === 'bomb' ? '💣' : (cellData.special === 'rainbow' ? '🌈' : '🌟');
+            context.font = `${Math.floor(size * 0.66)}px sans-serif`;
+            context.fillText(spIcon, cx, cy);
+          } else if (settings.blockMode === 'fruit') {
+            context.font = `${Math.floor(size * 0.68)}px sans-serif`;
+            context.fillText(def.fruit, cx, cy);
+          } else if (settings.blockMode === 'numbers') {
+            context.fillStyle = '#ffffff';
+            context.font = `900 ${Math.floor(size * 0.62)}px system-ui, sans-serif`;
+            context.shadowColor = 'rgba(0,0,0,0.45)';
+            context.shadowBlur = 2;
+            context.fillText(String(cellData.num), cx, cy);
+          } else if (settings.blockMode === 'letters') {
+            context.fillStyle = '#ffffff';
+            context.font = `900 ${Math.floor(size * 0.62)}px system-ui, sans-serif`;
+            context.shadowColor = 'rgba(0,0,0,0.45)';
+            context.shadowBlur = 2;
+            context.fillText(cellData.letter, cx, cy);
+          } else if (settings.colorAssist) {
+            context.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            context.font = `bold ${Math.floor(size * 0.52)}px sans-serif`;
+            context.fillText(def.symbol, cx, cy);
+          }
+        }
+
+        context.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function getGhostY() {
+        if (!game.current) return 0;
+        let gy = game.current.y;
+        while (isValidPosition(game.current.matrix, game.current.x, gy + 1)) {
+          gy++;
+        }
+        return gy;
+      }
+
+      function renderGame() {
+        if (!game.board || game.board.length === 0) return;
+        const w = cellSize * game.cols;
+        const h = cellSize * game.rows;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Rasterlijnen
+        if (settings.gridLines) {
+          ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--board-grid').trim() || 'rgba(148,163,184,0.2)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let c = 1; c < game.cols; c++) {
+            ctx.moveTo(c * cellSize, 0);
+            ctx.lineTo(c * cellSize, h);
+          }
+          for (let r = 1; r < game.rows; r++) {
+            ctx.moveTo(0, r * cellSize);
+            ctx.lineTo(w, r * cellSize);
+          }
+          ctx.stroke();
+        }
+
+        // 2. Geplaatste blokken op het bord
+        for (let r = 0; r < game.rows; r++) {
+          for (let c = 0; c < game.cols; c++) {
+            const cell = game.board[r][c];
+            if (cell) {
+              drawCell(ctx, c, r, cellSize, cell, false, true);
+            }
+          }
+        }
+
+        // 3. Schaduwblok (Ghost piece) & Huidig vallend blok
+        if (game.current && !game.isGameOver && !game.isGoalWon) {
+          if (settings.ghostPiece && settings.mistMode !== 'land') {
+            const gy = getGhostY();
+            for (let r = 0; r < game.current.matrix.length; r++) {
+              for (let c = 0; c < game.current.matrix[r].length; c++) {
+                if (game.current.matrix[r][c]) {
+                  const cell = game.current.cells[r][c] || { key: game.current.key };
+                  drawCell(ctx, game.current.x + c, gy + r, cellSize, cell, true, false);
+                }
+              }
+            }
+          }
+
+          // Wiebel-animatie als het blokje op de grond staat (zachte landing)
+          const wobbleOffset = isGrounded ? Math.sin(performance.now() * 0.025) * 1.5 : 0;
+          ctx.save();
+          ctx.translate(wobbleOffset, 0);
+          for (let r = 0; r < game.current.matrix.length; r++) {
+            for (let c = 0; c < game.current.matrix[r].length; c++) {
+              if (game.current.matrix[r][c]) {
+                const cell = game.current.cells[r][c] || { key: game.current.key };
+                drawCell(ctx, game.current.x + c, game.current.y + r, cellSize, cell, false, false);
+              }
+            }
+          }
+          ctx.restore();
+        }
+
+        // 4. Mist-modus 'top': bedekt de bovenste helft met een zachte wolk/mistlaag
+        if (settings.mistMode === 'top') {
+          const mistH = h * 0.48;
+          const grad = ctx.createLinearGradient(0, 0, 0, mistH);
+          grad.addColorStop(0, settings.darkTheme ? 'rgba(15, 23, 42, 0.96)' : 'rgba(241, 245, 249, 0.96)');
+          grad.addColorStop(0.75, settings.darkTheme ? 'rgba(15, 23, 42, 0.85)' : 'rgba(241, 245, 249, 0.85)');
+          grad.addColorStop(1, 'rgba(241, 245, 249, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, mistH);
+        }
+      }
+
+      function drawPieceInMiniCanvas(canvas, piece) {
+        const c = canvas.getContext('2d');
+        const sizeCss = parseInt(canvas.style.width, 10) || 74;
+        c.clearRect(0, 0, sizeCss, sizeCss);
+        if (!piece) return;
+
+        // Bepaal bounding box van gevulde cellen voor perfecte centrering
+        let minR = 99, maxR = -1, minC = 99, maxC = -1;
+        for (let r = 0; r < piece.matrix.length; r++) {
+          for (let col = 0; col < piece.matrix[r].length; col++) {
+            if (piece.matrix[r][col]) {
+              minR = Math.min(minR, r);
+              maxR = Math.max(maxR, r);
+              minC = Math.min(minC, col);
+              maxC = Math.max(maxC, col);
+            }
+          }
+        }
+        if (maxR < 0) return;
+
+        const pW = maxC - minC + 1;
+        const pH = maxR - minR + 1;
+        const miniCell = Math.floor((sizeCss - 14) / Math.max(pW, pH, 3));
+        const offsetX = (sizeCss - pW * miniCell) / 2;
+        const offsetY = (sizeCss - pH * miniCell) / 2;
+
+        c.save();
+        c.translate(offsetX, offsetY);
+        for (let r = minR; r <= maxR; r++) {
+          for (let col = minC; col <= maxC; col++) {
+            if (piece.matrix[r][col]) {
+              const cell = (piece.cells && piece.cells[r] && piece.cells[r][col]) || { key: piece.key };
+              drawCell(c, col - minC, r - minR, miniCell, cell, false, true);
+            }
+          }
+        }
+        c.restore();
+      }
+
+      function drawMiniCanvases() {
+        drawPieceInMiniCanvas(holdCanvas, game.hold);
+        drawPieceInMiniCanvas(nextCanvas1, game.queue[0]);
+        drawPieceInMiniCanvas(nextCanvas2, game.queue[1]);
+      }
+
+      /* --------------------------------------------------------------------------
+         9. HOOFD SPEL-LUS (REQUESTANIMATIONFRAME + DELTATIME)
+         -------------------------------------------------------------------------- */
+      function getDropIntervalMs() {
+        // Snelheid 1 = 950ms, 5 = 480ms, 10 = 140ms, loopt oneindig verder op
+        const lvl = Math.max(1, game.level);
+        return Math.max(55, Math.round(1050 * Math.pow(0.84, lvl - 1)));
+      }
+
+      function gameLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = Math.min(timestamp - lastFrameTime, 100); // Bescherming tegen grote sprongen bij tab-wissel
+        lastFrameTime = timestamp;
+
+        if (!game.isPaused && !game.isGameOver && !game.isGoalWon && game.current) {
+          game.elapsedMs += dt;
+
+          // Controleer Tijd-doel
+          if (settings.goalMode === 'time') {
+            const targetMs = settings.goalMinutes * 60 * 1000;
+            if (game.elapsedMs >= targetMs) {
+              winGoal();
+            }
+          }
+
+          // Zwaartekracht (vallen)
+          dropAccumulator += dt;
+          const interval = getDropIntervalMs();
+          if (dropAccumulator >= interval) {
+            dropAccumulator -= interval;
+            if (isValidPosition(game.current.matrix, game.current.x, game.current.y + 1)) {
+              game.current.y++;
+              isGrounded = false;
+            } else {
+              isGrounded = true;
+            }
+          }
+
+          // Zachte landing (Lock delay)
+          if (isGrounded) {
+            lockAccumulator += dt;
+            if (lockAccumulator >= settings.lockDelay) {
+              lockCurrentPiece();
+            }
+          }
+
+          // Periodiek opslaan & HUD timer verversen
+          saveThrottleTimer += dt;
+          if (saveThrottleTimer >= 1000) {
+            saveThrottleTimer = 0;
+            updateHUD();
+            saveGameState();
+          }
+        }
+
+        renderGame();
+        updateAndDrawConfetti();
+        requestAnimationFrame(gameLoop);
+      }
+
+      /* --------------------------------------------------------------------------
+         10. HUD, OVERLAYS & OPSLAAN / HERSTELLEN VAN SPELSTATUS
+         -------------------------------------------------------------------------- */
+      function formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function updateHUD() {
+        document.getElementById('hud-score').textContent = game.score;
+        document.getElementById('hud-level').textContent = game.level;
+        document.getElementById('hud-lines').textContent = game.lines;
+
+        const timerPill = document.getElementById('hud-timer-pill');
+        timerPill.classList.toggle('hidden', !settings.showTimer);
+
+        if (settings.goalMode === 'time') {
+          const remMs = Math.max(0, settings.goalMinutes * 60 * 1000 - game.elapsedMs);
+          document.getElementById('hud-timer').textContent = formatTime(remMs);
+        } else {
+          document.getElementById('hud-timer').textContent = formatTime(game.elapsedMs);
+        }
+
+        const goalPill = document.getElementById('hud-goal-pill');
+        if (settings.goalMode === 'lines') {
+          goalPill.classList.remove('hidden');
+          document.getElementById('hud-goal').textContent = `${game.lines}/${settings.goalLines}`;
+        } else if (settings.goalMode === 'time') {
+          goalPill.classList.remove('hidden');
+          document.getElementById('hud-goal').textContent = `${settings.goalMinutes}m`;
+        } else {
+          goalPill.classList.add('hidden');
+        }
+      }
+
+      function updateUndoButton() {
+        const btn = document.getElementById('btn-undo');
+        btn.disabled = game.undoStack.length === 0;
+      }
+
+      function hideOverlays() {
+        document.getElementById('overlay-pause').classList.remove('active');
+        document.getElementById('overlay-end').classList.remove('active');
+      }
+
+      function togglePause(forcePause = null) {
+        if (game.isGameOver || game.isGoalWon) return;
+        game.isPaused = forcePause !== null ? forcePause : !game.isPaused;
+        document.getElementById('overlay-pause').classList.toggle('active', game.isPaused);
+        document.getElementById('btn-pause').textContent = game.isPaused ? '▶️' : '⏸️';
+        saveGameState();
+      }
+
+      function showEndOverlay(isVictory) {
+        const ov = document.getElementById('overlay-end');
+        document.getElementById('end-emoji').textContent = isVictory ? '🏆' : '🌟';
+        document.getElementById('end-title').textContent = isVictory ? 'Doel gehaald!' : 'Goed gespeeld!';
+        document.getElementById('end-summary').textContent = `⭐ ${game.score}  •  📏 ${game.lines}  •  ⏱️ ${formatTime(game.elapsedMs)}`;
+        document.getElementById('btn-undo-gameover').classList.toggle('hidden', game.undoStack.length === 0);
+        ov.classList.add('active');
+      }
+
+      function saveGameState() {
+        if (game.isGameOver || game.isGoalWon) return;
+        try {
+          // Beperk undoStack bij opslag tot laatste 10 zetten om localStorage licht te houden
+          const compactUndo = game.undoStack.slice(-10);
+          const payload = { ...game, undoStack: compactUndo };
+          localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function clearSavedGameState() {
+        try { localStorage.removeItem(STORAGE_KEYS.STATE); } catch (e) {}
+      }
+
+      function tryRestoreGameState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.STATE);
+          if (!raw) return false;
+          const saved = JSON.parse(raw);
+          if (!saved || !saved.board || !saved.current) return false;
+          game = {
+            ...game,
+            ...saved,
+            undoStack: saved.undoStack || []
+          };
+          resizeCanvases();
+          updateHUD();
+          updateUndoButton();
+          drawMiniCanvases();
+          if (game.isPaused) {
+            document.getElementById('overlay-pause').classList.add('active');
+            document.getElementById('btn-pause').textContent = '▶️';
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         11. SCOREBORD, HISTORIEK & BEVEILIGD WISSEN
+         -------------------------------------------------------------------------- */
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function recordHistoryEntry(won = false) {
+        if (game.score <= 0 && game.lines <= 0) return;
+        const list = loadHistory();
+        const modeNames = {
+          classic: '🟦 Blokken',
+          fruit: '🍎 Fruit',
+          numbers: '🔢 Cijfers',
+          letters: '🔤 Letters'
+        };
+        list.unshift({
+          timestamp: Date.now(),
+          score: game.score,
+          lines: game.lines,
+          level: game.level,
+          durationMs: game.elapsedMs,
+          mode: modeNames[settings.blockMode] || '🟦 Blokken',
+          won
+        });
+        // Bewaar max 100 potjes
+        if (list.length > 100) list.length = 100;
+        try {
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function renderScoresModal() {
+        const list = loadHistory();
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startOfWeek = startOfToday - ((now.getDay() + 6) % 7) * 86400000;
+
+        let bestToday = 0;
+        let bestWeek = 0;
+        let bestEver = 0;
+
+        for (const item of list) {
+          if (item.score > bestEver) bestEver = item.score;
+          if (item.timestamp >= startOfWeek && item.score > bestWeek) bestWeek = item.score;
+          if (item.timestamp >= startOfToday && item.score > bestToday) bestToday = item.score;
+        }
+
+        document.getElementById('best-today').textContent = bestToday;
+        document.getElementById('best-week').textContent = bestWeek;
+        document.getElementById('best-ever').textContent = bestEver;
+
+        const container = document.getElementById('history-list');
+        container.innerHTML = '';
+
+        if (list.length === 0) {
+          container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-muted);">Nog geen potjes gespeeld 🎮</div>';
+          return;
+        }
+
+        for (const item of list.slice(0, 30)) {
+          const d = new Date(item.timestamp);
+          const dateStr = `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          const row = document.createElement('div');
+          row.className = 'history-item';
+          row.innerHTML = `
+            <div class="history-left">
+              <span class="history-score">${item.won ? '🏆' : '⭐'} ${item.score}</span>
+              <span class="history-meta">${dateStr} • ${item.mode} • 📏 ${item.lines} • ⏱️ ${formatTime(item.durationMs)}</span>
+            </div>
+            <div style="font-weight:800; color:var(--text-muted);">🚀 ${item.level}</div>
+          `;
+          container.appendChild(row);
+        }
+      }
+
+      // Beveiligde wis-functie met simpele rekensom
+      let expectedMathAnswer = 0;
+
+      function setupClearHistorySecurity() {
+        const btnStart = document.getElementById('btn-start-clear');
+        const confirmBox = document.getElementById('clear-confirm-box');
+        const mathQ = document.getElementById('math-question');
+        const mathIn = document.getElementById('math-answer');
+
+        btnStart.addEventListener('click', () => {
+          const a = Math.floor(Math.random() * 6) + 2;
+          const b = Math.floor(Math.random() * 6) + 2;
+          expectedMathAnswer = a + b;
+          mathQ.textContent = `${a} + ${b} =`;
+          mathIn.value = '';
+          btnStart.classList.add('hidden');
+          confirmBox.classList.remove('hidden');
+          mathIn.focus();
+        });
+
+        document.getElementById('btn-cancel-clear').addEventListener('click', () => {
+          confirmBox.classList.add('hidden');
+          btnStart.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-confirm-clear').addEventListener('click', () => {
+          if (parseInt(mathIn.value, 10) === expectedMathAnswer) {
+            try { localStorage.removeItem(STORAGE_KEYS.HISTORY); } catch (e) {}
+            confirmBox.classList.add('hidden');
+            btnStart.classList.remove('hidden');
+            renderScoresModal();
+            sfx.undo();
+          } else {
+            mathIn.style.borderColor = '#ef4444';
+            mathIn.value = '';
+            triggerHaptic(50);
+          }
+        });
+      }
+
+      /* --------------------------------------------------------------------------
+         12. INSTELLINGEN UI & PRESETS TOEPASSEN
+         -------------------------------------------------------------------------- */
+      function applyVisualSettingsToDOM() {
+        // Donker thema
+        document.body.classList.toggle('dark', !!settings.darkTheme);
+
+        // Sfeer
+        document.body.classList.remove('ambience-forest', 'ambience-space', 'ambience-ocean');
+        if (settings.ambience !== 'default') {
+          document.body.classList.add(`ambience-${settings.ambience}`);
+        }
+        renderAmbienceDecorations();
+
+        // Knopgrootte
+        document.documentElement.style.setProperty('--ctrl-scale', settings.buttonSize === 'large' ? '1.16' : '1');
+
+        // Linkshandig / Rechtshandig
+        const ctrlBar = document.getElementById('controls-bar');
+        const workspace = document.getElementById('game-workspace');
+        ctrlBar.classList.toggle('handed-left', settings.handedness === 'left');
+        workspace.classList.toggle('landscape-left', settings.handedness === 'left');
+
+        // 1 of 2 draaiknoppen
+        document.getElementById('ctrl-rot-ccw').classList.toggle('hidden', settings.rotateButtons !== 'dual');
+
+        // Bewaarvak (Hold) zichtbaarheid
+        document.getElementById('hold-box').classList.toggle('hidden', !settings.holdEnabled);
+
+        // Aantal vooruitkijk-blokjes (0, 1 of 2)
+        const pCount = parseInt(settings.previewCount, 10);
+        document.getElementById('right-side-panel').classList.toggle('hidden', pCount === 0);
+        document.getElementById('next-box-1').classList.toggle('hidden', pCount < 1);
+        document.getElementById('next-box-2').classList.toggle('hidden', pCount < 2);
+
+        updateHUD();
+        resizeCanvases();
+      }
+
+      function renderAmbienceDecorations() {
+        const bg = document.getElementById('ambience-bg');
+        const iconsMap = {
+          default: [],
+          forest: ['🌳', '🍃', '🌼', '🦋', '🍄'],
+          space: ['⭐', '🌙', '🪐', '✨', '🛸'],
+          ocean: ['🐠', '🫧', '🐙', '🐚', '🐳']
+        };
+        const list = iconsMap[settings.ambience] || [];
+        bg.innerHTML = '';
+        if (list.length === 0) return;
+
+        for (let i = 0; i < 14; i++) {
+          const span = document.createElement('span');
+          span.textContent = list[i % list.length];
+          span.style.position = 'absolute';
+          span.style.left = `${(i * 23) % 94}%`;
+          span.style.top = `${(i * 37) % 92}%`;
+          span.style.fontSize = `${1.4 + (i % 3) * 0.6}rem`;
+          bg.appendChild(span);
+        }
+      }
+
+      function applyPreset(name) {
+        settings.preset = name;
+        if (name === 'easy') {
+          settings.cols = 7;
+          settings.startSpeed = 1;
+          settings.speedCurve = 'off';
+          settings.simpleShapes = true;
+          settings.lockDelay = 1500;
+          settings.ghostPiece = true;
+          settings.gridLines = true;
+          settings.garbageRows = 0;
+          settings.mistMode = 'off';
+          settings.magicBlocks = true;
+        } else if (name === 'normal') {
+          settings.cols = 10;
+          settings.startSpeed = 3;
+          settings.speedCurve = 'normal';
+          settings.simpleShapes = false;
+          settings.lockDelay = 650;
+          settings.ghostPiece = true;
+          settings.gridLines = true;
+          settings.garbageRows = 0;
+          settings.mistMode = 'off';
+        } else if (name === 'hard') {
+          settings.cols = 15;
+          settings.startSpeed = 6;
+          settings.speedCurve = 'turbo';
+          settings.simpleShapes = false;
+          settings.lockDelay = 300;
+          settings.garbageRows = 2;
+        }
+        saveSettings();
+        syncSettingsModalUI();
+        applyVisualSettingsToDOM();
+      }
+
+      function syncSettingsModalUI() {
+        // Presets
+        document.querySelectorAll('.preset-card').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.preset === settings.preset);
+        });
+
+        // Chip-groepen
+        const chipGroups = [
+          'blockMode', 'goalMode', 'speedCurve', 'lockDelay',
+          'mistMode', 'rotateButtons', 'handedness', 'buttonSize',
+          'previewCount', 'ambience'
+        ];
+        chipGroups.forEach(key => {
+          const group = document.getElementById(`opt-${key}`);
+          if (!group) return;
+          group.querySelectorAll('.chip-btn').forEach(btn => {
+            btn.classList.toggle('active', String(btn.dataset.val) === String(settings[key]));
+          });
+        });
+
+        // Doel sub-rijen
+        document.getElementById('row-goalLines').classList.toggle('hidden', settings.goalMode !== 'lines');
+        document.getElementById('row-goalMinutes').classList.toggle('hidden', settings.goalMode !== 'time');
+
+        // Sliders
+        const sliders = ['goalLines', 'goalMinutes', 'startSpeed', 'cols', 'garbageRows'];
+        sliders.forEach(key => {
+          const inp = document.getElementById(`opt-${key}`);
+          const val = document.getElementById(`val-${key}`);
+          if (inp && val) {
+            inp.value = settings[key];
+            val.textContent = settings[key];
+          }
+        });
+
+        // Checkboxes
+        const checks = [
+          'magicBlocks', 'colorAssist', 'tapRotate', 'holdEnabled',
+          'ghostPiece', 'gridLines', 'showTimer', 'darkTheme',
+          'sound', 'confetti', 'vibrate'
+        ];
+        checks.forEach(key => {
+          const el = document.getElementById(`opt-${key}`);
+          if (el) el.checked = !!settings[key];
+        });
+      }
+
+      function bindSettingsEvents() {
+        // Presets
+        document.querySelectorAll('.preset-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyPreset(btn.dataset.preset);
+            sfx.move();
+          });
+        });
+
+        // Chip-groepen
+        const chipGroups = [
+          'blockMode', 'goalMode', 'speedCurve', 'lockDelay',
+          'mistMode', 'rotateButtons', 'handedness', 'buttonSize',
+          'previewCount', 'ambience'
+        ];
+        chipGroups.forEach(key => {
+          const group = document.getElementById(`opt-${key}`);
+          if (!group) return;
+          group.querySelectorAll('.chip-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const rawVal = btn.dataset.val;
+              settings[key] = (key === 'lockDelay' || key === 'previewCount') ? parseInt(rawVal, 10) : rawVal;
+              settings.preset = 'custom';
+              saveSettings();
+              syncSettingsModalUI();
+              applyVisualSettingsToDOM();
+              sfx.move();
+            });
+          });
+        });
+
+        // Sliders
+        const sliders = ['goalLines', 'goalMinutes', 'startSpeed', 'cols', 'garbageRows'];
+        sliders.forEach(key => {
+          const inp = document.getElementById(`opt-${key}`);
+          const val = document.getElementById(`val-${key}`);
+          inp.addEventListener('input', () => {
+            settings[key] = parseInt(inp.value, 10);
+            val.textContent = settings[key];
+            if (key === 'cols') settings.simpleShapes = settings.cols <= 7;
+            settings.preset = 'custom';
+            saveSettings();
+          });
+        });
+
+        // Checkboxes
+        const checks = [
+          'magicBlocks', 'colorAssist', 'tapRotate', 'holdEnabled',
+          'ghostPiece', 'gridLines', 'showTimer', 'darkTheme',
+          'sound', 'confetti', 'vibrate'
+        ];
+        checks.forEach(key => {
+          const el = document.getElementById(`opt-${key}`);
+          el.addEventListener('change', () => {
+            settings[key] = el.checked;
+            saveSettings();
+            applyVisualSettingsToDOM();
+            if (key === 'sound' && el.checked) sfx.move();
+          });
+        });
+
+        // Knop "Nieuw spel met deze instellingen"
+        document.getElementById('btn-apply-new').addEventListener('click', () => {
+          closeModal('modal-settings');
+          startNewGame();
+        });
+      }
+
+      /* --------------------------------------------------------------------------
+         13. BESTURING: TOUCH KNOPPEN (MET AUTO-REPEAT), SWIPES & TOETSENBORD
+         -------------------------------------------------------------------------- */
+      function bindHoldableButton(btnId, actionFn, repeatDelay = 190, repeatRate = 65) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        let delayTimer = null;
+        let repeatTimer = null;
+
+        const stop = () => {
+          clearTimeout(delayTimer);
+          clearInterval(repeatTimer);
+          btn.classList.remove('pressed');
+        };
+
+        const start = (e) => {
+          e.preventDefault();
+          sfx.ensureContext();
+          btn.classList.add('pressed');
+          actionFn();
+          stop();
+          btn.classList.add('pressed');
+          delayTimer = setTimeout(() => {
+            repeatTimer = setInterval(actionFn, repeatRate);
+          }, repeatDelay);
+        };
+
+        btn.addEventListener('pointerdown', start);
+        btn.addEventListener('pointerup', stop);
+        btn.addEventListener('pointerleave', stop);
+        btn.addEventListener('pointercancel', stop);
+      }
+
+      function setupControls() {
+        // Touch-knoppen
+        bindHoldableButton('ctrl-left', () => tryMove(-1, 0));
+        bindHoldableButton('ctrl-right', () => tryMove(1, 0));
+        bindHoldableButton('ctrl-down', () => softDrop(), 130, 48);
+
+        document.getElementById('ctrl-rot-cw').addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.ensureContext();
+          tryRotate(1);
+        });
+
+        document.getElementById('ctrl-rot-ccw').addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.ensureContext();
+          tryRotate(-1);
+        });
+
+        document.getElementById('ctrl-drop').addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.ensureContext();
+          hardDrop();
+        });
+
+        // Hold vakje aanklikken
+        document.getElementById('hold-box').addEventListener('click', () => holdCurrentPiece());
+
+        // Top bar knoppen
+        document.getElementById('btn-undo').addEventListener('click', () => performUndo());
+        document.getElementById('btn-pause').addEventListener('click', () => togglePause());
+        document.getElementById('btn-resume').addEventListener('click', () => togglePause(false));
+        document.getElementById('btn-restart-pause').addEventListener('click', () => startNewGame());
+        document.getElementById('btn-new-quick').addEventListener('click', () => startNewGame());
+        document.getElementById('btn-play-again').addEventListener('click', () => startNewGame());
+        document.getElementById('btn-undo-gameover').addEventListener('click', () => performUndo());
+
+        // Modals openen/sluiten
+        document.getElementById('btn-settings').addEventListener('click', () => {
+          if (!game.isPaused && !game.isGameOver && !game.isGoalWon) togglePause(true);
+          syncSettingsModalUI();
+          openModal('modal-settings');
+        });
+        document.getElementById('close-settings').addEventListener('click', () => {
+          closeModal('modal-settings');
+          // Als breedte gewijzigd is tijdens pauze, start nieuw spel zodat bord klopt
+          if (game.cols !== parseInt(settings.cols, 10)) {
+            startNewGame();
+          }
+          if (document.activeElement) document.activeElement.blur();
+        });
+
+        document.getElementById('btn-scores').addEventListener('click', () => {
+          if (!game.isPaused && !game.isGameOver && !game.isGoalWon) togglePause(true);
+          renderScoresModal();
+          openModal('modal-scores');
+        });
+        document.getElementById('close-scores').addEventListener('click', () => {
+          closeModal('modal-scores');
+          if (document.activeElement) document.activeElement.blur();
+        });
+
+        // Vloeiende vingerbesturing (Touch & Pointer Drag / Swipe / Tap) direct op het speelveld
+        let activePointerId = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let lastStepX = 0;
+        let lastStepY = 0;
+        let pointerMoved = false;
+        let dragStartTime = 0;
+        let recentVerticalVelocities = [];
+        let lastMoveTime = 0;
+
+        gameCanvas.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (activePointerId !== null) return;
+          e.preventDefault();
+          sfx.ensureContext();
+          if (document.activeElement && document.activeElement !== document.body) {
+            document.activeElement.blur();
+          }
+          activePointerId = e.pointerId;
+          try { gameCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+          dragStartX = lastStepX = e.clientX;
+          dragStartY = lastStepY = e.clientY;
+          pointerMoved = false;
+          dragStartTime = lastMoveTime = performance.now();
+          recentVerticalVelocities = [];
+        });
+
+        gameCanvas.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== activePointerId) return;
+          e.preventDefault();
+
+          const now = performance.now();
+          const dt = Math.max(1, now - lastMoveTime);
+          const dx = e.clientX - lastStepX;
+          const dy = e.clientY - lastStepY;
+
+          // Horizontaal slepen: volgt direct stap-voor-stap per blokbreedte
+          const horizStep = Math.max(14, cellSize * 0.85);
+          if (Math.abs(dx) >= horizStep) {
+            const steps = Math.trunc(dx / horizStep);
+            const dir = Math.sign(steps);
+            for (let i = 0; i < Math.abs(steps); i++) {
+              tryMove(dir, 0);
+            }
+            lastStepX += steps * horizStep;
+            pointerMoved = true;
+          }
+
+          // Verticaal slepen omlaag: laat blokje versneld zakken (soft drop)
+          const vertStep = Math.max(14, cellSize * 0.85);
+          if (dy >= vertStep) {
+            const steps = Math.trunc(dy / vertStep);
+            for (let i = 0; i < steps; i++) {
+              softDrop();
+            }
+            recentVerticalVelocities.push(dy / dt);
+            if (recentVerticalVelocities.length > 4) recentVerticalVelocities.shift();
+            lastStepY += steps * vertStep;
+            pointerMoved = true;
+          }
+
+          lastMoveTime = now;
+        });
+
+        const endPointerGesture = (e) => {
+          if (e.pointerId !== activePointerId) return;
+          e.preventDefault();
+          try { gameCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
+          activePointerId = null;
+
+          const duration = performance.now() - dragStartTime;
+          const totalDy = e.clientY - dragStartY;
+          const totalDx = e.clientX - dragStartX;
+          const avgVelY = recentVerticalVelocities.length
+            ? recentVerticalVelocities.reduce((a, b) => a + b, 0) / recentVerticalVelocities.length
+            : (totalDy / Math.max(1, duration));
+
+          // Snelle veeg omlaag = Hard Drop (direct naar de bodem)
+          if (totalDy > Math.max(55, cellSize * 2) && Math.abs(totalDy) > Math.abs(totalDx) * 1.4 && (duration < 280 || avgVelY > 0.65)) {
+            hardDrop();
+            return;
+          }
+
+          // Korte tik zonder slepen = Draaien
+          if (!pointerMoved && Math.abs(totalDx) < 12 && Math.abs(totalDy) < 12 && duration < 280 && settings.tapRotate) {
+            tryRotate(1);
+          }
+        };
+
+        gameCanvas.addEventListener('pointerup', endPointerGesture);
+        gameCanvas.addEventListener('pointercancel', endPointerGesture);
+
+        // Laptop & Toetsenbordbesturing met vloeiende DAS / ARR herhaling
+        const heldKeys = new Map(); // key -> { delayTimer, repeatTimer }
+        const DAS_DELAY = 160;
+        const ARR_RATE = 45;
+
+        function startKeyRepeat(code, actionFn, rate = ARR_RATE) {
+          if (heldKeys.has(code)) return;
+          actionFn();
+          const delayTimer = setTimeout(() => {
+            const repeatTimer = setInterval(actionFn, rate);
+            const entry = heldKeys.get(code);
+            if (entry) entry.repeatTimer = repeatTimer;
+          }, DAS_DELAY);
+          heldKeys.set(code, { delayTimer, repeatTimer: null });
+        }
+
+        function stopKeyRepeat(code) {
+          const entry = heldKeys.get(code);
+          if (!entry) return;
+          clearTimeout(entry.delayTimer);
+          clearInterval(entry.repeatTimer);
+          heldKeys.delete(code);
+        }
+
+        window.addEventListener('blur', () => {
+          for (const code of [...heldKeys.keys()]) stopKeyRepeat(code);
+        });
+
+        window.addEventListener('keydown', (e) => {
+          // Negeer als gebruiker in een invoerveld typt (zoals de rekensom bij wissen)
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+            return;
+          }
+
+          if (document.querySelector('.modal-backdrop.open')) {
+            if (e.key === 'Escape') {
+              closeModal('modal-settings');
+              closeModal('modal-scores');
+            }
+            return;
+          }
+
+          const navKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', ' '];
+          if (navKeys.includes(e.key) || navKeys.includes(e.code)) {
+            e.preventDefault();
+          }
+
+          if (e.repeat) return; // Eigen DAS/ARR regelt vloeiende herhaling
+
+          switch (e.code) {
+            case 'ArrowLeft':
+            case 'KeyA':
+              startKeyRepeat(e.code, () => tryMove(-1, 0));
+              break;
+            case 'ArrowRight':
+            case 'KeyD':
+              startKeyRepeat(e.code, () => tryMove(1, 0));
+              break;
+            case 'ArrowDown':
+            case 'KeyS':
+              startKeyRepeat(e.code, () => softDrop(), 40);
+              break;
+            case 'ArrowUp':
+            case 'KeyW':
+            case 'KeyX':
+              tryRotate(1);
+              break;
+            case 'KeyZ':
+            case 'ControlLeft':
+            case 'ControlRight':
+              tryRotate(-1);
+              break;
+            case 'Space':
+              hardDrop();
+              break;
+            case 'KeyC':
+            case 'ShiftLeft':
+            case 'ShiftRight':
+              holdCurrentPiece();
+              break;
+            case 'KeyU':
+            case 'Backspace':
+              e.preventDefault();
+              performUndo();
+              break;
+            case 'KeyP':
+            case 'Escape':
+              togglePause();
+              break;
+          }
+        }, { passive: false });
+
+        window.addEventListener('keyup', (e) => {
+          stopKeyRepeat(e.code);
+        });
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      /* --------------------------------------------------------------------------
+         14. INITIALISATIE BIJ OPSTARTEN
+         -------------------------------------------------------------------------- */
+      function init() {
+        applyVisualSettingsToDOM();
+        bindSettingsEvents();
+        setupControls();
+        setupClearHistorySecurity();
+
+        const restored = tryRestoreGameState();
+        if (!restored) {
+          startNewGame();
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

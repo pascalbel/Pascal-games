@@ -1,0 +1,4507 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Binaire puzzel" />
+  <title>Binaire puzzel</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Crect x='18' y='18' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='38' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3Crect x='70' y='18' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='90' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='18' y='70' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='38' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='70' y='70' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='90' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3C/svg%3E" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Crect x='18' y='18' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='38' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3Crect x='70' y='18' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='90' y='46' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='18' y='70' width='40' height='40' rx='10' fill='%237c3aed'/%3E%3Ctext x='38' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E1%3C/text%3E%3Crect x='70' y='70' width='40' height='40' rx='10' fill='%230284c7'/%3E%3Ctext x='90' y='98' font-family='sans-serif' font-weight='900' font-size='26' text-anchor='middle' fill='%23ffffff'%3E0%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-app: #f0f4ff;
+      --bg-grad-1: #e0e7ff;
+      --bg-grad-2: #fdf2f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-given: #e2e8f0;
+      --border-given: #cbd5e1;
+      --board-bg: #dbeafe;
+      --board-border: #bfdbfe;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --sym-a-bg: #d9eefb;
+      --sym-a-border: #0284c7;
+      --sym-a-text: #0369a1;
+      --sym-b-bg: #ede9fe;
+      --sym-b-border: #7c3aed;
+      --sym-b-text: #6d28d9;
+      --given-a-bg: #b8dff7;
+      --given-b-bg: #ddd6fe;
+      --error-bg: #fee2e2;
+      --error-border: #ef4444;
+      --error-text: #dc2626;
+      --error-shadow: rgba(239, 68, 68, 0.38);
+      --hint-bg: #fef9c3;
+      --hint-border: #eab308;
+      --success-bg: #dcfce7;
+      --success-border: #22c55e;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.07);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.22);
+      --cell-size: 56px;
+      --cell-gap: 4px;
+      --cell-radius: 11px;
+      --cell-font: 30px;
+      --counter-size: 28px;
+      --counter-h: 20px;
+    }
+
+    body.dark {
+      --bg-app: #0f172a;
+      --bg-grad-1: #0f172a;
+      --bg-grad-2: #1e1b4b;
+      --surface: #1e293b;
+      --surface-soft: #273449;
+      --surface-given: #334155;
+      --border-given: #475569;
+      --board-bg: #172033;
+      --board-border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: #312e81;
+      --sym-a-bg: #0c4a6e;
+      --sym-a-border: #38bdf8;
+      --sym-a-text: #7dd3fc;
+      --sym-b-bg: #4c1d95;
+      --sym-b-border: #a78bfa;
+      --sym-b-text: #ddd6fe;
+      --given-a-bg: #075985;
+      --given-b-bg: #5b21b6;
+      --error-bg: #7f1d1d;
+      --error-border: #f87171;
+      --error-text: #fca5a5;
+      --error-shadow: rgba(248, 113, 113, 0.42);
+      --hint-bg: #713f12;
+      --hint-border: #facc15;
+      --success-bg: #14532d;
+      --success-border: #4ade80;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(155deg, var(--bg-grad-1) 0%, var(--bg-app) 50%, var(--bg-grad-2) 100%);
+      color: var(--text-main);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: max(6px, env(safe-area-inset-top, 6px)) 10px max(8px, env(safe-area-inset-bottom, 8px)) 10px;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px 10px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.3);
+    }
+
+    .brand-title {
+      font-size: clamp(0.98rem, 3.6vw, 1.22rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .stats-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-given);
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 460px) {
+      .icon-actions {
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 2px;
+        border-top: 1px solid var(--surface-given);
+      }
+      .icon-btn {
+        flex: 1;
+        height: 36px;
+      }
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 1.12rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.91);
+    }
+
+    /* STATUS & PROGRESS BAR */
+    .status-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--surface);
+      padding: 7px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .mascot-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mascot-face {
+      font-size: 1.32rem;
+      line-height: 1;
+      display: inline-block;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mascot-bounce {
+      transform: scale(1.3) rotate(-8deg);
+    }
+
+    .streak-badge {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    body.dark .streak-badge {
+      background: #451a03;
+      color: #fcd34d;
+    }
+
+    .level-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .diff-easy { background: #22c55e; color: #ffffff; }
+    .diff-medium { background: #f97316; color: #ffffff; }
+    .diff-hard { background: #ef4444; color: #ffffff; }
+    .diff-expert { background: #7f1d1d; color: #ffffff; }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 9px;
+      background: var(--surface-given);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sym-a-border), var(--sym-b-border));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* BOARD STAGE (FULL-STAGE RESPONSIVE SCALING WITHOUT SCROLLBARS) */
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .board-frame {
+      background: var(--board-bg);
+      border: 2px solid var(--board-border);
+      padding: 7px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .board-with-counters {
+      display: grid;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .col-counters-row {
+      display: flex;
+      align-items: center;
+      gap: var(--cell-gap);
+      margin-bottom: 3px;
+      height: var(--counter-h);
+    }
+
+    .row-counter-spacer {
+      width: var(--counter-size);
+      flex-shrink: 0;
+    }
+
+    .col-counter {
+      width: var(--cell-size);
+      height: var(--counter-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(9px, calc(var(--cell-size) * 0.22), 15px);
+      font-weight: 800;
+      color: var(--text-muted);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .col-counter.done, .row-counter.done {
+      color: #16a34a;
+    }
+    body.dark .col-counter.done, body.dark .row-counter.done {
+      color: #4ade80;
+    }
+    .col-counter.over, .row-counter.over {
+      color: var(--error-border);
+    }
+
+    .board-body-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .row-counters-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cell-gap);
+    }
+
+    .row-counter {
+      height: var(--cell-size);
+      width: var(--counter-size);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 3px;
+      font-size: clamp(9px, calc(var(--cell-size) * 0.22), 15px);
+      font-weight: 800;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .grid {
+      display: grid;
+      gap: var(--cell-gap);
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: var(--cell-radius);
+      background: var(--surface);
+      border: clamp(2px, calc(var(--cell-size) * 0.045), 3.5px) solid transparent;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--cell-font);
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .cell:active:not(.given) {
+      transform: scale(0.91);
+    }
+
+    .cell.val-0 {
+      background: var(--sym-a-bg);
+      border-color: var(--sym-a-border);
+      color: var(--sym-a-text);
+    }
+
+    .cell.val-1 {
+      background: var(--sym-b-bg);
+      border-color: var(--sym-b-border);
+      color: var(--sym-b-text);
+    }
+
+    .cell.given {
+      cursor: default;
+      box-shadow: inset 0 0 0 1.5px rgba(15, 23, 42, 0.12);
+    }
+
+    .cell.given.val-0 {
+      background: var(--given-a-bg);
+      border-color: var(--sym-a-border);
+    }
+
+    .cell.given.val-1 {
+      background: var(--given-b-bg);
+      border-color: var(--sym-b-border);
+    }
+
+    .cell.given::after {
+      content: "";
+      position: absolute;
+      top: clamp(3px, calc(var(--cell-size) * 0.07), 6px);
+      right: clamp(3px, calc(var(--cell-size) * 0.07), 6px);
+      width: clamp(4px, calc(var(--cell-size) * 0.09), 7px);
+      height: clamp(4px, calc(var(--cell-size) * 0.09), 7px);
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.45;
+    }
+
+    .cell.pop-anim {
+      animation: tilePop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.68); }
+      65% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .cell.shake-anim {
+      animation: tileShake 0.28s ease;
+    }
+
+    @keyframes tileShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .cell.cell-error {
+      background: var(--error-bg) !important;
+      border-color: var(--error-border) !important;
+      border-style: dashed !important;
+      color: var(--error-text) !important;
+      box-shadow: 0 0 0 3px var(--error-shadow);
+      z-index: 2;
+    }
+
+    .cell.cell-hint-target {
+      background: var(--hint-bg) !important;
+      border-color: var(--hint-border) !important;
+      animation: hintPulse 1.1s infinite ease-in-out;
+      z-index: 2;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.6); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(234, 179, 8, 0); }
+    }
+
+    .cell.cell-line-flash {
+      animation: lineFlash 0.55s ease;
+    }
+
+    @keyframes lineFlash {
+      0% { filter: brightness(1); transform: scale(1); }
+      40% { filter: brightness(1.3); transform: scale(1.07); box-shadow: 0 0 12px #facc15; }
+      100% { filter: brightness(1); transform: scale(1); }
+    }
+
+    .star-burst {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.5rem;
+      animation: starFloat 0.85s ease-out forwards;
+      z-index: 10;
+    }
+
+    @keyframes starFloat {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+      60% { opacity: 1; transform: translate(-50%, -140%) scale(1.25); }
+      100% { opacity: 0; transform: translate(-50%, -210%) scale(0.9); }
+    }
+
+    /* MESSAGE BAR */
+    .message-bar {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 7px 12px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.26;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+      border-left: 4px solid var(--primary);
+    }
+
+    .message-bar.msg-hint {
+      background: var(--hint-bg);
+      border-left-color: var(--hint-border);
+    }
+
+    .message-bar.msg-error {
+      background: var(--error-bg);
+      border-left-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .message-bar.msg-success {
+      background: var(--success-bg);
+      border-left-color: var(--success-border);
+    }
+
+    /* BOTTOM ACTION BAR */
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 8px 6px;
+      min-height: 46px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .btn-new { background: var(--primary); color: #ffffff; }
+    .btn-undo { background: var(--surface); color: var(--text-main); border: 1px solid var(--border-given); }
+    .btn-check { background: #0ea5e9; color: #ffffff; }
+    .btn-hint { background: #f59e0b; color: #ffffff; }
+
+    .action-btn .btn-ico {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: var(--surface);
+      color: var(--text-main);
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-given);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      color: var(--text-main);
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      touch-action: pan-y;
+    }
+
+    .modal-body * {
+      touch-action: pan-y;
+    }
+
+    /* HELP EXAMPLES */
+    .rule-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-given);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rule-box h4 {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--primary);
+    }
+
+    .rule-box p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .example-pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .example-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-given);
+      padding: 5px 9px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .mini-tiles {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .mini-tile {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .mt-a { background: var(--sym-a-bg); color: var(--sym-a-text); border: 1.5px solid var(--sym-a-border); }
+    .mt-b { background: var(--sym-b-bg); color: var(--sym-b-text); border: 1.5px solid var(--sym-b-border); }
+
+    /* SETTINGS CONTROLS */
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .chip-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .opt-btn {
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border-given);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .opt-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+    }
+
+    /* Specific difficulty button colors */
+    .opt-btn[data-diff="easy"] {
+      background: #22c55e;
+      color: #ffffff;
+      border-color: #16a34a;
+      opacity: 0.75;
+    }
+    .opt-btn[data-diff="medium"] {
+      background: #f97316;
+      color: #ffffff;
+      border-color: #ea580c;
+      opacity: 0.75;
+    }
+    .opt-btn[data-diff="hard"] {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #dc2626;
+      opacity: 0.75;
+    }
+    .opt-btn[data-diff="expert"] {
+      background: #7f1d1d;
+      color: #ffffff;
+      border-color: #450a0a;
+      opacity: 0.75;
+    }
+
+    .opt-btn[data-diff].active {
+      opacity: 1;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px var(--text-main);
+    }
+
+    /* TILE COLOR PICKERS IN SETTINGS */
+    .tile-color-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-given);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tile-color-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tile-color-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .tile-preview-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tile-preview-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.85rem;
+      border: 2px solid transparent;
+    }
+
+    .tile-swatches-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tile-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #64748b;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .tile-swatch:active {
+      transform: scale(0.9);
+    }
+
+    .tile-swatch.active {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2.5px var(--text-main);
+    }
+
+    .custom-color-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-given);
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .custom-color-label input[type="color"] {
+      width: 20px;
+      height: 20px;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .safe-error-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--error-bg);
+      border: 1.5px dashed var(--error-border);
+      color: var(--error-text);
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .reset-colors-btn {
+      border: 1px solid var(--border-given);
+      background: var(--surface);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-given);
+    }
+
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .toggle-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+
+    .switch input:checked + .slider {
+      background: #22c55e;
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* HISTORY & SCORES */
+    .top-scores-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .score-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-given);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .score-card-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .score-card-val {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .records-table, .history-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .records-table th, .records-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-given);
+      text-align: left;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface-soft);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+
+    .danger-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .confirm-box {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #7f1d1d;
+      padding: 12px;
+      border-radius: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .confirm-box.show {
+      display: flex;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* STICKERS */
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .sticker-card {
+      background: var(--surface-soft);
+      border: 2px solid var(--border-given);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      opacity: 0.5;
+      filter: grayscale(0.85);
+    }
+
+    .sticker-card.unlocked {
+      opacity: 1;
+      filter: none;
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, #fffbeb 0%, var(--surface) 100%);
+    }
+
+    body.dark .sticker-card.unlocked {
+      background: linear-gradient(180deg, #451a03 0%, var(--surface) 100%);
+    }
+
+    .sticker-icon {
+      font-size: 2rem;
+    }
+
+    .sticker-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .sticker-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* WIN & DRESS-UP MODAL */
+    .win-summary {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .win-stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .record-banner {
+      background: #facc15;
+      color: #422006;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      align-self: center;
+      margin-top: 2px;
+    }
+
+    .dressup-studio {
+      background: var(--surface-soft);
+      border: 2px solid var(--border-given);
+      border-radius: 18px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 400px) {
+      .dressup-studio {
+        grid-template-columns: 130px 1fr;
+        gap: 8px;
+        padding: 8px;
+      }
+    }
+
+    .avatar-stage {
+      background: radial-gradient(circle at 50% 35%, #fef9c3 0%, #e0f2fe 70%, #c7d2fe 100%);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #bfdbfe;
+    }
+
+    .avatar-svg {
+      width: 100%;
+      max-width: 135px;
+      height: auto;
+      display: block;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .avatar-svg.dress-bounce {
+      transform: scale(1.06);
+    }
+
+    .wardrobe-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wardrobe-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .w-tab {
+      padding: 5px 7px;
+      border-radius: 9px;
+      border: 1px solid var(--border-given);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .w-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .wardrobe-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .w-item-btn {
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--border-given);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .w-item-btn.active {
+      border-color: #ec4899;
+      background: #fdf2f8;
+      color: #be185d;
+    }
+
+    body.dark .w-item-btn.active {
+      background: #831843;
+      color: #fbcfe8;
+    }
+
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #64748b;
+      cursor: pointer;
+    }
+
+    .swatch-btn.active {
+      transform: scale(1.2);
+      box-shadow: 0 0 0 2.5px var(--primary);
+    }
+
+    .big-new-game-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+      flex-shrink: 0;
+    }
+
+    .big-new-game-btn:active {
+      transform: scale(0.97);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 250;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell" id="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 128 128" aria-hidden="true">
+          <rect width="128" height="128" rx="28" fill="#4f46e5"/>
+          <rect id="logo-tile-a1" x="18" y="18" width="40" height="40" rx="10" fill="#0284c7"/>
+          <text x="38" y="46" font-family="sans-serif" font-weight="900" font-size="26" text-anchor="middle" fill="#ffffff">0</text>
+          <rect id="logo-tile-b1" x="70" y="18" width="40" height="40" rx="10" fill="#7c3aed"/>
+          <text x="90" y="46" font-family="sans-serif" font-weight="900" font-size="26" text-anchor="middle" fill="#ffffff">1</text>
+          <rect id="logo-tile-b2" x="18" y="70" width="40" height="40" rx="10" fill="#7c3aed"/>
+          <text x="38" y="98" font-family="sans-serif" font-weight="900" font-size="26" text-anchor="middle" fill="#ffffff">1</text>
+          <rect id="logo-tile-a2" x="70" y="70" width="40" height="40" rx="10" fill="#0284c7"/>
+          <text x="90" y="98" font-family="sans-serif" font-weight="900" font-size="26" text-anchor="middle" fill="#ffffff">0</text>
+        </svg>
+        <span class="brand-title">Binaire puzzel</span>
+      </div>
+
+      <div class="stats-pills">
+        <div class="stat-pill" title="Speeltijd">⏱️ <span id="timer-display">00:00</span></div>
+        <div class="stat-pill" title="Punten">⭐ <span id="score-display">0</span></div>
+      </div>
+
+      <div class="icon-actions">
+        <button class="icon-btn" id="btn-help" aria-label="Speluitleg" title="Speluitleg">?</button>
+        <button class="icon-btn" id="btn-stickers" aria-label="Stickerboek" title="Stickerboek">🏅</button>
+        <button class="icon-btn" id="btn-scores" aria-label="Scores en historiek" title="Scores en historiek">🏆</button>
+        <button class="icon-btn" id="btn-settings" aria-label="Instellingen" title="Instellingen">⚙️</button>
+      </div>
+    </header>
+
+    <!-- PROGRESS & MASCOT -->
+    <section class="status-strip">
+      <div class="status-top">
+        <div class="mascot-group">
+          <span class="mascot-face" id="mascot-face">😊</span>
+          <span class="streak-badge" id="streak-badge">🔥 Reeks: 0</span>
+        </div>
+        <span class="level-pill diff-easy" id="level-badge">6×6 • Makkelijk</span>
+      </div>
+      <div class="progress-row">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="progress-label" id="progress-label">0 / 36 vakjes ingevuld</span>
+      </div>
+    </section>
+
+    <!-- GAME BOARD -->
+    <main class="board-stage" id="board-stage">
+      <div class="board-frame" id="board-frame">
+        <div class="board-with-counters" id="board-wrapper">
+          <div class="col-counters-row" id="col-counters-row"></div>
+          <div class="board-body-row">
+            <div class="row-counters-col" id="row-counters-col"></div>
+            <div class="grid" id="board-grid" role="grid" aria-label="Binaire puzzel speelveld"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- FEEDBACK & HINT BANNER -->
+    <div class="message-bar" id="message-bar" role="status" aria-live="polite">
+      Tik op een leeg vakje om te beginnen!
+    </div>
+
+    <!-- BOTTOM ACTION BAR -->
+    <footer class="action-bar">
+      <button class="action-btn btn-new" id="btn-new-game">
+        <span class="btn-ico">🔄</span>
+        <span>Nieuw spel</span>
+      </button>
+      <button class="action-btn btn-undo" id="btn-undo" disabled>
+        <span class="btn-ico">↩️</span>
+        <span>Undo</span>
+      </button>
+      <button class="action-btn btn-check" id="btn-check">
+        <span class="btn-ico">✔️</span>
+        <span>Controleer</span>
+      </button>
+      <button class="action-btn btn-hint" id="btn-hint">
+        <span class="btn-ico">💡</span>
+        <span>Hint</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODAL: SPELUITLEG (?) -->
+  <div class="modal-backdrop" id="modal-help" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">❓ Hoe speel je Binaire puzzel?</h3>
+        <button class="modal-close" data-close="modal-help">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-box">
+          <h4>👆 Zo werkt het tikken</h4>
+          <p>
+            • <strong>1× tikken</strong> op een leeg vakje = eerste symbool (<span id="help-sym-a">0</span>)<br>
+            • <strong>2× tikken</strong> = tweede symbool (<span id="help-sym-b">1</span>)<br>
+            • <strong>3× tikken</strong> = vakje weer leegmaken<br>
+            • Vakjes met een stipje in de hoek staan vast en kun je niet veranderen.
+          </p>
+        </div>
+
+        <div class="rule-box">
+          <h4>1️⃣ Regel 1: Maximaal twee dezelfde naast elkaar</h4>
+          <p>Er mogen <strong>nooit drie dezelfde</strong> symbolen direct naast of onder elkaar staan.</p>
+          <div class="example-pair">
+            <div class="example-chip">✅ Goed:
+              <span class="mini-tiles">
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-a">0</span>
+              </span>
+            </div>
+            <div class="example-chip">❌ Fout:
+              <span class="mini-tiles">
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-box">
+          <h4>2️⃣ Regel 2: Evenveel van elk symbool</h4>
+          <p>Elke rij en elke kolom heeft <strong>precies evenveel</strong> van beide symbolen. Bij een 6×6 bord dus drie van elk!</p>
+          <div class="example-pair">
+            <div class="example-chip">✅ Goed (3 en 3):
+              <span class="mini-tiles">
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-a">0</span>
+              </span>
+            </div>
+            <div class="example-chip">❌ Fout (4 en 2):
+              <span class="mini-tiles">
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-a">0</span>
+                <span class="mini-tile mt-b">1</span>
+                <span class="mini-tile mt-a">0</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-box">
+          <h4>3️⃣ Regel 3: Geen twee dezelfde rijen of kolommen</h4>
+          <p>Geen enkele rij mag precies hetzelfde zijn als een andere rij. Hetzelfde geldt voor kolommen.</p>
+          <div class="example-pair">
+            <div class="example-chip">✅ Goed:
+              <span>[0 1 0 1] en [1 0 1 0]</span>
+            </div>
+            <div class="example-chip">❌ Fout:
+              <span>[0 1 0 1] en [0 1 0 1]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTELLINGEN (⚙️) -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ Instellingen</h3>
+        <button class="modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <span class="setting-label">Afmetingen (bordgrootte)</span>
+          <div class="chip-grid" id="size-options">
+            <button class="opt-btn" data-size="4">4×4</button>
+            <button class="opt-btn" data-size="6">6×6</button>
+            <button class="opt-btn" data-size="8">8×8</button>
+            <button class="opt-btn" data-size="10">10×10</button>
+            <button class="opt-btn" data-size="12">12×12</button>
+            <button class="opt-btn" data-size="14">14×14</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">Moeilijkheidsgraad</span>
+          <div class="chip-grid-2" id="diff-options">
+            <button class="opt-btn" data-diff="easy">Makkelijk</button>
+            <button class="opt-btn" data-diff="medium">Gemiddeld</button>
+            <button class="opt-btn" data-diff="hard">Moeilijk</button>
+            <button class="opt-btn" data-diff="expert">Zeer moeilijk</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">Thema / Symbolen</span>
+          <div class="chip-grid-2" id="theme-options">
+            <button class="opt-btn" data-theme="numbers">Cijfers (0 & 1)</button>
+            <button class="opt-btn" data-theme="sunmoon">Zon & Maan (☀️ & 🌙)</button>
+            <button class="opt-btn" data-theme="animals">Dieren (🐶 & 🐱)</button>
+            <button class="opt-btn" data-theme="food">Eten (🍎 & 🍦)</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="setting-label">Kleuren van de vakjes</span>
+            <button class="reset-colors-btn" id="btn-reset-tile-colors" type="button">↺ Standaard (Blauw & Paars)</button>
+          </div>
+          <div class="tile-color-card">
+            <div class="tile-color-row">
+              <div class="tile-color-header">
+                <span>Vakjes met <strong id="color-label-a">0</strong></span>
+                <span class="tile-preview-pill">
+                  <span class="tile-preview-box mt-a" id="color-preview-a">0</span>
+                </span>
+              </div>
+              <div class="tile-swatches-bar" id="swatches-a"></div>
+            </div>
+
+            <div class="tile-color-row">
+              <div class="tile-color-header">
+                <span>Vakjes met <strong id="color-label-b">1</strong></span>
+                <span class="tile-preview-pill">
+                  <span class="tile-preview-box mt-b" id="color-preview-b">1</span>
+                </span>
+              </div>
+              <div class="tile-swatches-bar" id="swatches-b"></div>
+            </div>
+
+            <div class="safe-error-notice" id="safe-error-notice">
+              <span id="safe-error-text">Foutmarkering: Rood (goed contrast)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Rij- en kolomtellers</span>
+            <span class="toggle-desc">Toont handige tellers (bijv. 3/3) langs de randen</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-counters" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Automatische foutcontrole</span>
+            <span class="toggle-desc">Controleert een vakje na 0,8 sec rust of zodra je naar een ander vakje gaat</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-instant-error" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Nachtmodus (Dark Mode)</span>
+            <span class="toggle-desc">Rustige donkere kleuren voor 's avonds</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-dark" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Geluidseffecten</span>
+            <span class="toggle-desc">Vrolijke geluidjes bij tikken en winst</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sound" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Trillingen (Haptic feedback)</span>
+            <span class="toggle-desc">Korte zachte trilling bij elke tik op Android</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-haptics" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Stickerboek & Aankleed-beloning</span>
+            <span class="toggle-desc">Trofeeën verdienen en aankleedspelletje na winst</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-kids-rewards" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SCORES & HISTORIEK (🏆) -->
+  <div class="modal-backdrop" id="modal-scores" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🏆 Scores & Historiek</h3>
+        <button class="modal-close" data-close="modal-scores">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="top-scores-grid">
+          <div class="score-card">
+            <div class="score-card-label">Vandaag</div>
+            <div class="score-card-val" id="best-today">0</div>
+          </div>
+          <div class="score-card">
+            <div class="score-card-label">Afgelopen week</div>
+            <div class="score-card-val" id="best-week">0</div>
+          </div>
+          <div class="score-card">
+            <div class="score-card-label">Ooit</div>
+            <div class="score-card-val" id="best-alltime">0</div>
+          </div>
+        </div>
+
+        <div>
+          <h4 style="margin: 0 0 6px 0; font-size: 0.92rem;">⚡ Snelheidsrecords per formaat</h4>
+          <div id="speed-records-container"></div>
+        </div>
+
+        <div>
+          <h4 style="margin: 0 0 6px 0; font-size: 0.92rem;">📜 Recent gespeelde potjes</h4>
+          <div id="history-list-container"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="danger-btn" id="btn-clear-history">🗑️ Historiek wissen</button>
+          <div class="confirm-box" id="clear-confirm-box">
+            <span>Weet je het zeker? Alle scores, snelheidsrecords en gespeelde potjes worden verwijderd.</span>
+            <div class="confirm-actions">
+              <button class="danger-btn" id="btn-confirm-clear" style="background:#dc2626; color:#fff;">Ja, wis alles</button>
+              <button class="opt-btn" id="btn-cancel-clear">Annuleren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STICKERBOEK (🏅) -->
+  <div class="modal-backdrop" id="modal-stickers" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🏅 Stickerboek & Trofeeënkast</h3>
+        <button class="modal-close" data-close="modal-stickers">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
+          Los puzzels op om glimmende stickers voor je verzameling vrij te spelen!
+        </p>
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: OVERWINNING & AANKLEED-BELONING -->
+  <div class="modal-backdrop" id="modal-win" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🎉 Puzzel opgelost!</h3>
+        <button class="modal-close" data-close="modal-win">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="win-summary">
+          <div style="font-size:1.15rem; font-weight:900;">Fantastisch gedaan! 🥳</div>
+          <div class="win-stats-row">
+            <span>⏱️ Tijd: <strong id="win-time">00:00</strong></span>
+            <span>⭐ Punten: <strong id="win-points">+100</strong></span>
+            <span>🔥 Reeks: <strong id="win-streak">1</strong></span>
+          </div>
+          <div class="record-banner" id="win-record-badge" style="display:none;">🏆 Nieuw snelheidsrecord!</div>
+          <div id="win-new-stickers" style="font-size:0.82rem; font-weight:800; margin-top:2px;"></div>
+        </div>
+
+        <!-- INTERACTIEF AANKLEEDSPEL -->
+        <div id="dressup-section">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <span style="font-size:0.9rem; font-weight:800;">👗 Beloning: Kleed haar gezellig aan!</span>
+            <button class="w-tab" id="btn-random-outfit">🎲 Verrassing</button>
+          </div>
+
+          <div class="dressup-studio">
+            <div class="avatar-stage">
+              <svg id="girl-avatar-svg" class="avatar-svg" viewBox="0 0 220 300" aria-label="Meisje om aan te kleden">
+                <!-- Achterhaar -->
+                <path d="M68 78 C52 105, 50 155, 65 182 C75 188, 86 180, 86 165 L86 92 Z" fill="#6b3e26"/>
+                <path d="M152 78 C168 105, 170 155, 155 182 C145 188, 134 180, 134 165 L134 92 Z" fill="#6b3e26"/>
+                <!-- Staartjes -->
+                <circle cx="64" cy="76" r="9" fill="#f472b6"/>
+                <circle cx="156" cy="76" r="9" fill="#f472b6"/>
+
+                <!-- Benen -->
+                <rect x="88" y="195" width="16" height="68" rx="8" fill="#fed7aa"/>
+                <rect x="116" y="195" width="16" height="68" rx="8" fill="#fed7aa"/>
+
+                <!-- Armen -->
+                <path d="M77 122 L54 165 C51 171, 59 176, 63 170 L83 136 Z" fill="#fed7aa"/>
+                <path d="M143 122 L166 165 C169 171, 161 176, 157 170 L137 136 Z" fill="#fed7aa"/>
+
+                <!-- Nek & Hoofd -->
+                <rect x="101" y="102" width="18" height="18" rx="6" fill="#fed7aa"/>
+                <circle cx="110" cy="74" r="34" fill="#fed7aa"/>
+
+                <!-- Voorhaar -->
+                <path d="M76 68 C78 40, 142 40, 144 68 C134 54, 118 55, 110 62 C100 54, 86 55, 76 68 Z" fill="#6b3e26"/>
+
+                <!-- Gezicht -->
+                <circle cx="98" cy="75" r="3.6" fill="#1e293b"/>
+                <circle cx="122" cy="75" r="3.6" fill="#1e293b"/>
+                <circle cx="99.2" cy="73.8" r="1.2" fill="#ffffff"/>
+                <circle cx="123.2" cy="73.8" r="1.2" fill="#ffffff"/>
+                <ellipse cx="90" cy="83" rx="5" ry="3" fill="#fda4af" opacity="0.7"/>
+                <ellipse cx="130" cy="83" rx="5" ry="3" fill="#fda4af" opacity="0.7"/>
+                <path d="M101 87 Q110 96 119 87" stroke="#be123c" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+                <!-- Dynamische lagen: Onderkleding, Bovenkleding, Schoenen, Zonnebril, Hoed -->
+                <g id="layer-bottom"></g>
+                <g id="layer-top"></g>
+                <g id="layer-shoes"></g>
+                <g id="layer-glasses"></g>
+                <g id="layer-hat"></g>
+              </svg>
+            </div>
+
+            <div class="wardrobe-controls">
+              <div class="wardrobe-tabs" id="wardrobe-tabs">
+                <button class="w-tab active" data-cat="top">👕 Boven</button>
+                <button class="w-tab" data-cat="bottom">👖 Onder</button>
+                <button class="w-tab" data-cat="hat">🎩 Hoed</button>
+                <button class="w-tab" data-cat="glasses">🕶️ Bril</button>
+                <button class="w-tab" data-cat="shoes">👟 Schoen</button>
+              </div>
+              <div class="wardrobe-items" id="wardrobe-items"></div>
+              <div style="font-size:0.74rem; font-weight:800; color:var(--text-muted);">Kies een kleurtje:</div>
+              <div class="color-swatches" id="wardrobe-colors"></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="big-new-game-btn" id="btn-win-new-game">🔄 Nieuw spel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+         1. INLINE WEB MANIFEST VOOR VOLLEDIG SCHERM OP ANDROID STARTSCHERM
+      ========================================================================= */
+      try {
+        const iconSvg = document.getElementById("app-favicon").getAttribute("href");
+        const manifestObj = {
+          name: "Binaire puzzel",
+          short_name: "Binaire puzzel",
+          description: "Kleurrijke en slimme Binaire puzzel (Takuzu / Binairo) voor jong en oud.",
+          start_url: "./",
+          display: "standalone",
+          orientation: "any",
+          background_color: "#f0f4ff",
+          theme_color: "#4f46e5",
+          icons: [
+            { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = manifestUrl;
+        document.head.appendChild(manifestLink);
+      } catch (_) {}
+
+      /* =========================================================================
+         2. CONFIGURATIE, THEMA'S, KLEUREN & STICKER-DEFINITIES
+      ========================================================================= */
+      const STORAGE_KEYS = {
+        SETTINGS: "binaire_puzzel_settings_v2",
+        HISTORY: "binaire_puzzel_history_v1",
+        RECORDS: "binaire_puzzel_records_v1",
+        STREAK: "binaire_puzzel_streak_v1",
+        STICKERS: "binaire_puzzel_stickers_v1",
+        AUTOSAVE: "binaire_puzzel_autosave_v3",
+        OUTFIT: "binaire_puzzel_outfit_v1"
+      };
+
+      const VALID_SIZES = [4, 6, 8, 10, 12, 14];
+
+      const THEMES = {
+        numbers: { label: "Cijfers (0 & 1)", a: "0", b: "1" },
+        sunmoon: { label: "Zon & Maan (☀️ & 🌙)", a: "☀️", b: "🌙" },
+        animals: { label: "Dieren (🐶 & 🐱)", a: "🐶", b: "🐱" },
+        food:    { label: "Eten (🍎 & 🍦)", a: "🍎", b: "🍦" }
+      };
+
+      const TILE_COLOR_PRESETS = [
+        { name: "Blauw",     hex: "#0284c7" },
+        { name: "Paars",     hex: "#7c3aed" },
+        { name: "Groen",     hex: "#16a34a" },
+        { name: "Oranje",    hex: "#ea580c" },
+        { name: "Roze",      hex: "#db2777" },
+        { name: "Goudgeel",  hex: "#ca8a04" },
+        { name: "Turquoise", hex: "#0d9488" },
+        { name: "Rood",      hex: "#dc2626" }
+      ];
+
+      const DIFFICULTIES = {
+        easy:   { label: "Makkelijk",     cls: "diff-easy",   mult: 1.0, maxLogicLevel: 1, removeRatio: 0.48 },
+        medium: { label: "Gemiddeld",     cls: "diff-medium", mult: 1.4, maxLogicLevel: 2, removeRatio: 0.58 },
+        hard:   { label: "Moeilijk",      cls: "diff-hard",   mult: 1.9, maxLogicLevel: 3, removeRatio: 0.66 },
+        expert: { label: "Zeer moeilijk", cls: "diff-expert", mult: 2.5, maxLogicLevel: 3, removeRatio: 0.74 }
+      };
+
+      const STICKERS = [
+        { id: "first_win",   icon: "🌟", name: "Eerste Stap",    desc: "Los je eerste puzzel op." },
+        { id: "streak_3",    icon: "🔥", name: "Hattrick!",      desc: "Los 3 puzzels op een rij op." },
+        { id: "no_hints",    icon: "⚡", name: "Zelf Gedaan",    desc: "Speel een puzzel uit zonder hints." },
+        { id: "animals",     icon: "🐶", name: "Dierenvriend",   desc: "Win met thema Dieren (🐶 & 🐱)." },
+        { id: "big_master",  icon: "👑", name: "Grote Meester",  desc: "Los een 10×10 of groter bord op." },
+        { id: "food_lover",  icon: "🍦", name: "Smulpaap",       desc: "Win met thema Eten (🍎 & 🍦)." },
+        { id: "night_owl",   icon: "🦉", name: "Nachtuil",       desc: "Los een puzzel op in Nachtmodus." },
+        { id: "streak_10",   icon: "🏆", name: "Onstopbaar",     desc: "Behaal een reeks van 10 puzzels!" }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        size: 6,
+        difficulty: "easy",
+        theme: "numbers",
+        colorA: "#0284c7", // 0 standaard blauw
+        colorB: "#7c3aed", // 1 standaard paars
+        sound: true,
+        instantError: true,
+        counters: true,
+        dark: false,
+        haptics: true,
+        kidsRewards: true
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (_) {}
+      }
+
+      function normalizeHex(hex, fallback) {
+        if (typeof hex !== "string") return fallback;
+        const clean = hex.trim().toLowerCase();
+        if (/^#[0-9a-f]{6}$/.test(clean)) return clean;
+        if (/^#[0-9a-f]{3}$/.test(clean)) {
+          return "#" + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+        }
+        return fallback;
+      }
+
+      let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(STORAGE_KEYS.SETTINGS, {}));
+      if (!VALID_SIZES.includes(Number(settings.size))) settings.size = DEFAULT_SETTINGS.size;
+      if (!DIFFICULTIES[settings.difficulty]) settings.difficulty = DEFAULT_SETTINGS.difficulty;
+      if (!THEMES[settings.theme]) settings.theme = DEFAULT_SETTINGS.theme;
+      settings.colorA = normalizeHex(settings.colorA, DEFAULT_SETTINGS.colorA);
+      settings.colorB = normalizeHex(settings.colorB, DEFAULT_SETTINGS.colorB);
+
+      let historyList = loadJSON(STORAGE_KEYS.HISTORY, []);
+      let speedRecords = loadJSON(STORAGE_KEYS.RECORDS, {});
+      let streak = Number(loadJSON(STORAGE_KEYS.STREAK, 0)) || 0;
+      let unlockedStickers = loadJSON(STORAGE_KEYS.STICKERS, {});
+
+      /* =========================================================================
+         2B. KLEURBEREKENING & VEILIGE CONTRASTERENDE FOUTKLEUR BIJ ROOD
+      ========================================================================= */
+      function hexToRgb(hex) {
+        const h = normalizeHex(hex, "#0284c7").slice(1);
+        return {
+          r: parseInt(h.slice(0, 2), 16),
+          g: parseInt(h.slice(2, 4), 16),
+          b: parseInt(h.slice(4, 6), 16)
+        };
+      }
+
+      function rgbToHex(r, g, b) {
+        const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+        return (
+          "#" +
+          clamp(r).toString(16).padStart(2, "0") +
+          clamp(g).toString(16).padStart(2, "0") +
+          clamp(b).toString(16).padStart(2, "0")
+        );
+      }
+
+      function mixHex(hex1, hex2, weight1) {
+        const c1 = hexToRgb(hex1);
+        const c2 = hexToRgb(hex2);
+        const w2 = 1 - weight1;
+        return rgbToHex(
+          c1.r * weight1 + c2.r * w2,
+          c1.g * weight1 + c2.g * w2,
+          c1.b * weight1 + c2.b * w2
+        );
+      }
+
+      function rgbToHsl(r, g, b) {
+        const rn = r / 255, gn = g / 255, bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const l = (max + min) / 2;
+        if (max === min) return { h: 0, s: 0, l };
+        const d = max - min;
+        const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        let h;
+        if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+        else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+        else h = ((rn - gn) / d + 4) * 60;
+        return { h, s, l };
+      }
+
+      function colorDistanceSq(hex1, hex2) {
+        const a = hexToRgb(hex1);
+        const b = hexToRgb(hex2);
+        const dr = a.r - b.r;
+        const dg = a.g - b.g;
+        const db = a.b - b.b;
+        return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+      }
+
+      function isReddishColor(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const { h, s, l } = rgbToHsl(r, g, b);
+        const hueRed = (h <= 24 || h >= 332) && s >= 0.28 && l >= 0.14 && l <= 0.86;
+        const channelRed = r >= 145 && r > g * 1.42 && r > b * 1.32;
+        return hueRed || channelRed;
+      }
+
+      function computeTilePalette(hex, isDark) {
+        const { r, g, b } = hexToRgb(hex);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        if (!isDark) {
+          const textHex = luminance > 0.62 ? mixHex(hex, "#0f172a", 0.45) : mixHex(hex, "#0f172a", 0.84);
+          return {
+            bg: mixHex(hex, "#ffffff", 0.17),
+            givenBg: mixHex(hex, "#ffffff", 0.31),
+            border: hex,
+            text: textHex
+          };
+        } else {
+          return {
+            bg: mixHex(hex, "#0f172a", 0.30),
+            givenBg: mixHex(hex, "#0f172a", 0.45),
+            border: mixHex(hex, "#ffffff", 0.72),
+            text: mixHex(hex, "#ffffff", 0.38)
+          };
+        }
+      }
+
+      let activeErrorColorInfo = {
+        isSafeOverride: false,
+        colorName: "Rood",
+        bg: "#fee2e2",
+        border: "#ef4444",
+        text: "#dc2626",
+        shadow: "rgba(239, 68, 68, 0.38)"
+      };
+
+      function resolveErrorPalette(colorA, colorB, isDark) {
+        const redConflict = isReddishColor(colorA) || isReddishColor(colorB);
+        if (!redConflict) {
+          return isDark
+            ? {
+                isSafeOverride: false,
+                colorName: "Rood",
+                bg: "#7f1d1d",
+                border: "#f87171",
+                text: "#fca5a5",
+                shadow: "rgba(248, 113, 113, 0.42)"
+              }
+            : {
+                isSafeOverride: false,
+                colorName: "Rood",
+                bg: "#fee2e2",
+                border: "#ef4444",
+                text: "#dc2626",
+                shadow: "rgba(239, 68, 68, 0.38)"
+              };
+        }
+
+        // Kandidaat-foutkleuren met hoog contrast wanneer rood is gekozen
+        const candidates = [
+          {
+            keyHex: "#eab308",
+            colorName: "Fel Goudgeel",
+            light: { bg: "#fef08a", border: "#ca8a04", text: "#854d0e", shadow: "rgba(202, 138, 4, 0.48)" },
+            dark:  { bg: "#713f12", border: "#facc15", text: "#fef08a", shadow: "rgba(250, 204, 21, 0.48)" }
+          },
+          {
+            keyHex: "#06b6d4",
+            colorName: "Fel Cyaanblauw",
+            light: { bg: "#cffafe", border: "#0891b2", text: "#155e75", shadow: "rgba(8, 145, 178, 0.45)" },
+            dark:  { bg: "#164e63", border: "#22d3ee", text: "#cffafe", shadow: "rgba(34, 211, 238, 0.45)" }
+          },
+          {
+            keyHex: "#10b981",
+            colorName: "Fel Smaragdgroen",
+            light: { bg: "#d1fae5", border: "#059669", text: "#065f46", shadow: "rgba(5, 150, 105, 0.45)" },
+            dark:  { bg: "#064e3b", border: "#34d399", text: "#d1fae5", shadow: "rgba(52, 211, 153, 0.45)" }
+          },
+          {
+            keyHex: "#111827",
+            colorName: "Hoog-contrast Zwart/Wit",
+            light: { bg: "#f1f5f9", border: "#0f172a", text: "#0f172a", shadow: "rgba(15, 23, 42, 0.45)" },
+            dark:  { bg: "#f8fafc", border: "#38bdf8", text: "#0f172a", shadow: "rgba(248, 250, 252, 0.48)" }
+          }
+        ];
+
+        let best = candidates[0];
+        let bestMinDist = -1;
+        for (const cand of candidates) {
+          const dA = colorDistanceSq(cand.keyHex, colorA);
+          const dB = colorDistanceSq(cand.keyHex, colorB);
+          const minD = Math.min(dA, dB);
+          if (minD > bestMinDist) {
+            bestMinDist = minD;
+            best = cand;
+          }
+        }
+
+        const chosen = isDark ? best.dark : best.light;
+        return {
+          isSafeOverride: true,
+          colorName: best.colorName,
+          bg: chosen.bg,
+          border: chosen.border,
+          text: chosen.text,
+          shadow: chosen.shadow
+        };
+      }
+
+      /* =========================================================================
+         3. WEB AUDIO SYNTHESIZER & HAPTIC FEEDBACK
+      ========================================================================= */
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!settings.sound) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.14) {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      const SFX = {
+        tapA() { playTone(523.25, 0.11, "sine", 0, 0.13); },
+        tapB() { playTone(659.25, 0.11, "sine", 0, 0.13); },
+        clear() { playTone(392.0, 0.09, "triangle", 0, 0.1); },
+        lineDone() {
+          playTone(523.25, 0.12, "triangle", 0, 0.12);
+          playTone(659.25, 0.12, "triangle", 0.06, 0.12);
+          playTone(783.99, 0.18, "triangle", 0.12, 0.14);
+        },
+        hint() {
+          playTone(880, 0.14, "sine", 0, 0.12);
+          playTone(1174.66, 0.22, "sine", 0.09, 0.12);
+        },
+        error() {
+          playTone(210, 0.16, "sawtooth", 0, 0.07);
+        },
+        dress() {
+          playTone(740, 0.1, "sine", 0, 0.11);
+          playTone(987.77, 0.14, "sine", 0.06, 0.11);
+        },
+        win() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.1, 0.2, 0.3, 0.44, 0.56];
+          notes.forEach((f, i) => playTone(f, 0.22, "triangle", times[i], 0.16));
+        }
+      };
+
+      function vibrate(pattern) {
+        if (!settings.haptics) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (_) {}
+      }
+
+      /* =========================================================================
+         4. PUZZELGENERATOR MET STRENGE UNIEKHEIDS- & OPLOSBAARHEIDSCONTROLE
+      ========================================================================= */
+      const validRowsCache = {};
+
+      function getValidRows(N) {
+        if (validRowsCache[N]) return validRowsCache[N];
+        const half = N >> 1;
+        const rows = [];
+        const cur = new Array(N);
+
+        function build(idx, zLeft, oLeft, lastVal, runLen, mask) {
+          if (idx === N) {
+            rows.push({ arr: cur.slice(), mask });
+            return;
+          }
+          if (zLeft > 0 && !(lastVal === 0 && runLen === 2)) {
+            cur[idx] = 0;
+            build(idx + 1, zLeft - 1, oLeft, 0, lastVal === 0 ? runLen + 1 : 1, mask);
+          }
+          if (oLeft > 0 && !(lastVal === 1 && runLen === 2)) {
+            cur[idx] = 1;
+            build(idx + 1, zLeft, oLeft - 1, 1, lastVal === 1 ? runLen + 1 : 1, mask | (1 << idx));
+          }
+        }
+
+        build(0, half, half, -1, 0, 0);
+        validRowsCache[N] = rows;
+        return rows;
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = (Math.random() * (i + 1)) | 0;
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function validateFullSolution(board, N) {
+        if (!VALID_SIZES.includes(N) || !Array.isArray(board) || board.length !== N) return false;
+        const half = N >> 1;
+        const rowSigs = new Set();
+
+        for (let r = 0; r < N; r++) {
+          if (!Array.isArray(board[r]) || board[r].length !== N) return false;
+          let z = 0, o = 0;
+          for (let c = 0; c < N; c++) {
+            const v = board[r][c];
+            if (v !== 0 && v !== 1) return false;
+            if (v === 0) z++;
+            else o++;
+            if (c < N - 2 && v === board[r][c + 1] && v === board[r][c + 2]) return false;
+          }
+          if (z !== half || o !== half) return false;
+          const sig = board[r].join("");
+          if (rowSigs.has(sig)) return false;
+          rowSigs.add(sig);
+        }
+
+        const colSigs = new Set();
+        for (let c = 0; c < N; c++) {
+          let z = 0, o = 0, sig = "";
+          for (let r = 0; r < N; r++) {
+            const v = board[r][c];
+            sig += v;
+            if (v === 0) z++;
+            else o++;
+            if (r < N - 2 && v === board[r + 1][c] && v === board[r + 2][c]) return false;
+          }
+          if (z !== half || o !== half) return false;
+          if (colSigs.has(sig)) return false;
+          colSigs.add(sig);
+        }
+
+        return true;
+      }
+
+      function isBoardSolved(board, solution, N) {
+        if (!Array.isArray(board) || !Array.isArray(solution) || board.length !== N || solution.length !== N) {
+          return false;
+        }
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (board[r][c] !== solution[r][c]) return false;
+          }
+        }
+        return true;
+      }
+
+      function generateSolvedBoard(N) {
+        const half = N >> 1;
+        const allRows = getValidRows(N);
+
+        while (true) {
+          const grid = new Array(N);
+          const usedRowMasks = new Set();
+          const colZeros = new Uint8Array(N);
+          const colOnes = new Uint8Array(N);
+          let steps = 0;
+          const maxSteps = N >= 14 ? 6500 : N >= 12 ? 7500 : 4000;
+
+          function backtrack(r) {
+            if (++steps > maxSteps) return false;
+            if (r === N) {
+              const colSet = new Set();
+              for (let c = 0; c < N; c++) {
+                let cm = 0;
+                for (let rr = 0; rr < N; rr++) {
+                  if (grid[rr].arr[c] === 1) cm |= (1 << rr);
+                }
+                if (colSet.has(cm)) return false;
+                colSet.add(cm);
+              }
+              return true;
+            }
+
+            const remAfter = N - 1 - r;
+            const candidates = [];
+
+            for (let i = 0; i < allRows.length; i++) {
+              const rowObj = allRows[i];
+              if (usedRowMasks.has(rowObj.mask)) continue;
+              const arr = rowObj.arr;
+              let ok = true;
+
+              for (let c = 0; c < N; c++) {
+                const v = arr[c];
+                if (r >= 2 && grid[r - 1].arr[c] === v && grid[r - 2].arr[c] === v) {
+                  ok = false;
+                  break;
+                }
+                const nz = colZeros[c] + (v === 0 ? 1 : 0);
+                const no = colOnes[c] + (v === 1 ? 1 : 0);
+                if (nz > half || no > half) {
+                  ok = false;
+                  break;
+                }
+                const remZ = half - nz;
+                const remO = half - no;
+                if (remZ === 0) {
+                  if (remAfter >= 3 || (remAfter === 2 && v === 1) || (remAfter === 1 && r >= 1 && v === 1 && grid[r - 1].arr[c] === 1)) {
+                    ok = false;
+                    break;
+                  }
+                } else if (remO === 0) {
+                  if (remAfter >= 3 || (remAfter === 2 && v === 0) || (remAfter === 1 && r >= 1 && v === 0 && grid[r - 1].arr[c] === 0)) {
+                    ok = false;
+                    break;
+                  }
+                }
+              }
+
+              if (ok) candidates.push(rowObj);
+            }
+
+            shuffleArray(candidates);
+
+            for (let i = 0; i < candidates.length; i++) {
+              const rowObj = candidates[i];
+              const arr = rowObj.arr;
+              grid[r] = rowObj;
+              usedRowMasks.add(rowObj.mask);
+              for (let c = 0; c < N; c++) {
+                if (arr[c] === 0) colZeros[c]++;
+                else colOnes[c]++;
+              }
+
+              if (backtrack(r + 1)) return true;
+
+              usedRowMasks.delete(rowObj.mask);
+              for (let c = 0; c < N; c++) {
+                if (arr[c] === 0) colZeros[c]--;
+                else colOnes[c]--;
+              }
+            }
+
+            return false;
+          }
+
+          if (backtrack(0)) {
+            const solved = grid.map(r => r.arr.slice());
+            if (validateFullSolution(solved, N)) return solved;
+          }
+        }
+      }
+
+      /* Exacte backtracking-oplosser (telt tot 'limit' oplossingen om 1 unieke oplossing te garanderen) */
+      function countSolutions(startBoard, N, limit = 2) {
+        const half = N >> 1;
+        const work = startBoard.map(row => row.slice());
+
+        function propagate(b) {
+          while (true) {
+            let changed = false;
+
+            for (let r = 0; r < N; r++) {
+              let z = 0, o = 0;
+              for (let c = 0; c < N; c++) {
+                const v = b[r][c];
+                if (v === 0) z++;
+                else if (v === 1) o++;
+
+                if (c < N - 2 && v !== null && v === b[r][c + 1] && v === b[r][c + 2]) return false;
+
+                if (c < N - 1 && v !== null && v === b[r][c + 1]) {
+                  if (c - 1 >= 0) {
+                    if (b[r][c - 1] === v) return false;
+                    if (b[r][c - 1] === null) { b[r][c - 1] = 1 - v; changed = true; }
+                  }
+                  if (c + 2 < N) {
+                    if (b[r][c + 2] === v) return false;
+                    if (b[r][c + 2] === null) { b[r][c + 2] = 1 - v; changed = true; }
+                  }
+                }
+
+                if (c < N - 2 && v !== null && b[r][c + 1] === null && v === b[r][c + 2]) {
+                  b[r][c + 1] = 1 - v;
+                  changed = true;
+                }
+              }
+
+              if (z > half || o > half) return false;
+              if (z === half && o < half) {
+                for (let c = 0; c < N; c++) {
+                  if (b[r][c] === null) { b[r][c] = 1; changed = true; }
+                }
+              } else if (o === half && z < half) {
+                for (let c = 0; c < N; c++) {
+                  if (b[r][c] === null) { b[r][c] = 0; changed = true; }
+                }
+              }
+            }
+
+            for (let c = 0; c < N; c++) {
+              let z = 0, o = 0;
+              for (let r = 0; r < N; r++) {
+                const v = b[r][c];
+                if (v === 0) z++;
+                else if (v === 1) o++;
+
+                if (r < N - 2 && v !== null && v === b[r + 1][c] && v === b[r + 2][c]) return false;
+
+                if (r < N - 1 && v !== null && v === b[r + 1][c]) {
+                  if (r - 1 >= 0) {
+                    if (b[r - 1][c] === v) return false;
+                    if (b[r - 1][c] === null) { b[r - 1][c] = 1 - v; changed = true; }
+                  }
+                  if (r + 2 < N) {
+                    if (b[r + 2][c] === v) return false;
+                    if (b[r + 2][c] === null) { b[r + 2][c] = 1 - v; changed = true; }
+                  }
+                }
+
+                if (r < N - 2 && v !== null && b[r + 1][c] === null && v === b[r + 2][c]) {
+                  b[r + 1][c] = 1 - v;
+                  changed = true;
+                }
+              }
+
+              if (z > half || o > half) return false;
+              if (z === half && o < half) {
+                for (let r = 0; r < N; r++) {
+                  if (b[r][c] === null) { b[r][c] = 1; changed = true; }
+                }
+              } else if (o === half && z < half) {
+                for (let r = 0; r < N; r++) {
+                  if (b[r][c] === null) { b[r][c] = 0; changed = true; }
+                }
+              }
+            }
+
+            if (!changed) break;
+          }
+
+          const rowSigs = new Set();
+          for (let r = 0; r < N; r++) {
+            if (!b[r].includes(null)) {
+              const sig = b[r].join("");
+              if (rowSigs.has(sig)) return false;
+              rowSigs.add(sig);
+            }
+          }
+
+          const colSigs = new Set();
+          for (let c = 0; c < N; c++) {
+            let full = true, sig = "";
+            for (let r = 0; r < N; r++) {
+              if (b[r][c] === null) { full = false; break; }
+              sig += b[r][c];
+            }
+            if (full) {
+              if (colSigs.has(sig)) return false;
+              colSigs.add(sig);
+            }
+          }
+
+          return true;
+        }
+
+        let solutionsFound = 0;
+
+        function solve(b) {
+          if (solutionsFound >= limit) return;
+          if (!propagate(b)) return;
+
+          const rowFilled = new Uint8Array(N);
+          const colFilled = new Uint8Array(N);
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (b[r][c] !== null) {
+                rowFilled[r]++;
+                colFilled[c]++;
+              }
+            }
+          }
+
+          let bestR = -1, bestC = -1, bestScore = -1;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (b[r][c] === null) {
+                const sc = rowFilled[r] + colFilled[c];
+                if (sc > bestScore) {
+                  bestScore = sc;
+                  bestR = r;
+                  bestC = c;
+                }
+              }
+            }
+          }
+
+          if (bestR === -1) {
+            if (validateFullSolution(b, N)) {
+              solutionsFound++;
+            }
+            return;
+          }
+
+          for (let val = 0; val <= 1; val++) {
+            const nextBoard = b.map(row => row.slice());
+            nextBoard[bestR][bestC] = val;
+            solve(nextBoard);
+            if (solutionsFound >= limit) return;
+          }
+        }
+
+        solve(work);
+        return solutionsFound;
+      }
+
+      /* Logische stap-zoeker (gebruikt door zowel de generator als de Hint-knop) */
+      function findLogicalDeduction(board, N, maxLevel = 3) {
+        const half = N >> 1;
+
+        // 1A. Twee gelijke naast elkaar (XX_ of _XX)
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N - 1; c++) {
+            const v = board[r][c];
+            if (v !== null && v === board[r][c + 1]) {
+              const opp = 1 - v;
+              if (c - 1 >= 0 && board[r][c - 1] === null) {
+                return {
+                  r, c: c - 1, val: opp,
+                  reason: "Er staan twee dezelfde symbolen naast elkaar. Er mogen nooit drie dezelfde op een rij staan!"
+                };
+              }
+              if (c + 2 < N && board[r][c + 2] === null) {
+                return {
+                  r, c: c + 2, val: opp,
+                  reason: "Er staan twee dezelfde symbolen naast elkaar. Er mogen nooit drie dezelfde op een rij staan!"
+                };
+              }
+            }
+          }
+        }
+
+        for (let c = 0; c < N; c++) {
+          for (let r = 0; r < N - 1; r++) {
+            const v = board[r][c];
+            if (v !== null && v === board[r + 1][c]) {
+              const opp = 1 - v;
+              if (r - 1 >= 0 && board[r - 1][c] === null) {
+                return {
+                  r: r - 1, c, val: opp,
+                  reason: "Er staan twee dezelfde symbolen onder elkaar. Er mogen nooit drie dezelfde onder elkaar staan!"
+                };
+              }
+              if (r + 2 < N && board[r + 2][c] === null) {
+                return {
+                  r: r + 2, c, val: opp,
+                  reason: "Er staan twee dezelfde symbolen onder elkaar. Er mogen nooit drie dezelfde onder elkaar staan!"
+                };
+              }
+            }
+          }
+        }
+
+        // 1B. Tussen twee gelijke symbolen (X_X)
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N - 2; c++) {
+            const v = board[r][c];
+            if (v !== null && board[r][c + 1] === null && v === board[r][c + 2]) {
+              return {
+                r, c: c + 1, val: 1 - v,
+                reason: "Tussen twee gelijke symbolen moet altijd het andere symbool staan!"
+              };
+            }
+          }
+        }
+
+        for (let c = 0; c < N; c++) {
+          for (let r = 0; r < N - 2; r++) {
+            const v = board[r][c];
+            if (v !== null && board[r + 1][c] === null && v === board[r + 2][c]) {
+              return {
+                r: r + 1, c, val: 1 - v,
+                reason: "Tussen twee gelijke symbolen onder elkaar moet altijd het andere symbool staan!"
+              };
+            }
+          }
+        }
+
+        // 2A. Rij of kolom heeft al N/2 van één symbool
+        for (let r = 0; r < N; r++) {
+          let z = 0, o = 0, emptyCol = -1;
+          for (let c = 0; c < N; c++) {
+            if (board[r][c] === 0) z++;
+            else if (board[r][c] === 1) o++;
+            else if (emptyCol === -1) emptyCol = c;
+          }
+          if (emptyCol !== -1) {
+            if (z === half) {
+              return {
+                r, c: emptyCol, val: 1,
+                reason: `Deze rij heeft al alle ${half} dezelfde symbolen! De rest moet het andere symbool zijn.`
+              };
+            }
+            if (o === half) {
+              return {
+                r, c: emptyCol, val: 0,
+                reason: `Deze rij heeft al alle ${half} dezelfde symbolen! De rest moet het andere symbool zijn.`
+              };
+            }
+          }
+        }
+
+        for (let c = 0; c < N; c++) {
+          let z = 0, o = 0, emptyRow = -1;
+          for (let r = 0; r < N; r++) {
+            if (board[r][c] === 0) z++;
+            else if (board[r][c] === 1) o++;
+            else if (emptyRow === -1) emptyRow = r;
+          }
+          if (emptyRow !== -1) {
+            if (z === half) {
+              return {
+                r: emptyRow, c, val: 1,
+                reason: `Deze kolom heeft al alle ${half} dezelfde symbolen! De rest moet het andere symbool zijn.`
+              };
+            }
+            if (o === half) {
+              return {
+                r: emptyRow, c, val: 0,
+                reason: `Deze kolom heeft al alle ${half} dezelfde symbolen! De rest moet het andere symbool zijn.`
+              };
+            }
+          }
+        }
+
+        if (maxLevel < 2) return null;
+
+        // 2B & 3. Lijn-combinaties & Unieke rijen/kolommen (voor rijen/kolommen met <= 5 lege vakjes)
+        const completedRows = [];
+        for (let r = 0; r < N; r++) {
+          if (!board[r].includes(null)) completedRows.push(board[r].join(""));
+        }
+
+        for (let r = 0; r < N; r++) {
+          const empties = [];
+          let z = 0, o = 0;
+          for (let c = 0; c < N; c++) {
+            if (board[r][c] === 0) z++;
+            else if (board[r][c] === 1) o++;
+            else empties.push(c);
+          }
+          if (empties.length > 0 && empties.length <= 5) {
+            const remZ = half - z;
+            const remO = half - o;
+            const line = board[r].slice();
+            const validCompletions = [];
+
+            function genLine(idx, rz, ro) {
+              if (idx === empties.length) {
+                for (let c = 0; c < N - 2; c++) {
+                  if (line[c] === line[c + 1] && line[c] === line[c + 2]) return;
+                }
+                const str = line.join("");
+                if (completedRows.includes(str)) return;
+                validCompletions.push(line.slice());
+                return;
+              }
+              const colIdx = empties[idx];
+              if (rz > 0) {
+                line[colIdx] = 0;
+                genLine(idx + 1, rz - 1, ro);
+              }
+              if (ro > 0) {
+                line[colIdx] = 1;
+                genLine(idx + 1, rz, ro - 1);
+              }
+            }
+
+            genLine(0, remZ, remO);
+            if (validCompletions.length > 0) {
+              for (let i = 0; i < empties.length; i++) {
+                const c = empties[i];
+                const firstVal = validCompletions[0][c];
+                if (validCompletions.every(comp => comp[c] === firstVal)) {
+                  return {
+                    r, c, val: firstVal,
+                    reason: "Door het aantal overgebleven symbolen en de regel dat geen twee rijen gelijk mogen zijn, is hier maar één symbool mogelijk!"
+                  };
+                }
+              }
+            }
+          }
+        }
+
+        const completedCols = [];
+        for (let c = 0; c < N; c++) {
+          let full = true, str = "";
+          for (let r = 0; r < N; r++) {
+            if (board[r][c] === null) { full = false; break; }
+            str += board[r][c];
+          }
+          if (full) completedCols.push(str);
+        }
+
+        for (let c = 0; c < N; c++) {
+          const empties = [];
+          let z = 0, o = 0;
+          const colArr = new Array(N);
+          for (let r = 0; r < N; r++) {
+            colArr[r] = board[r][c];
+            if (board[r][c] === 0) z++;
+            else if (board[r][c] === 1) o++;
+            else empties.push(r);
+          }
+          if (empties.length > 0 && empties.length <= 5) {
+            const remZ = half - z;
+            const remO = half - o;
+            const validCompletions = [];
+
+            function genCol(idx, rz, ro) {
+              if (idx === empties.length) {
+                for (let r = 0; r < N - 2; r++) {
+                  if (colArr[r] === colArr[r + 1] && colArr[r] === colArr[r + 2]) return;
+                }
+                const str = colArr.join("");
+                if (completedCols.includes(str)) return;
+                validCompletions.push(colArr.slice());
+                return;
+              }
+              const rowIdx = empties[idx];
+              if (rz > 0) {
+                colArr[rowIdx] = 0;
+                genCol(idx + 1, rz - 1, ro);
+              }
+              if (ro > 0) {
+                colArr[rowIdx] = 1;
+                genCol(idx + 1, rz, ro - 1);
+              }
+            }
+
+            genCol(0, remZ, remO);
+            if (validCompletions.length > 0) {
+              for (let i = 0; i < empties.length; i++) {
+                const r = empties[i];
+                const firstVal = validCompletions[0][r];
+                if (validCompletions.every(comp => comp[r] === firstVal)) {
+                  return {
+                    r, c, val: firstVal,
+                    reason: "Door het aantal overgebleven symbolen in deze kolom en de unieke-kolomregel is hier maar één symbool mogelijk!"
+                  };
+                }
+              }
+            }
+          }
+        }
+
+        if (maxLevel < 3) return null;
+
+        // 4. Tegenspraak-logica voor Moeilijk / Zeer moeilijk
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (board[r][c] !== null) continue;
+            for (let testVal = 0; testVal <= 1; testVal++) {
+              const clone = board.map(row => row.slice());
+              clone[r][c] = testVal;
+              if (hasImmediateContradiction(clone, N)) {
+                return {
+                  r, c, val: 1 - testVal,
+                  reason: "Slimme logica: als je hier het andere symbool plaatst, loop je direct vast op de spelregels!"
+                };
+              }
+            }
+          }
+        }
+
+        return null;
+      }
+
+      function hasImmediateContradiction(board, N) {
+        const half = N >> 1;
+        for (let pass = 0; pass < 4; pass++) {
+          let changed = false;
+          for (let r = 0; r < N; r++) {
+            let z = 0, o = 0;
+            for (let c = 0; c < N; c++) {
+              const v = board[r][c];
+              if (v === 0) z++;
+              else if (v === 1) o++;
+              if (c < N - 2 && v !== null && v === board[r][c + 1] && v === board[r][c + 2]) return true;
+              if (c < N - 1 && v !== null && v === board[r][c + 1]) {
+                if (c - 1 >= 0 && board[r][c - 1] === null) { board[r][c - 1] = 1 - v; changed = true; }
+                if (c + 2 < N && board[r][c + 2] === null) { board[r][c + 2] = 1 - v; changed = true; }
+              }
+              if (c < N - 2 && v !== null && board[r][c + 1] === null && v === board[r][c + 2]) {
+                board[r][c + 1] = 1 - v;
+                changed = true;
+              }
+            }
+            if (z > half || o > half) return true;
+          }
+          for (let c = 0; c < N; c++) {
+            let z = 0, o = 0;
+            for (let r = 0; r < N; r++) {
+              const v = board[r][c];
+              if (v === 0) z++;
+              else if (v === 1) o++;
+              if (r < N - 2 && v !== null && v === board[r + 1][c] && v === board[r + 2][c]) return true;
+              if (r < N - 1 && v !== null && v === board[r + 1][c]) {
+                if (r - 1 >= 0 && board[r - 1][c] === null) { board[r - 1][c] = 1 - v; changed = true; }
+                if (r + 2 < N && board[r + 2][c] === null) { board[r + 2][c] = 1 - v; changed = true; }
+              }
+              if (r < N - 2 && v !== null && board[r + 1][c] === null && v === board[r + 2][c]) {
+                board[r + 1][c] = 1 - v;
+                changed = true;
+              }
+            }
+            if (z > half || o > half) return true;
+          }
+          if (!changed) break;
+        }
+        return false;
+      }
+
+      function canSolveLogicallyToSolution(startBoard, solution, N, maxLevel) {
+        const work = startBoard.map(row => row.slice());
+        let emptyCount = 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (work[r][c] === null) emptyCount++;
+          }
+        }
+
+        while (emptyCount > 0) {
+          const step = findLogicalDeduction(work, N, maxLevel);
+          if (!step) return false;
+          if (step.val !== solution[step.r][step.c]) return false;
+          work[step.r][step.c] = step.val;
+          emptyCount--;
+        }
+        return true;
+      }
+
+      function generatePuzzle(N, diffKey) {
+        const safeN = VALID_SIZES.includes(Number(N)) ? Number(N) : 6;
+        const cfg = DIFFICULTIES[diffKey] || DIFFICULTIES.easy;
+
+        while (true) {
+          const solution = generateSolvedBoard(safeN);
+          const puzzle = solution.map(row => row.slice());
+          const totalCells = safeN * safeN;
+          const targetRemove = Math.floor(totalCells * cfg.removeRatio);
+
+          const coords = [];
+          for (let r = 0; r < safeN; r++) {
+            for (let c = 0; c < safeN; c++) {
+              coords.push([r, c]);
+            }
+          }
+          shuffleArray(coords);
+
+          let removed = 0;
+          for (let i = 0; i < coords.length; i++) {
+            if (removed >= targetRemove) break;
+
+            const [r, c] = coords[i];
+            const backup = puzzle[r][c];
+            puzzle[r][c] = null;
+
+            // Controleer zowel dat elke stap logisch afleidbaar is naar 'solution'
+            // én dat er wiskundig exact 1 unieke oplossing bestaat!
+            if (
+              canSolveLogicallyToSolution(puzzle, solution, safeN, cfg.maxLogicLevel) &&
+              countSolutions(puzzle, safeN, 2) === 1
+            ) {
+              removed++;
+            } else {
+              puzzle[r][c] = backup;
+            }
+          }
+
+          if (
+            removed >= Math.max(4, safeN) &&
+            validateFullSolution(solution, safeN) &&
+            countSolutions(puzzle, safeN, 2) === 1 &&
+            canSolveLogicallyToSolution(puzzle, solution, safeN, cfg.maxLogicLevel)
+          ) {
+            const givens = puzzle.map(row => row.map(val => val !== null));
+            return { solution, board: puzzle, givens };
+          }
+        }
+      }
+
+      /* =========================================================================
+         5. SPELSTATUS, VERTRAAGDE FOUTCONTROLE & SLIMME OPSLAG
+      ========================================================================= */
+      let game = {
+        N: 6,
+        difficulty: "easy",
+        solution: [],
+        board: [],
+        givens: [],
+        undoStack: [],
+        elapsedSeconds: 0,
+        hintsUsed: 0,
+        checksUsed: 0,
+        isWon: false,
+        pendingHint: null,
+        lastWrongCell: null,
+        checkHighlightCell: null
+      };
+
+      let timerInterval = null;
+      let cellElements = [];
+      let rowCounterEls = [];
+      let colCounterEls = [];
+
+      // Status voor vertraagde foutcontrole (0,8s rust of bij wisselen van vakje)
+      let pendingValidationCell = null; // { r, c }
+      let validationTimer = null;
+      const VALIDATION_DELAY_MS = 800;
+
+      function cancelPendingValidation() {
+        if (validationTimer !== null) {
+          clearTimeout(validationTimer);
+          validationTimer = null;
+        }
+        pendingValidationCell = null;
+      }
+
+      function flushPendingValidation(silent = false) {
+        if (!pendingValidationCell) return;
+        const { r, c } = pendingValidationCell;
+        cancelPendingValidation();
+        commitCellValidation(r, c, silent);
+      }
+
+      function saveAutoSave() {
+        if (game.isWon || !game.solution.length) {
+          try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE); } catch (_) {}
+          return;
+        }
+        saveJSON(STORAGE_KEYS.AUTOSAVE, {
+          N: game.N,
+          difficulty: game.difficulty,
+          solution: game.solution,
+          board: game.board,
+          givens: game.givens,
+          undoStack: game.undoStack,
+          elapsedSeconds: game.elapsedSeconds,
+          hintsUsed: game.hintsUsed,
+          checksUsed: game.checksUsed,
+          isWon: false
+        });
+      }
+
+      function computeLiveScore() {
+        const cfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.easy;
+        const base = game.N * game.N * 12 * cfg.mult;
+        const minGuaranteed = Math.max(50, Math.round(base * 0.5));
+        const timePenalty = Math.floor(game.elapsedSeconds * 0.6);
+        const hintPenalty = game.hintsUsed * 15;
+        const checkPenalty = game.checksUsed * 10;
+        return Math.max(minGuaranteed, Math.round(base - timePenalty - hintPenalty - checkPenalty));
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      /* =========================================================================
+         6. DOM REFERENTIES & UI HELPERS
+      ========================================================================= */
+      const elAppShell = document.getElementById("app-shell");
+      const elTimer = document.getElementById("timer-display");
+      const elScore = document.getElementById("score-display");
+      const elMascot = document.getElementById("mascot-face");
+      const elStreak = document.getElementById("streak-badge");
+      const elLevelBadge = document.getElementById("level-badge");
+      const elProgressFill = document.getElementById("progress-fill");
+      const elProgressLabel = document.getElementById("progress-label");
+      const elBoardStage = document.getElementById("board-stage");
+      const elBoardGrid = document.getElementById("board-grid");
+      const elColCounters = document.getElementById("col-counters-row");
+      const elRowCounters = document.getElementById("row-counters-col");
+      const elMessageBar = document.getElementById("message-bar");
+      const elBtnUndo = document.getElementById("btn-undo");
+      const elBtnStickers = document.getElementById("btn-stickers");
+
+      function setMascot(emoji) {
+        elMascot.textContent = emoji;
+        elMascot.classList.remove("mascot-bounce");
+        void elMascot.offsetWidth;
+        elMascot.classList.add("mascot-bounce");
+      }
+
+      function setMessage(text, type = "normal") {
+        elMessageBar.textContent = text;
+        elMessageBar.className = "message-bar";
+        if (type === "hint") elMessageBar.classList.add("msg-hint");
+        else if (type === "error") elMessageBar.classList.add("msg-error");
+        else if (type === "success") elMessageBar.classList.add("msg-success");
+      }
+
+      function getSymbolGlyph(val) {
+        if (val === null) return "";
+        const theme = THEMES[settings.theme] || THEMES.numbers;
+        return val === 0 ? theme.a : theme.b;
+      }
+
+      function applyTileColorVariables() {
+        const isDark = !!settings.dark;
+        const palA = computeTilePalette(settings.colorA, isDark);
+        const palB = computeTilePalette(settings.colorB, isDark);
+        const errPal = resolveErrorPalette(settings.colorA, settings.colorB, isDark);
+        activeErrorColorInfo = errPal;
+
+        const root = document.documentElement.style;
+        root.setProperty("--sym-a-bg", palA.bg);
+        root.setProperty("--sym-a-border", palA.border);
+        root.setProperty("--sym-a-text", palA.text);
+        root.setProperty("--given-a-bg", palA.givenBg);
+
+        root.setProperty("--sym-b-bg", palB.bg);
+        root.setProperty("--sym-b-border", palB.border);
+        root.setProperty("--sym-b-text", palB.text);
+        root.setProperty("--given-b-bg", palB.givenBg);
+
+        root.setProperty("--error-bg", errPal.bg);
+        root.setProperty("--error-border", errPal.border);
+        root.setProperty("--error-text", errPal.text);
+        root.setProperty("--error-shadow", errPal.shadow);
+
+        // Update topbar logo tile colors om bij de gekozen kleuren aan te sluiten
+        const logoA1 = document.getElementById("logo-tile-a1");
+        const logoA2 = document.getElementById("logo-tile-a2");
+        const logoB1 = document.getElementById("logo-tile-b1");
+        const logoB2 = document.getElementById("logo-tile-b2");
+        if (logoA1) logoA1.setAttribute("fill", settings.colorA);
+        if (logoA2) logoA2.setAttribute("fill", settings.colorA);
+        if (logoB1) logoB1.setAttribute("fill", settings.colorB);
+        if (logoB2) logoB2.setAttribute("fill", settings.colorB);
+      }
+
+      function applyVisualSettings() {
+        document.body.classList.toggle("dark", !!settings.dark);
+        applyTileColorVariables();
+
+        elBtnStickers.style.display = settings.kidsRewards ? "inline-flex" : "none";
+        elColCounters.style.display = settings.counters ? "flex" : "none";
+        elRowCounters.style.display = settings.counters ? "flex" : "none";
+
+        const theme = THEMES[settings.theme] || THEMES.numbers;
+        document.getElementById("help-sym-a").textContent = theme.a;
+        document.getElementById("help-sym-b").textContent = theme.b;
+
+        syncColorPickerUI();
+        updateBoardLayoutSize();
+        renderAllCells();
+        requestAnimationFrame(updateBoardLayoutSize);
+      }
+
+      /* =========================================================================
+         7. SCHERMVULLEND SCHALEN (MAXIMALE VAKJES & PICTOGRAMMEN ZONDER SCROLLBALKEN)
+      ========================================================================= */
+      function updateBoardLayoutSize() {
+        const N = game.N;
+        const stageRect = elBoardStage.getBoundingClientRect();
+        if (!stageRect.width || !stageRect.height) return;
+
+        const gap = N >= 12 ? 3 : N >= 8 ? 4 : 6;
+        // .board-frame heeft 2px border + 7px padding rondom = 18px; extra 4px veiligheidsmarge = 22px
+        const frameAllowance = 22;
+
+        // Pass 1: voorlopige schatting voor tellers
+        let counterW = settings.counters ? 32 : 0;
+        let counterH = settings.counters ? 22 : 0;
+
+        let availW = stageRect.width - frameAllowance - (settings.counters ? counterW + 3 : 0);
+        let availH = stageRect.height - frameAllowance - (settings.counters ? counterH + 3 : 0);
+        let maxGridSide = Math.max(80, Math.min(availW, availH));
+        let cellSize = Math.floor((maxGridSide - gap * (N - 1)) / N);
+
+        // Pass 2: schaal tellerbreedte/-hoogte mee met de vakgrootte (ook bij grote 4x4 schermen)
+        if (settings.counters) {
+          counterW = Math.max(24, Math.min(54, Math.round(cellSize * 0.34)));
+          counterH = Math.max(16, Math.min(32, Math.round(cellSize * 0.22)));
+          availW = stageRect.width - frameAllowance - (counterW + 3);
+          availH = stageRect.height - frameAllowance - (counterH + 3);
+          maxGridSide = Math.max(80, Math.min(availW, availH));
+          cellSize = Math.floor((maxGridSide - gap * (N - 1)) / N);
+        }
+
+        // Geen kunstmatige bovengrens van 64px: schaalt maximaal mee met het scherm!
+        cellSize = Math.max(14, cellSize);
+        const radius = Math.max(4, Math.min(24, Math.round(cellSize * 0.20)));
+        const fontSize = Math.max(10, Math.round(cellSize * 0.56));
+
+        const root = document.documentElement.style;
+        root.setProperty("--cell-size", `${cellSize}px`);
+        root.setProperty("--cell-gap", `${gap}px`);
+        root.setProperty("--cell-radius", `${radius}px`);
+        root.setProperty("--cell-font", `${fontSize}px`);
+        root.setProperty("--counter-size", `${counterW}px`);
+        root.setProperty("--counter-h", `${counterH}px`);
+      }
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => updateBoardLayoutSize());
+        ro.observe(elBoardStage);
+        ro.observe(elAppShell);
+      }
+      window.addEventListener("resize", updateBoardLayoutSize);
+      window.addEventListener("orientationchange", () => setTimeout(updateBoardLayoutSize, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", updateBoardLayoutSize);
+      }
+
+      /* =========================================================================
+         8. BORD OPBOUWEN, RENDEREN & ENKELVOUDIGE FOUTDETECTIE
+      ========================================================================= */
+      function buildBoardDOM() {
+        const N = game.N;
+        elBoardGrid.innerHTML = "";
+        elBoardGrid.style.gridTemplateColumns = `repeat(${N}, var(--cell-size))`;
+        elColCounters.innerHTML = "";
+        elRowCounters.innerHTML = "";
+
+        cellElements = Array.from({ length: N }, () => new Array(N));
+        rowCounterEls = new Array(N);
+        colCounterEls = new Array(N);
+
+        const spacer = document.createElement("div");
+        spacer.className = "row-counter-spacer";
+        elColCounters.appendChild(spacer);
+
+        for (let c = 0; c < N; c++) {
+          const cc = document.createElement("div");
+          cc.className = "col-counter";
+          elColCounters.appendChild(cc);
+          colCounterEls[c] = cc;
+        }
+
+        for (let r = 0; r < N; r++) {
+          const rc = document.createElement("div");
+          rc.className = "row-counter";
+          elRowCounters.appendChild(rc);
+          rowCounterEls[r] = rc;
+
+          for (let c = 0; c < N; c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.setAttribute("role", "gridcell");
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            cell.addEventListener("click", () => handleCellTap(r, c));
+            elBoardGrid.appendChild(cell);
+            cellElements[r][c] = cell;
+          }
+        }
+
+        updateBoardLayoutSize();
+        renderAllCells();
+        requestAnimationFrame(updateBoardLayoutSize);
+      }
+
+      function isCellWrong(r, c) {
+        if (!game.givens[r] || !game.board[r] || !game.solution[r]) return false;
+        if (game.givens[r][c]) return false;
+        const v = game.board[r][c];
+        return v !== null && v !== game.solution[r][c];
+      }
+
+      function isCellPendingValidation(r, c) {
+        return !!(pendingValidationCell && pendingValidationCell.r === r && pendingValidationCell.c === c);
+      }
+
+      /* Vindt specifiek die ÉNE fout (de laatst bevestigde onjuiste cel; slaat vakje dat nog wordt ingetikt over) */
+      function getSingleMostRecentWrongCell() {
+        if (game.lastWrongCell) {
+          const { r, c } = game.lastWrongCell;
+          if (!isCellPendingValidation(r, c) && isCellWrong(r, c)) return { r, c };
+          if (!isCellPendingValidation(r, c)) game.lastWrongCell = null;
+        }
+
+        for (let i = game.undoStack.length - 1; i >= 0; i--) {
+          const { r, c } = game.undoStack[i];
+          if (!isCellPendingValidation(r, c) && isCellWrong(r, c)) {
+            return { r, c };
+          }
+        }
+
+        const N = game.N;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (!isCellPendingValidation(r, c) && isCellWrong(r, c)) return { r, c };
+          }
+        }
+
+        return null;
+      }
+
+      function describeMistakeReason(r, c, val) {
+        const N = game.N;
+        const half = N >> 1;
+
+        // Check horizontaal 3 op een rij
+        for (let start = Math.max(0, c - 2); start <= Math.min(N - 3, c); start++) {
+          if (game.board[r][start] === val && game.board[r][start + 1] === val && game.board[r][start + 2] === val) {
+            return "Oeps! Er mogen nooit drie dezelfde symbolen naast elkaar staan.";
+          }
+        }
+        // Check verticaal 3 onder elkaar
+        for (let start = Math.max(0, r - 2); start <= Math.min(N - 3, r); start++) {
+          if (game.board[start][c] === val && game.board[start + 1][c] === val && game.board[start + 2][c] === val) {
+            return "Oeps! Er mogen nooit drie dezelfde symbolen onder elkaar staan.";
+          }
+        }
+        // Check aantal in rij/kolom
+        let rowCount = 0, colCount = 0;
+        for (let i = 0; i < N; i++) {
+          if (game.board[r][i] === val) rowCount++;
+          if (game.board[i][c] === val) colCount++;
+        }
+        if (rowCount > half) {
+          return `Oeps! Er staan nu te veel van dit symbool in deze rij (maximaal ${half}).`;
+        }
+        if (colCount > half) {
+          return `Oeps! Er staan nu te veel van dit symbool in deze kolom (maximaal ${half}).`;
+        }
+
+        return "Oeps! Dit symbool hoort niet in dit vakje (anders loopt de puzzel verderop vast).";
+      }
+
+      function renderAllCells() {
+        const N = game.N;
+        if (
+          !Array.isArray(game.board) ||
+          game.board.length !== N ||
+          !Array.isArray(cellElements) ||
+          cellElements.length !== N
+        ) {
+          return;
+        }
+        const half = N >> 1;
+
+        let activeErrorCell = null;
+        if (game.checkHighlightCell && isCellWrong(game.checkHighlightCell.r, game.checkHighlightCell.c)) {
+          activeErrorCell = game.checkHighlightCell;
+        } else {
+          game.checkHighlightCell = null;
+          if (settings.instantError) {
+            activeErrorCell = getSingleMostRecentWrongCell();
+          }
+        }
+
+        let filled = 0;
+        for (let r = 0; r < N; r++) {
+          let rz = 0, ro = 0;
+          for (let c = 0; c < N; c++) {
+            const v = game.board[r][c];
+            const el = cellElements[r][c];
+            if (!el) continue;
+
+            if (v !== null) filled++;
+            if (v === 0) rz++;
+            else if (v === 1) ro++;
+
+            el.textContent = getSymbolGlyph(v);
+            el.classList.toggle("given", !!game.givens[r][c]);
+            el.classList.toggle("val-0", v === 0);
+            el.classList.toggle("val-1", v === 1);
+
+            const isTheOneError = activeErrorCell && activeErrorCell.r === r && activeErrorCell.c === c;
+            el.classList.toggle("cell-error", !!isTheOneError);
+
+            const isHintTarget = game.pendingHint && game.pendingHint.r === r && game.pendingHint.c === c;
+            el.classList.toggle("cell-hint-target", !!isHintTarget);
+          }
+
+          if (rowCounterEls[r]) {
+            rowCounterEls[r].textContent = `${rz}/${ro}`;
+            rowCounterEls[r].classList.toggle("done", rz === half && ro === half);
+            rowCounterEls[r].classList.toggle("over", rz > half || ro > half);
+          }
+        }
+
+        for (let c = 0; c < N; c++) {
+          let cz = 0, co = 0;
+          for (let r = 0; r < N; r++) {
+            if (game.board[r][c] === 0) cz++;
+            else if (game.board[r][c] === 1) co++;
+          }
+          if (colCounterEls[c]) {
+            colCounterEls[c].textContent = `${cz}/${co}`;
+            colCounterEls[c].classList.toggle("done", cz === half && co === half);
+            colCounterEls[c].classList.toggle("over", cz > half || co > half);
+          }
+        }
+
+        const total = N * N;
+        const pct = Math.round((filled / total) * 100);
+        elProgressFill.style.width = `${pct}%`;
+        elProgressLabel.textContent = `${filled} / ${total} vakjes ingevuld`;
+        elBtnUndo.disabled = game.undoStack.length === 0 || game.isWon;
+
+        const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.easy;
+        elLevelBadge.textContent = `${N}×${N} • ${diffCfg.label}`;
+        elLevelBadge.className = `level-pill ${diffCfg.cls}`;
+        elStreak.textContent = `🔥 Reeks: ${streak}`;
+        elScore.textContent = computeLiveScore();
+      }
+
+      /* =========================================================================
+         9. SPELACTIES: TIKKEN (MET 0,8S / VAKWISSEL-CONTROLE), UNDO, CONTROLEER, HINT & WINST
+      ========================================================================= */
+      function spawnStarBurst(el) {
+        const rect = el.getBoundingClientRect();
+        const star = document.createElement("div");
+        star.className = "star-burst";
+        star.textContent = "⭐";
+        star.style.left = `${rect.left + rect.width / 2}px`;
+        star.style.top = `${rect.top + rect.height / 2}px`;
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 900);
+      }
+
+      function celebrateCompletedLines(r, c) {
+        const N = game.N;
+        let lineCompleted = false;
+
+        let rowComplete = true;
+        for (let cc = 0; cc < N; cc++) {
+          if (game.board[r][cc] !== game.solution[r][cc]) {
+            rowComplete = false;
+            break;
+          }
+        }
+        if (rowComplete) {
+          lineCompleted = true;
+          for (let cc = 0; cc < N; cc++) {
+            const el = cellElements[r][cc];
+            el.classList.remove("cell-line-flash");
+            void el.offsetWidth;
+            el.classList.add("cell-line-flash");
+          }
+          spawnStarBurst(cellElements[r][c]);
+        }
+
+        let colComplete = true;
+        for (let rr = 0; rr < N; rr++) {
+          if (game.board[rr][c] !== game.solution[rr][c]) {
+            colComplete = false;
+            break;
+          }
+        }
+        if (colComplete) {
+          lineCompleted = true;
+          for (let rr = 0; rr < N; rr++) {
+            const el = cellElements[rr][c];
+            el.classList.remove("cell-line-flash");
+            void el.offsetWidth;
+            el.classList.add("cell-line-flash");
+          }
+          if (!rowComplete) spawnStarBurst(cellElements[r][c]);
+        }
+
+        if (lineCompleted) {
+          SFX.lineDone();
+          setMascot("🤩");
+        }
+        return lineCompleted;
+      }
+
+      function commitCellValidation(r, c, silent = false) {
+        if (game.isWon) return false;
+        const val = game.board[r][c];
+        const isWrong = val !== null && val !== game.solution[r][c];
+
+        if (isWrong) {
+          game.lastWrongCell = { r, c };
+          renderAllCells();
+          if (settings.instantError && !silent) {
+            SFX.error();
+            vibrate([15, 25, 15]);
+            setMascot("😬");
+            setMessage(describeMistakeReason(r, c, val), "error");
+          }
+          return true;
+        } else {
+          if (game.lastWrongCell && game.lastWrongCell.r === r && game.lastWrongCell.c === c) {
+            game.lastWrongCell = null;
+          }
+          renderAllCells();
+          if (val !== null && val === game.solution[r][c]) {
+            const completed = celebrateCompletedLines(r, c);
+            if (settings.instantError && !silent) {
+              const remainingWrong = getSingleMostRecentWrongCell();
+              if (remainingWrong) {
+                setMascot("😬");
+                setMessage("Dit vakje klopt nu, maar er staat nog één eerdere fout gemarkeerd.", "error");
+              } else if (!completed) {
+                setMascot("😊");
+                setMessage("Goed bezig! Ga zo door.", "normal");
+              }
+            }
+          }
+          return false;
+        }
+      }
+
+      function handleCellTap(r, c) {
+        if (game.isWon) return;
+        getAudioContext();
+
+        if (game.givens[r][c]) {
+          // Als er een ander vakje openstond voor controle, rond die controle direct af bij wissel
+          if (pendingValidationCell && (pendingValidationCell.r !== r || pendingValidationCell.c !== c)) {
+            flushPendingValidation(false);
+          }
+          const el = cellElements[r][c];
+          el.classList.remove("shake-anim");
+          void el.offsetWidth;
+          el.classList.add("shake-anim");
+          setMessage("Dit startvakje staat vast!", "normal");
+          return;
+        }
+
+        // Zodra er naar een ANDER vakje wordt gegaan: controleer het vorige vakje meteen!
+        if (pendingValidationCell && (pendingValidationCell.r !== r || pendingValidationCell.c !== c)) {
+          flushPendingValidation(false);
+        }
+
+        // Reset lopende wachttijd voor dit vakje tijdens het doortikken
+        if (validationTimer !== null) {
+          clearTimeout(validationTimer);
+          validationTimer = null;
+        }
+
+        const prevVal = game.board[r][c];
+        const nextVal = prevVal === null ? 0 : prevVal === 0 ? 1 : null;
+
+        game.undoStack.push({ r, c, prevVal, nextVal });
+        game.board[r][c] = nextVal;
+        game.pendingHint = null;
+        game.checkHighlightCell = null;
+
+        // Verwijder eventuele oude foutstatus op ditzelfde vakje terwijl het kind het aanpast
+        if (game.lastWrongCell && game.lastWrongCell.r === r && game.lastWrongCell.c === c) {
+          game.lastWrongCell = null;
+        }
+
+        vibrate(12);
+        if (nextVal === 0) SFX.tapA();
+        else if (nextVal === 1) SFX.tapB();
+        else SFX.clear();
+
+        const el = cellElements[r][c];
+        el.classList.remove("pop-anim");
+        void el.offsetWidth;
+        el.classList.add("pop-anim");
+
+        // Als het hele bord in één keer kloppend is opgelost, direct winst vieren!
+        if (isBoardSolved(game.board, game.solution, game.N)) {
+          cancelPendingValidation();
+          renderAllCells();
+          saveAutoSave();
+          checkWinCondition();
+          return;
+        }
+
+        if (nextVal === null) {
+          // Leeggemaakt vakje kan niet fout zijn -> geen wachttijd nodig
+          cancelPendingValidation();
+          renderAllCells();
+          saveAutoSave();
+          const remainingWrong = settings.instantError ? getSingleMostRecentWrongCell() : null;
+          if (remainingWrong) {
+            setMascot("😬");
+            setMessage("Dit vakje is leeggemaakt, maar er staat nog één eerdere fout gemarkeerd.", "error");
+          } else {
+            setMascot("🤔");
+            setMessage("Vakje leeggemaakt.", "normal");
+          }
+          return;
+        }
+
+        // Markeer dit vakje als 'bezig met kiezen': géén tussentijdse foutmelding tijdens het tikken!
+        pendingValidationCell = { r, c };
+        renderAllCells();
+        saveAutoSave();
+
+        if (settings.instantError) {
+          // Neutrale feedback tijdens het tikken; pas na 0,8s rust of bij wisselen van vakje controleren
+          setMascot("😊");
+          setMessage("Goed bezig! Ga zo door.", "normal");
+          validationTimer = setTimeout(() => {
+            validationTimer = null;
+            pendingValidationCell = null;
+            commitCellValidation(r, c, false);
+          }, VALIDATION_DELAY_MS);
+        } else {
+          // Zonder directe/automatische foutmelding wel directe lijnviering bij juiste invoer
+          pendingValidationCell = null;
+          if (nextVal === game.solution[r][c]) {
+            const completed = celebrateCompletedLines(r, c);
+            if (!completed) {
+              setMascot("😊");
+              setMessage("Goed bezig! Ga zo door.", "normal");
+            }
+          } else {
+            setMascot("😊");
+            setMessage("Goed bezig! Ga zo door.", "normal");
+          }
+        }
+      }
+
+      function handleUndo() {
+        if (game.isWon || game.undoStack.length === 0) return;
+        cancelPendingValidation();
+        const last = game.undoStack.pop();
+        game.board[last.r][last.c] = last.prevVal;
+        game.pendingHint = null;
+        game.checkHighlightCell = null;
+        game.lastWrongCell = null;
+        vibrate(10);
+        SFX.clear();
+        setMascot("🤔");
+        setMessage("Laatste zet ongedaan gemaakt.", "normal");
+        renderAllCells();
+        saveAutoSave();
+      }
+
+      function handleCheckBoard() {
+        if (game.isWon) return;
+        flushPendingValidation(true);
+        game.checksUsed++;
+        game.pendingHint = null;
+        game.checkHighlightCell = null;
+
+        const N = game.N;
+        let wrongCount = 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (isCellWrong(r, c)) {
+              wrongCount++;
+            }
+          }
+        }
+
+        const singleError = getSingleMostRecentWrongCell();
+        if (singleError) {
+          game.checkHighlightCell = singleError;
+        }
+
+        renderAllCells();
+        saveAutoSave();
+
+        const colorWord = activeErrorColorInfo.isSafeOverride ? "geel/contrasterend" : "rood";
+        if (wrongCount === 0) {
+          SFX.lineDone();
+          vibrate(15);
+          setMascot("😎");
+          setMessage("Super! Alle ingevulde vakjes kloppen helemaal!", "success");
+        } else {
+          SFX.error();
+          vibrate([20, 30, 20]);
+          setMascot("🧐");
+          setMessage(
+            wrongCount === 1
+              ? `Fout gevonden! Het verkeerd ingevulde vakje is ${colorWord} gemarkeerd.`
+              : `Er staan ${wrongCount} vakjes fout — de laatst ingevulde fout is ${colorWord} gemarkeerd.`,
+            "error"
+          );
+        }
+      }
+
+      function handleHint() {
+        if (game.isWon) return;
+        flushPendingValidation(true);
+        getAudioContext();
+        game.checkHighlightCell = null;
+
+        if (game.pendingHint) {
+          const { r, c, val } = game.pendingHint;
+          const prevVal = game.board[r][c];
+          game.undoStack.push({ r, c, prevVal, nextVal: val });
+          game.board[r][c] = val;
+          game.pendingHint = null;
+          game.lastWrongCell = null;
+          game.hintsUsed++;
+
+          SFX.hint();
+          vibrate(18);
+          const el = cellElements[r][c];
+          el.classList.remove("pop-anim");
+          void el.offsetWidth;
+          el.classList.add("pop-anim");
+
+          renderAllCells();
+          saveAutoSave();
+          celebrateCompletedLines(r, c);
+          setMascot("🥳");
+          setMessage("Ingevuld! Druk opnieuw op Hint voor een volgende tip.", "hint");
+          checkWinCondition();
+          return;
+        }
+
+        const wrongCell = getSingleMostRecentWrongCell();
+        if (wrongCell) {
+          const { r, c } = wrongCell;
+          game.pendingHint = {
+            r, c, val: game.solution[r][c],
+            reason: "Tip: Kijk nog eens naar het knipperende vakje! Dit symbool klopt hier niet. (Druk nogmaals op Hint om het te verbeteren)"
+          };
+          SFX.hint();
+          vibrate(12);
+          setMascot("💡");
+          setMessage(game.pendingHint.reason, "hint");
+          renderAllCells();
+          return;
+        }
+
+        const N = game.N;
+        let step = findLogicalDeduction(game.board, N, 3);
+        if (!step || step.val !== game.solution[step.r][step.c]) {
+          step = null;
+          for (let r = 0; r < N && !step; r++) {
+            for (let c = 0; c < N && !step; c++) {
+              if (game.board[r][c] === null) {
+                step = {
+                  r, c, val: game.solution[r][c],
+                  reason: "Tip: Bekijk de rij en kolom van het knipperende vakje goed!"
+                };
+              }
+            }
+          }
+        }
+
+        if (step) {
+          game.pendingHint = {
+            r: step.r,
+            c: step.c,
+            val: game.solution[step.r][step.c],
+            reason: `Hint: ${step.reason} (Druk nogmaals op Hint om dit vakje in te vullen)`
+          };
+          SFX.hint();
+          vibrate(12);
+          setMascot("💡");
+          setMessage(game.pendingHint.reason, "hint");
+          renderAllCells();
+        }
+      }
+
+      function checkWinCondition() {
+        const N = game.N;
+        if (!isBoardSolved(game.board, game.solution, N)) return false;
+
+        cancelPendingValidation();
+        game.isWon = true;
+        game.lastWrongCell = null;
+        game.checkHighlightCell = null;
+        stopTimer();
+        try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE); } catch (_) {}
+
+        const earnedPoints = computeLiveScore();
+        streak++;
+        saveJSON(STORAGE_KEYS.STREAK, streak);
+
+        const recKey = `${game.N}x${game.N}_${game.difficulty}`;
+        const prevBest = speedRecords[recKey];
+        let isNewRecord = false;
+        if (prevBest === undefined || game.elapsedSeconds < prevBest) {
+          speedRecords[recKey] = game.elapsedSeconds;
+          saveJSON(STORAGE_KEYS.RECORDS, speedRecords);
+          isNewRecord = true;
+        }
+
+        historyList.unshift({
+          timestamp: Date.now(),
+          size: game.N,
+          difficulty: game.difficulty,
+          seconds: game.elapsedSeconds,
+          points: earnedPoints
+        });
+        if (historyList.length > 100) historyList.length = 100;
+        saveJSON(STORAGE_KEYS.HISTORY, historyList);
+
+        const newlyUnlocked = [];
+        function unlock(id) {
+          if (!unlockedStickers[id]) {
+            unlockedStickers[id] = true;
+            const st = STICKERS.find(s => s.id === id);
+            if (st) newlyUnlocked.push(`${st.icon} ${st.name}`);
+          }
+        }
+        unlock("first_win");
+        if (streak >= 3) unlock("streak_3");
+        if (streak >= 10) unlock("streak_10");
+        if (game.hintsUsed === 0) unlock("no_hints");
+        if (settings.theme === "animals") unlock("animals");
+        if (settings.theme === "food") unlock("food_lover");
+        if (game.N >= 10) unlock("big_master");
+        if (settings.dark) unlock("night_owl");
+        saveJSON(STORAGE_KEYS.STICKERS, unlockedStickers);
+
+        renderAllCells();
+        SFX.win();
+        vibrate([40, 50, 80]);
+        setMascot("🥳");
+        setMessage(`Geweldig! Puzzel opgelost in ${formatTime(game.elapsedSeconds)} (+${earnedPoints} punten)!`, "success");
+        launchConfetti();
+
+        document.getElementById("win-time").textContent = formatTime(game.elapsedSeconds);
+        document.getElementById("win-points").textContent = `+${earnedPoints}`;
+        document.getElementById("win-streak").textContent = streak;
+        document.getElementById("win-record-badge").style.display = isNewRecord ? "inline-block" : "none";
+
+        const elNewStickers = document.getElementById("win-new-stickers");
+        if (settings.kidsRewards && newlyUnlocked.length > 0) {
+          elNewStickers.textContent = `🏅 Nieuwe sticker vrijgespeeld: ${newlyUnlocked.join(", ")}!`;
+        } else {
+          elNewStickers.textContent = "";
+        }
+
+        document.getElementById("dressup-section").style.display = settings.kidsRewards ? "block" : "none";
+        renderDressUp();
+        setTimeout(() => openModal("modal-win"), 450);
+        return true;
+      }
+
+      /* =========================================================================
+         10. TIMER & DIRECT STARTEN / SLIMME OPSLAG
+      ========================================================================= */
+      function hasOpenModal() {
+        return !!document.querySelector(".modal-backdrop.open");
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerInterval = setInterval(() => {
+          if (game.isWon || hasOpenModal()) return;
+          game.elapsedSeconds++;
+          elTimer.textContent = formatTime(game.elapsedSeconds);
+          elScore.textContent = computeLiveScore();
+          if (game.elapsedSeconds % 5 === 0) saveAutoSave();
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function createAndStartPuzzleNow() {
+        const N = VALID_SIZES.includes(Number(settings.size)) ? Number(settings.size) : 6;
+        const diff = DIFFICULTIES[settings.difficulty] ? settings.difficulty : "easy";
+        const generated = generatePuzzle(N, diff);
+
+        cancelPendingValidation();
+        game = {
+          N,
+          difficulty: diff,
+          solution: generated.solution,
+          board: generated.board,
+          givens: generated.givens,
+          undoStack: [],
+          elapsedSeconds: 0,
+          hintsUsed: 0,
+          checksUsed: 0,
+          isWon: false,
+          pendingHint: null,
+          lastWrongCell: null,
+          checkHighlightCell: null
+        };
+
+        elTimer.textContent = "00:00";
+        setMascot("😊");
+        setMessage("Tik op een leeg vakje om te beginnen!", "normal");
+        buildBoardDOM();
+        saveAutoSave();
+        startTimer();
+      }
+
+      function startNewGame(options = {}) {
+        cancelPendingValidation();
+        closeAllModals();
+        stopConfetti();
+        try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE); } catch (_) {}
+        if (options.immediate) {
+          createAndStartPuzzleNow();
+          return;
+        }
+        setMessage("Nieuwe unieke puzzel wordt gemaakt...", "normal");
+        setTimeout(createAndStartPuzzleNow, 16);
+      }
+
+      function isValidSavedGame(saved) {
+        if (!saved || typeof saved !== "object" || saved.isWon) return false;
+        const N = Number(saved.N);
+        if (!VALID_SIZES.includes(N)) return false;
+        if (!Array.isArray(saved.board) || saved.board.length !== N) return false;
+        if (!Array.isArray(saved.solution) || saved.solution.length !== N) return false;
+        if (!Array.isArray(saved.givens) || saved.givens.length !== N) return false;
+
+        let givenCount = 0;
+        for (let r = 0; r < N; r++) {
+          if (!Array.isArray(saved.board[r]) || saved.board[r].length !== N) return false;
+          if (!Array.isArray(saved.givens[r]) || saved.givens[r].length !== N) return false;
+          for (let c = 0; c < N; c++) {
+            const v = saved.board[r][c];
+            if (v !== null && v !== 0 && v !== 1) return false;
+            if (saved.givens[r][c]) {
+              givenCount++;
+              if (v !== saved.solution[r][c]) return false;
+            }
+          }
+        }
+
+        if (givenCount < Math.max(4, N)) return false;
+        if (!validateFullSolution(saved.solution, N)) return false;
+        if (isBoardSolved(saved.board, saved.solution, N)) return false;
+
+        const basePuzzle = saved.board.map((row, r) =>
+          row.map((val, c) => (saved.givens[r][c] ? val : null))
+        );
+        return countSolutions(basePuzzle, N, 2) === 1;
+      }
+
+      function restoreOrStartGame() {
+        const saved = loadJSON(STORAGE_KEYS.AUTOSAVE, null);
+        if (isValidSavedGame(saved)) {
+          const restoredN = Number(saved.N);
+          const restoredDiff = DIFFICULTIES[saved.difficulty] ? saved.difficulty : settings.difficulty;
+
+          settings.size = restoredN;
+          settings.difficulty = restoredDiff;
+          saveJSON(STORAGE_KEYS.SETTINGS, settings);
+          syncSettingsUI();
+
+          const safeUndo = Array.isArray(saved.undoStack)
+            ? saved.undoStack.filter(item =>
+                item &&
+                Number.isInteger(item.r) && item.r >= 0 && item.r < restoredN &&
+                Number.isInteger(item.c) && item.c >= 0 && item.c < restoredN &&
+                (item.prevVal === null || item.prevVal === 0 || item.prevVal === 1) &&
+                (item.nextVal === null || item.nextVal === 0 || item.nextVal === 1)
+              )
+            : [];
+
+          cancelPendingValidation();
+          game = {
+            N: restoredN,
+            difficulty: restoredDiff,
+            solution: saved.solution.map(row => row.slice()),
+            board: saved.board.map(row => row.slice()),
+            givens: saved.givens.map(row => row.map(Boolean)),
+            undoStack: safeUndo,
+            elapsedSeconds: Math.max(0, Number(saved.elapsedSeconds) || 0),
+            hintsUsed: Math.max(0, Number(saved.hintsUsed) || 0),
+            checksUsed: Math.max(0, Number(saved.checksUsed) || 0),
+            isWon: false,
+            pendingHint: null,
+            lastWrongCell: null,
+            checkHighlightCell: null
+          };
+
+          elTimer.textContent = formatTime(game.elapsedSeconds);
+          setMascot("😊");
+          setMessage("Welkom terug! Je onopgeloste puzzel is hersteld.", "normal");
+          buildBoardDOM();
+          saveAutoSave();
+          startTimer();
+          return;
+        }
+
+        // Geen geldige onopgeloste puzzel bewaard: direct starten met nieuwe uniek oplosbare puzzel
+        try { localStorage.removeItem(STORAGE_KEYS.AUTOSAVE); } catch (_) {}
+        startNewGame({ immediate: true });
+      }
+
+      function persistAllOnExit() {
+        flushPendingValidation(true);
+        saveJSON(STORAGE_KEYS.SETTINGS, settings);
+        saveAutoSave();
+      }
+
+      window.addEventListener("pagehide", persistAllOnExit);
+      window.addEventListener("beforeunload", persistAllOnExit);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) persistAllOnExit();
+      });
+
+      /* =========================================================================
+         11. AANKLEEDSPEL (SVG DRESS-UP BELONING)
+      ========================================================================= */
+      const OUTFIT_COLORS = [
+        { name: "Roze",   hex: "#f472b6", dark: "#db2777" },
+        { name: "Blauw",  hex: "#38bdf8", dark: "#0284c7" },
+        { name: "Geel",   hex: "#facc15", dark: "#ca8a04" },
+        { name: "Mint",   hex: "#34d399", dark: "#059669" },
+        { name: "Paars",  hex: "#a78bfa", dark: "#7c3aed" },
+        { name: "Rood",   hex: "#fb7185", dark: "#e11d48" }
+      ];
+
+      const WARDROBE_CATALOG = {
+        top: {
+          items: [
+            { id: "tshirt", label: "T-shirt" },
+            { id: "sweater", label: "Trui met hartje" },
+            { id: "party", label: "Feesttop" }
+          ]
+        },
+        bottom: {
+          items: [
+            { id: "pants", label: "Broek" },
+            { id: "skirt", label: "Zwierrok" },
+            { id: "shorts", label: "Korte broek" }
+          ]
+        },
+        hat: {
+          items: [
+            { id: "none", label: "Geen" },
+            { id: "sunhat", label: "Zomerhoed" },
+            { id: "cap", label: "Pet" },
+            { id: "crown", label: "Kroontje" },
+            { id: "bow", label: "Grote strik" }
+          ]
+        },
+        glasses: {
+          items: [
+            { id: "none", label: "Geen" },
+            { id: "round", label: "Ronde bril" },
+            { id: "heart", label: "Hartjesbril" },
+            { id: "star", label: "Sterrenbril" }
+          ]
+        },
+        shoes: {
+          items: [
+            { id: "sneakers", label: "Sneakers" },
+            { id: "boots", label: "Laarsjes" },
+            { id: "partyshoes", label: "Feestschoenen" }
+          ]
+        }
+      };
+
+      let outfit = Object.assign({
+        top: "tshirt", topColor: 1,
+        bottom: "pants", bottomColor: 1,
+        hat: "none", hatColor: 0,
+        glasses: "none", glassesColor: 0,
+        shoes: "sneakers", shoesColor: 0
+      }, loadJSON(STORAGE_KEYS.OUTFIT, {}));
+
+      let activeWardrobeCat = "top";
+
+      function renderAvatarSVG() {
+        const topC = OUTFIT_COLORS[outfit.topColor] || OUTFIT_COLORS[1];
+        const botC = OUTFIT_COLORS[outfit.bottomColor] || OUTFIT_COLORS[1];
+        const hatC = OUTFIT_COLORS[outfit.hatColor] || OUTFIT_COLORS[0];
+        const glaC = OUTFIT_COLORS[outfit.glassesColor] || OUTFIT_COLORS[0];
+        const shoC = OUTFIT_COLORS[outfit.shoesColor] || OUTFIT_COLORS[0];
+
+        const layerBottom = document.getElementById("layer-bottom");
+        if (outfit.bottom === "skirt") {
+          layerBottom.innerHTML = `
+            <path d="M84 166 L136 166 L152 214 Q110 222 68 214 Z" fill="${botC.hex}" stroke="${botC.dark}" stroke-width="2"/>
+            <path d="M98 168 L92 215 M110 168 L110 217 M122 168 L128 215" stroke="${botC.dark}" stroke-width="1.5" opacity="0.5"/>
+          `;
+        } else if (outfit.bottom === "shorts") {
+          layerBottom.innerHTML = `
+            <path d="M84 166 L136 166 L140 202 L114 202 L110 188 L106 202 L80 202 Z" fill="${botC.hex}" stroke="${botC.dark}" stroke-width="2"/>
+          `;
+        } else {
+          layerBottom.innerHTML = `
+            <path d="M84 166 L136 166 L136 252 L115 252 L110 194 L105 252 L84 252 Z" fill="${botC.hex}" stroke="${botC.dark}" stroke-width="2"/>
+          `;
+        }
+
+        const layerTop = document.getElementById("layer-top");
+        if (outfit.top === "sweater") {
+          layerTop.innerHTML = `
+            <path d="M82 118 L138 118 L142 170 L78 170 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="2"/>
+            <path d="M82 118 L60 158 L70 164 L85 135 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="1.5"/>
+            <path d="M138 118 L160 158 L150 164 L135 135 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="1.5"/>
+            <path d="M110 150 C100 140, 102 130, 110 137 C118 130, 120 140, 110 150 Z" fill="#ffffff"/>
+          `;
+        } else if (outfit.top === "party") {
+          layerTop.innerHTML = `
+            <path d="M84 118 L136 118 L142 170 L78 170 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="2"/>
+            <path d="M78 122 Q94 134 110 122 Q126 134 142 122" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="110" cy="144" r="4" fill="#fef08a"/>
+          `;
+        } else {
+          layerTop.innerHTML = `
+            <path d="M83 118 L137 118 L140 170 L80 170 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="2"/>
+            <path d="M83 118 L68 138 L78 144 L86 130 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="1.5"/>
+            <path d="M137 118 L152 138 L142 144 L134 130 Z" fill="${topC.hex}" stroke="${topC.dark}" stroke-width="1.5"/>
+            <circle cx="110" cy="142" r="7" fill="#ffffff" opacity="0.85"/>
+          `;
+        }
+
+        const layerShoes = document.getElementById("layer-shoes");
+        if (outfit.shoes === "boots") {
+          layerShoes.innerHTML = `
+            <rect x="85" y="242" width="21" height="26" rx="6" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+            <rect x="114" y="242" width="21" height="26" rx="6" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+          `;
+        } else if (outfit.shoes === "partyshoes") {
+          layerShoes.innerHTML = `
+            <ellipse cx="95" cy="264" rx="13" ry="7" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+            <ellipse cx="125" cy="264" rx="13" ry="7" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+            <circle cx="95" cy="261" r="2.5" fill="#fef08a"/>
+            <circle cx="125" cy="261" r="2.5" fill="#fef08a"/>
+          `;
+        } else {
+          layerShoes.innerHTML = `
+            <rect x="83" y="256" width="24" height="13" rx="6" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+            <rect x="113" y="256" width="24" height="13" rx="6" fill="${shoC.hex}" stroke="${shoC.dark}" stroke-width="2"/>
+            <line x1="85" y1="266" x2="105" y2="266" stroke="#ffffff" stroke-width="2.5"/>
+            <line x1="115" y1="266" x2="135" y2="266" stroke="#ffffff" stroke-width="2.5"/>
+          `;
+        }
+
+        const layerGlasses = document.getElementById("layer-glasses");
+        if (outfit.glasses === "round") {
+          layerGlasses.innerHTML = `
+            <circle cx="98" cy="75" r="9" fill="#1e293b" fill-opacity="0.82" stroke="${glaC.hex}" stroke-width="3"/>
+            <circle cx="122" cy="75" r="9" fill="#1e293b" fill-opacity="0.82" stroke="${glaC.hex}" stroke-width="3"/>
+            <line x1="107" y1="75" x2="113" y2="75" stroke="${glaC.hex}" stroke-width="3"/>
+          `;
+        } else if (outfit.glasses === "heart") {
+          layerGlasses.innerHTML = `
+            <path d="M98 84 C86 75, 88 65, 98 71 C108 65, 110 75, 98 84 Z" fill="${glaC.hex}" stroke="#ffffff" stroke-width="1.5"/>
+            <path d="M122 84 C110 75, 112 65, 122 71 C132 65, 134 75, 122 84 Z" fill="${glaC.hex}" stroke="#ffffff" stroke-width="1.5"/>
+            <line x1="106" y1="73" x2="114" y2="73" stroke="${glaC.dark}" stroke-width="2.5"/>
+          `;
+        } else if (outfit.glasses === "star") {
+          layerGlasses.innerHTML = `
+            <polygon points="98,64 101,71 108,71 102,76 104,83 98,79 92,83 94,76 88,71 95,71" fill="${glaC.hex}" stroke="#1e293b" stroke-width="1.2"/>
+            <polygon points="122,64 125,71 132,71 126,76 128,83 122,79 116,83 118,76 112,71 119,71" fill="${glaC.hex}" stroke="#1e293b" stroke-width="1.2"/>
+            <line x1="106" y1="73" x2="114" y2="73" stroke="#1e293b" stroke-width="2"/>
+          `;
+        } else {
+          layerGlasses.innerHTML = "";
+        }
+
+        const layerHat = document.getElementById("layer-hat");
+        if (outfit.hat === "sunhat") {
+          layerHat.innerHTML = `
+            <ellipse cx="110" cy="48" rx="48" ry="10" fill="${hatC.hex}" stroke="${hatC.dark}" stroke-width="2"/>
+            <path d="M82 48 C84 26, 136 26, 138 48 Z" fill="${hatC.hex}" stroke="${hatC.dark}" stroke-width="2"/>
+            <rect x="83" y="42" width="54" height="5" fill="#ffffff" opacity="0.8"/>
+          `;
+        } else if (outfit.hat === "cap") {
+          layerHat.innerHTML = `
+            <path d="M80 50 C82 28, 138 28, 140 50 Z" fill="${hatC.hex}" stroke="${hatC.dark}" stroke-width="2"/>
+            <path d="M105 49 L152 53 C152 57, 130 58, 105 53 Z" fill="${hatC.dark}"/>
+          `;
+        } else if (outfit.hat === "crown") {
+          layerHat.innerHTML = `
+            <polygon points="88,48 92,28 102,40 110,24 118,40 128,28 132,48" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <circle cx="110" cy="39" r="3" fill="${hatC.hex}"/>
+          `;
+        } else if (outfit.hat === "bow") {
+          layerHat.innerHTML = `
+            <polygon points="110,44 90,32 90,54" fill="${hatC.hex}" stroke="${hatC.dark}" stroke-width="2"/>
+            <polygon points="110,44 130,32 130,54" fill="${hatC.hex}" stroke="${hatC.dark}" stroke-width="2"/>
+            <circle cx="110" cy="44" r="6" fill="${hatC.dark}"/>
+          `;
+        } else {
+          layerHat.innerHTML = "";
+        }
+
+        const svgEl = document.getElementById("girl-avatar-svg");
+        svgEl.classList.remove("dress-bounce");
+        void svgEl.offsetWidth;
+        svgEl.classList.add("dress-bounce");
+      }
+
+      function renderDressUp() {
+        document.querySelectorAll("#wardrobe-tabs .w-tab").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.cat === activeWardrobeCat);
+        });
+
+        const itemsContainer = document.getElementById("wardrobe-items");
+        itemsContainer.innerHTML = "";
+        const catItems = WARDROBE_CATALOG[activeWardrobeCat].items;
+        catItems.forEach(item => {
+          const b = document.createElement("button");
+          b.className = "w-item-btn" + (outfit[activeWardrobeCat] === item.id ? " active" : "");
+          b.textContent = item.label;
+          b.addEventListener("click", () => {
+            outfit[activeWardrobeCat] = item.id;
+            saveJSON(STORAGE_KEYS.OUTFIT, outfit);
+            SFX.dress();
+            vibrate(12);
+            renderDressUp();
+          });
+          itemsContainer.appendChild(b);
+        });
+
+        const colorsContainer = document.getElementById("wardrobe-colors");
+        colorsContainer.innerHTML = "";
+        const colorKey = `${activeWardrobeCat}Color`;
+        OUTFIT_COLORS.forEach((col, idx) => {
+          const sw = document.createElement("button");
+          sw.className = "swatch-btn" + (outfit[colorKey] === idx ? " active" : "");
+          sw.style.background = col.hex;
+          sw.title = col.name;
+          sw.addEventListener("click", () => {
+            outfit[colorKey] = idx;
+            saveJSON(STORAGE_KEYS.OUTFIT, outfit);
+            SFX.dress();
+            vibrate(10);
+            renderDressUp();
+          });
+          colorsContainer.appendChild(sw);
+        });
+
+        renderAvatarSVG();
+      }
+
+      document.getElementById("wardrobe-tabs").addEventListener("click", e => {
+        const tab = e.target.closest(".w-tab");
+        if (!tab) return;
+        activeWardrobeCat = tab.dataset.cat;
+        renderDressUp();
+      });
+
+      document.getElementById("btn-random-outfit").addEventListener("click", () => {
+        Object.keys(WARDROBE_CATALOG).forEach(cat => {
+          const list = WARDROBE_CATALOG[cat].items;
+          const nonEmpty = list.filter(i => i.id !== "none");
+          const pick = nonEmpty[(Math.random() * nonEmpty.length) | 0];
+          outfit[cat] = pick.id;
+          outfit[`${cat}Color`] = (Math.random() * OUTFIT_COLORS.length) | 0;
+        });
+        saveJSON(STORAGE_KEYS.OUTFIT, outfit);
+        SFX.dress();
+        vibrate(15);
+        renderDressUp();
+      });
+
+      /* =========================================================================
+         12. CONFETTI ANIMATIE BIJ WINST
+      ========================================================================= */
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      let confettiPieces = [];
+      let confettiAnimId = null;
+
+      function launchConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const colors = [settings.colorA, settings.colorB, "#eab308", "#22c55e", "#f43f5e", "#f97316"];
+        confettiPieces = Array.from({ length: 110 }, () => ({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * confettiCanvas.height * 0.4,
+          w: 7 + Math.random() * 7,
+          h: 5 + Math.random() * 6,
+          vx: -2.2 + Math.random() * 4.4,
+          vy: 2.5 + Math.random() * 4.2,
+          rot: Math.random() * Math.PI * 2,
+          vrot: -0.12 + Math.random() * 0.24,
+          color: colors[(Math.random() * colors.length) | 0]
+        }));
+
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        function step() {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          let alive = 0;
+          for (const p of confettiPieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y < confettiCanvas.height + 20) alive++;
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            confettiCtx.restore();
+          }
+          if (alive > 0) {
+            confettiAnimId = requestAnimationFrame(step);
+          } else {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        }
+        confettiAnimId = requestAnimationFrame(step);
+      }
+
+      function stopConfetti() {
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      /* =========================================================================
+         13. MODALS: INSTELLINGEN (INCL. VRIJE KLEURKEUZE), SCORES & STICKERBOEK
+      ========================================================================= */
+      function buildTileColorPickers() {
+        ["a", "b"].forEach(slot => {
+          const container = document.getElementById(`swatches-${slot}`);
+          if (!container) return;
+          container.innerHTML = "";
+
+          TILE_COLOR_PRESETS.forEach(preset => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "tile-swatch";
+            btn.dataset.hex = preset.hex;
+            btn.style.background = preset.hex;
+            btn.title = preset.name;
+            btn.setAttribute("aria-label", preset.name);
+            btn.addEventListener("click", () => {
+              if (slot === "a") settings.colorA = preset.hex;
+              else settings.colorB = preset.hex;
+              saveJSON(STORAGE_KEYS.SETTINGS, settings);
+              applyVisualSettings();
+            });
+            container.appendChild(btn);
+          });
+
+          const customLbl = document.createElement("label");
+          customLbl.className = "custom-color-label";
+          customLbl.title = "Kies zelf een eigen kleur";
+          const input = document.createElement("input");
+          input.type = "color";
+          input.id = `custom-color-${slot}`;
+          input.value = slot === "a" ? settings.colorA : settings.colorB;
+          input.addEventListener("input", e => {
+            const val = normalizeHex(e.target.value, slot === "a" ? DEFAULT_SETTINGS.colorA : DEFAULT_SETTINGS.colorB);
+            if (slot === "a") settings.colorA = val;
+            else settings.colorB = val;
+            saveJSON(STORAGE_KEYS.SETTINGS, settings);
+            applyVisualSettings();
+          });
+          const span = document.createElement("span");
+          span.textContent = "🎨 Vrij";
+          customLbl.appendChild(input);
+          customLbl.appendChild(span);
+          container.appendChild(customLbl);
+        });
+      }
+
+      function syncColorPickerUI() {
+        const theme = THEMES[settings.theme] || THEMES.numbers;
+        const lblA = document.getElementById("color-label-a");
+        const lblB = document.getElementById("color-label-b");
+        const prevA = document.getElementById("color-preview-a");
+        const prevB = document.getElementById("color-preview-b");
+        if (lblA) lblA.textContent = theme.a;
+        if (lblB) lblB.textContent = theme.b;
+        if (prevA) prevA.textContent = theme.a;
+        if (prevB) prevB.textContent = theme.b;
+
+        ["a", "b"].forEach(slot => {
+          const currentHex = (slot === "a" ? settings.colorA : settings.colorB).toLowerCase();
+          document.querySelectorAll(`#swatches-${slot} .tile-swatch`).forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.hex.toLowerCase() === currentHex);
+          });
+          const inp = document.getElementById(`custom-color-${slot}`);
+          if (inp && inp.value.toLowerCase() !== currentHex) {
+            inp.value = currentHex;
+          }
+        });
+
+        const safeText = document.getElementById("safe-error-text");
+        if (safeText) {
+          if (activeErrorColorInfo.isSafeOverride) {
+            safeText.textContent = `🛡️ Rood gekozen → foutmarkering automatisch omgezet naar ${activeErrorColorInfo.colorName}`;
+          } else {
+            safeText.textContent = `Foutmarkering: ${activeErrorColorInfo.colorName} (goed contrast)`;
+          }
+        }
+      }
+
+      document.getElementById("btn-reset-tile-colors").addEventListener("click", () => {
+        settings.colorA = DEFAULT_SETTINGS.colorA;
+        settings.colorB = DEFAULT_SETTINGS.colorB;
+        saveJSON(STORAGE_KEYS.SETTINGS, settings);
+        applyVisualSettings();
+      });
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+      }
+
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById(btn.dataset.close).classList.remove("open");
+        });
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach(bg => {
+        bg.addEventListener("click", e => {
+          if (e.target === bg) bg.classList.remove("open");
+        });
+      });
+
+      function syncSettingsUI() {
+        document.querySelectorAll("#size-options .opt-btn").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.size) === Number(settings.size));
+        });
+        document.querySelectorAll("#diff-options .opt-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.diff === settings.difficulty);
+        });
+        document.querySelectorAll("#theme-options .opt-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.theme === settings.theme);
+        });
+
+        document.getElementById("toggle-counters").checked = !!settings.counters;
+        document.getElementById("toggle-instant-error").checked = !!settings.instantError;
+        document.getElementById("toggle-dark").checked = !!settings.dark;
+        document.getElementById("toggle-sound").checked = !!settings.sound;
+        document.getElementById("toggle-haptics").checked = !!settings.haptics;
+        document.getElementById("toggle-kids-rewards").checked = !!settings.kidsRewards;
+        syncColorPickerUI();
+      }
+
+      document.getElementById("size-options").addEventListener("click", e => {
+        const btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        settings.size = Number(btn.dataset.size);
+        saveJSON(STORAGE_KEYS.SETTINGS, settings);
+        syncSettingsUI();
+        startNewGame();
+      });
+
+      document.getElementById("diff-options").addEventListener("click", e => {
+        const btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        settings.difficulty = btn.dataset.diff;
+        saveJSON(STORAGE_KEYS.SETTINGS, settings);
+        syncSettingsUI();
+        startNewGame();
+      });
+
+      document.getElementById("theme-options").addEventListener("click", e => {
+        const btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        settings.theme = btn.dataset.theme;
+        saveJSON(STORAGE_KEYS.SETTINGS, settings);
+        syncSettingsUI();
+        applyVisualSettings();
+      });
+
+      const toggleBindings = [
+        ["toggle-counters", "counters"],
+        ["toggle-instant-error", "instantError"],
+        ["toggle-dark", "dark"],
+        ["toggle-sound", "sound"],
+        ["toggle-haptics", "haptics"],
+        ["toggle-kids-rewards", "kidsRewards"]
+      ];
+
+      toggleBindings.forEach(([elId, key]) => {
+        document.getElementById(elId).addEventListener("change", e => {
+          settings[key] = e.target.checked;
+          if (key === "instantError" && !settings.instantError) {
+            cancelPendingValidation();
+          }
+          saveJSON(STORAGE_KEYS.SETTINGS, settings);
+          applyVisualSettings();
+        });
+      });
+
+      function renderScoresModal() {
+        const now = Date.now();
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        const todayMs = startOfToday.getTime();
+        const weekMs = now - 7 * 24 * 60 * 60 * 1000;
+
+        let bestToday = 0, bestWeek = 0, bestAll = 0;
+        historyList.forEach(item => {
+          if (item.points > bestAll) bestAll = item.points;
+          if (item.timestamp >= weekMs && item.points > bestWeek) bestWeek = item.points;
+          if (item.timestamp >= todayMs && item.points > bestToday) bestToday = item.points;
+        });
+
+        document.getElementById("best-today").textContent = bestToday;
+        document.getElementById("best-week").textContent = bestWeek;
+        document.getElementById("best-alltime").textContent = bestAll;
+
+        const recContainer = document.getElementById("speed-records-container");
+        const recEntries = Object.entries(speedRecords);
+        if (recEntries.length === 0) {
+          recContainer.innerHTML = `<p style="margin:0; font-size:0.8rem; color:var(--text-muted);">Nog geen snelheidsrecords. Speel een puzzel uit!</p>`;
+        } else {
+          let html = `<table class="records-table"><thead><tr><th>Formaat</th><th>Niveau</th><th>Beste tijd</th></tr></thead><tbody>`;
+          recEntries.sort().forEach(([key, sec]) => {
+            const [sz, df] = key.split("_");
+            const diffLabel = (DIFFICULTIES[df] || { label: df }).label;
+            html += `<tr><td><strong>${sz}</strong></td><td>${diffLabel}</td><td>⏱️ <strong>${formatTime(sec)}</strong></td></tr>`;
+          });
+          html += `</tbody></table>`;
+          recContainer.innerHTML = html;
+        }
+
+        const histContainer = document.getElementById("history-list-container");
+        if (historyList.length === 0) {
+          histContainer.innerHTML = `<p style="margin:0; font-size:0.8rem; color:var(--text-muted);">Nog geen gespeelde potjes.</p>`;
+        } else {
+          histContainer.innerHTML = historyList.slice(0, 20).map(item => {
+            const d = new Date(item.timestamp);
+            const dateStr = d.toLocaleDateString("nl-NL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+            const diffLabel = (DIFFICULTIES[item.difficulty] || { label: item.difficulty }).label;
+            return `
+              <div class="history-item">
+                <div>
+                  <strong>${item.size}×${item.size} ${diffLabel}</strong><br>
+                  <span style="color:var(--text-muted); font-size:0.74rem;">${dateStr}</span>
+                </div>
+                <div style="text-align:right;">
+                  <strong>⭐ ${item.points} ptn</strong><br>
+                  <span style="color:var(--text-muted); font-size:0.74rem;">⏱️ ${formatTime(item.seconds)}</span>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        document.getElementById("clear-confirm-box").classList.remove("show");
+      }
+
+      document.getElementById("btn-clear-history").addEventListener("click", () => {
+        document.getElementById("clear-confirm-box").classList.add("show");
+      });
+
+      document.getElementById("btn-cancel-clear").addEventListener("click", () => {
+        document.getElementById("clear-confirm-box").classList.remove("show");
+      });
+
+      document.getElementById("btn-confirm-clear").addEventListener("click", () => {
+        historyList = [];
+        speedRecords = {};
+        saveJSON(STORAGE_KEYS.HISTORY, historyList);
+        saveJSON(STORAGE_KEYS.RECORDS, speedRecords);
+        renderScoresModal();
+      });
+
+      function renderStickersModal() {
+        const grid = document.getElementById("sticker-grid");
+        grid.innerHTML = STICKERS.map(st => {
+          const isUnlocked = !!unlockedStickers[st.id];
+          return `
+            <div class="sticker-card ${isUnlocked ? "unlocked" : ""}">
+              <div class="sticker-icon">${isUnlocked ? st.icon : "🔒"}</div>
+              <div class="sticker-name">${st.name}</div>
+              <div class="sticker-desc">${st.desc}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      /* =========================================================================
+         14. KNOPPEN KOPPELEN & DIRECTE INITIALISATIE
+      ========================================================================= */
+      document.getElementById("btn-help").addEventListener("click", () => openModal("modal-help"));
+      document.getElementById("btn-settings").addEventListener("click", () => {
+        syncSettingsUI();
+        openModal("modal-settings");
+      });
+      document.getElementById("btn-scores").addEventListener("click", () => {
+        renderScoresModal();
+        openModal("modal-scores");
+      });
+      document.getElementById("btn-stickers").addEventListener("click", () => {
+        renderStickersModal();
+        openModal("modal-stickers");
+      });
+
+      document.getElementById("btn-new-game").addEventListener("click", () => startNewGame());
+      document.getElementById("btn-win-new-game").addEventListener("click", () => startNewGame());
+      document.getElementById("btn-undo").addEventListener("click", handleUndo);
+      document.getElementById("btn-check").addEventListener("click", handleCheckBoard);
+      document.getElementById("btn-hint").addEventListener("click", handleHint);
+
+      buildTileColorPickers();
+      syncSettingsUI();
+      restoreOrStartGame();
+      applyVisualSettings();
+    })();
+  </script>
+</body>
+</html>

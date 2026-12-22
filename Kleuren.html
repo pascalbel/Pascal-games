@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kleuren op nummer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#f4f1ea;color:#222}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#ddd8cc;color:#222}
+.primary{background:#2f6f5e;color:#fff;font-size:18px;padding:16px;width:100%}
+#start{height:100%;overflow:auto;padding:24px 16px;max-width:480px;margin:auto}
+#start h1{font-size:24px;margin-bottom:20px}
+label{display:block;margin:18px 0 4px}
+input[type=range]{width:100%}
+#start .primary{margin-top:16px}
+#resume{margin-top:10px;width:100%}
+#play{display:none;height:100%;flex-direction:column}
+#top{display:flex;gap:8px;align-items:center;padding:8px}
+#prog{flex:1;text-align:center}
+#wrap{flex:1;position:relative;min-height:0;background:#fff}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#pal{display:flex;gap:8px;overflow-x:auto;padding:10px}
+.sw{flex:0 0 52px;height:52px;border-radius:12px;border:3px solid transparent;font-weight:700;font-size:17px;padding:0}
+.sw.on{border-color:#222;transform:translateY(-3px)}
+
+#start{max-width:600px}
+.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}.row .on{background:#2f6f5e;color:#fff}
+#grid,#mine{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.card{background:#fff;padding:6px;position:relative;font-size:13px;overflow:hidden}
+.card canvas{position:static;width:100%;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;display:block;touch-action:auto;pointer-events:none}
+.card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.del{position:absolute;top:2px;right:2px;padding:4px 10px}
+#bucket{position:absolute;right:12px;bottom:12px;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0006;display:flex;align-items:center;justify-content:center;padding:0}
+#bucket.on{background:#2f6f5e;color:#fff}
+#prog{font-size:14px}#top button{padding:10px}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>Kleuren op nummer</h1>
+  <div class="row"><button id="tabKids" class="on">100 tekeningen</button><button id="tabPhoto">Mijn foto's</button></div>
+  <div id="kids"><div id="grid"></div></div>
+  <div id="photos" hidden>
+    <label>Detail: <b id="sv">48</b> vakjes (langste zijde)</label>
+    <input id="size" type="range" min="20" max="120" step="4" value="48">
+    <label>Aantal kleuren: <b id="cv">16</b></label>
+    <input id="cols" type="range" min="4" max="30" value="16">
+    <button class="primary" id="pick">Kies een foto</button>
+    <input id="file" type="file" accept="image/*" hidden>
+    <div id="mine"></div>
+  </div>
+  <div class="row"><button id="backup">Reservekopie maken</button><button id="restore">Terugzetten</button></div>
+  <input id="rfile" type="file" accept=".json,application/json" hidden>
+</div>
+<div id="play">
+  <div id="top"><button id="back">Terug</button><span id="prog"></span><button id="redo">Opnieuw</button><button id="find">Zoek</button><button id="save">Bewaar</button></div>
+  <div id="wrap"><canvas id="cv2"></canvas><button id="bucket" aria-label="Verfpot: vul een heel vlak" aria-pressed="false"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 3l8 8-7 7a2 2 0 0 1-3 0l-5-5a2 2 0 0 1 0-3l7-7zM3 12h14M7 3l3 3"/><path fill="currentColor" d="M20 15s2 2.500 2 4a2 2 0 0 1-4 0c0-1.500 2-4 2-4z"/></svg></button></div>
+  <div id="pal"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),KEY='kleuren-op-nummer-v1';
+const cv=$('cv2'),ctx=cv.getContext('2d');
+let S=null,sel=0,z=1,ox=0,oy=0,dirty=false,saveT;
+
+const PICS=`Zon|c|l12 1 12 23 2 o;l1 12 23 12 2 o;l4 4 20 20 2 o;l20 4 4 20 2 o;e12 12 7.5 7.5 y;e9.5 10 1 1.5 k;e14.5 10 1 1.5 k;r9 15 6 1 r;r10 16 4 1 r
+Maan|u|e11 12 9 9 y;e16 9 8 8 u;r19 3 1 3 w;r18 4 3 1 w;r20 18 1 3 w;r19 19 3 1 w;r3 3 1 1 w;e8 14 1 1 o
+Ster|u|t12 1 7 15 17 15 y;t1 9 23 9 9 17 y;t4 23 9 12 14 17 y;t20 23 15 12 10 17 y;e10 11 1 1.5 k;e14 11 1 1.5 k;r10 14 4 1 r
+Wolk|c|e8 13 6 5 w;e14 10 6 6 w;e18 14 5 4 w;r6 13 13 5 w;e11 13 1 1.5 k;e16 13 1 1.5 k;r12 16 3 1 i;l7 20 6 22 1.5 b;l13 20 12 22 1.5 b;l19 20 18 22 1.5 b
+Regenboog|c|e12 19 12 14 r;e12 19 10 11.7 o;e12 19 8 9.4 y;e12 19 6 7.1 g;e12 19 4 4.8 b;e12 19 2 2.5 c;r0 19 24 5 l;e3 19 4 2.5 w;e21 19 4 2.5 w
+Bloem|c|r11 12 2 12 g;e7 19 4 2 l;e17 17 4 2 l;e12 4 3 3.5 i;e6.5 8 3.5 3 i;e17.5 8 3.5 3 i;e8.5 13 3 3.5 i;e15.5 13 3 3.5 i;e12 9 3.5 3.5 y
+Tulp|c|r11 12 2 10 g;e8 18 2.5 5 l;e16 18 2.5 5 l;e12 9 6 6 r;t6 9 6 1 11 6 r;t18 9 18 1 13 6 r;t9 7 12 1 15 7 r;r0 22 24 2 n
+Boom|c|r10 13 4 10 n;e12 8 9 7 g;e6 11 4 4 g;e18 11 4 4 g;e8 6 1 1 r;e15 8 1 1 r;e11 11 1 1 r;e18 12 1 1 r;r0 22 24 2 l
+Dennenboom|c|t12 1 6 9 18 9 g;t12 5 4 15 20 15 g;t12 9 2 20 22 20 g;r10 20 4 3 n;r0 23 24 1 w
+Cactus|c|r10 4 4 17 g;e12 4 2 2 g;r5 8 3 8 g;r5 13 6 3 g;r16 6 3 8 g;r13 11 6 3 g;e12 3 1.5 1.5 i;r8 20 8 4 o;r7 19 10 2 r
+Paddenstoel|l|e12 11 10 8 r;r0 12 24 12 l;r8 12 8 10 t;e8 7 2 2 w;e15 6 1.5 1.5 w;e17 10 2 1.5 w;e5 10 1 1 w;e10 16 1 1.5 k;e14 16 1 1.5 k;r11 19 2 1 r
+Blad|c|t12 1 2 13 22 13 o;e12 13 10 7 o;l12 4 12 23 1.5 n;l12 11 6 8 1 n;l12 11 18 8 1 n;l12 16 6 13 1 n;l12 16 18 13 1 n
+Berg|c|t9 4 -3 22 21 22 d;t17 9 8 22 27 22 n;t9 4 6 9 12 9 w;t17 9 14.5 13 19.5 13 w;r0 21 24 3 g;e20 4 2.5 2.5 y
+Vulkaan|c|t12 6 1 23 23 23 n;r9 6 6 3 r;l11 8 9 15 2 o;l14 8 16 13 2 o;e12 3 3 2.5 o;e7 2 1.5 1.5 r;e17 3 1.5 1.5 r;r0 22 24 2 g
+Appel|c|e9 14 7 8 r;e15 14 7 8 r;r11 3 2 5 n;e16 5 3.5 2 g;e7 11 1.5 2.5 w
+Peer|c|e12 16 8 7 l;e12 9 5 6 l;r11 1 2 4 n;e16 4 3 1.5 g;e8 16 1.5 2.5 y
+Banaan|c|e12 10 11 11 y;e12 5 12 10 c;r1 10 3 3 n;r20 10 3 3 n
+Aardbei|c|e12 10 9 6 r;t3 11 21 11 12 23 r;t12 6 4 3 10 8 g;t12 6 20 3 14 8 g;r11 1 2 6 g;r8 11 1 1 y;r12 13 1 1 y;r16 11 1 1 y;r10 16 1 1 y;r14 17 1 1 y;r12 20 1 1 y
+Kers|c|l7 16 14 3 1.5 g;l17 16 14 3 1.5 g;e18 5 4 2 l;e7 17 5 5 r;e17 17 5 5 r;e5 15 1 1 w;e15 15 1 1 w
+Sinaasappel|c|e12 13 10 10 o;e12 5 1.5 1.5 n;e16 4 4 2 g;e8 9 2 2 y
+Watermeloen|c|e12 7 12 15 g;e12 7 10.5 13 w;e12 7 9.5 12 r;r0 0 24 7 c;r8 10 1 2 k;r15 10 1 2 k;r11 13 1 2 k;r7 14 1 2 k;r16 14 1 2 k
+Druiven|c|e7 9 3 3 p;e12 9 3 3 i;e17 9 3 3 p;e9.5 14 3 3 p;e14.5 14 3 3 i;e12 19 3 3 p;r11 2 2 5 n;e16 4 4 2 g
+Wortel|c|t6 8 18 8 11 23 o;e12 8 6 2.5 o;t11 7 5 1 9 7 g;r11 1 2 7 g;t13 7 19 1 15 7 g;r9 11 4 1 n;r11 15 4 1 n;r10 19 2 1 n
+IJsje|i|t6 11 18 11 12 24 t;l8 13 14 19 1 n;l16 13 10 19 1 n;e12 10 7 4 w;e12 6 5 4 n;e12 2.5 2 2 r
+Waterijsje|c|r10 17 4 7 t;r6 4 12 14 r;e12 4 6 3 r;r6 9 12 4 y;r6 13 12 5 o;r8 4 2 4 i
+Taart|i|r3 12 18 10 t;r3 10 18 4 w;e6 14 2 2 w;e12 14 2 2 w;e18 14 2 2 w;r3 18 18 2 r;r11 5 2 5 b;e12 3 1.5 2 o;r1 22 22 2 s
+Cupcake|c|t4 13 20 13 17 23 o;t4 13 17 23 7 23 o;r8 14 1 9 r;r12 14 1 9 r;r15 14 1 9 r;e12 11 9 4 i;e12 8 6 4 i;e12 5 3 2.5 i;e12 3 2 2 r;r8 9 2 1 y;r14 10 2 1 b;r12 7 1 2 g
+Donut|c|e12 12 11 11 t;e12 11 10 9 i;e12 12 3.5 3.5 c;r6 7 2 1 y;r14 5 1 2 b;r17 10 2 1 w;r7 15 1 2 g;r14 17 2 1 y;r10 5 2 1 w
+Koekje|c|e12 12 10 10 t;e8 8 1.5 1.5 n;e15 7 1.5 1.5 n;e17 14 1.5 1.5 n;e11 13 1.5 1.5 n;e8 17 1.5 1.5 n;e14 18 1 1 n
+Lolly|c|r11 14 2 10 w;e12 9 8 8 r;e12 9 6 6 w;e12 9 4 4 i;e12 9 2 2 p
+Pizza|g|t2 4 22 4 12 23 y;r2 2 20 4 n;e8 9 2 2 r;e15 10 2 2 r;e11 15 2 2 r;r14 6 2 1 g;r7 13 2 1 g
+Ei|b|e12 13 11 9 w;e9 9 6 5 w;e16 17 6 5 w;e13 13 4.5 4.5 y;e11.5 11.5 1.2 1.2 w
+Kaas|c|t2 13 22 4 22 13 y;r2 13 20 9 y;r2 13 20 1 o;e7 17 2 2 o;e16 19 2 1.5 o;e18 15 1.5 1.5 o;e18 10 1.5 1.5 o
+Brood|c|e7 9 5 5 n;e17 9 5 5 n;r3 9 18 13 n;e8 10 4 4 t;e16 10 4 4 t;r5 10 14 10 t
+Kat|c|t3 3 4 13 12 7 o;t21 3 20 13 12 7 o;e12 14 9 8 o;t5 6 6 9 8 8 i;t19 6 18 9 16 8 i;e8.5 12 1.5 2 g;e15.5 12 1.5 2 g;t10.5 15 13.5 15 12 17 i;l1 15 7 16 1 k;l23 15 17 16 1 k;r10 18 4 1 k
+Hond|c|e12 13 8 9 t;e4 10 3 7 n;e20 10 3 7 n;e9 11 1.2 1.5 k;e15 11 1.2 1.5 k;e12 17 4.5 3.5 w;e12 15.5 2 1.5 k;r11 19 2 3 i
+Muis|c|e5 7 5 5 d;e19 7 5 5 d;e5 7 3 3 i;e19 7 3 3 i;e12 15 8 7 d;e9 13 1.2 1.5 k;e15 13 1.2 1.5 k;e12 18 2 1.5 i;l2 18 8 18 1 k;l16 18 22 18 1 k
+Konijn|l|e8 6 2.5 6 w;e16 6 2.5 6 w;e8 6 1 4.5 i;e16 6 1 4.5 i;e12 16 8 7 w;e9 14 1.2 1.5 k;e15 14 1.2 1.5 k;t10.5 17 13.5 17 12 19 i;r11 20 2 2 s
+Beer|c|e5 6 4 4 n;e19 6 4 4 n;e5 6 2 2 t;e19 6 2 2 t;e12 13 9.5 9 n;e8.5 11 1.2 1.5 k;e15.5 11 1.2 1.5 k;e12 17 4.5 3.5 t;e12 15.5 2 1.5 k;r11 18 2 1 k
+Panda|l|e5 6 4 4 k;e19 6 4 4 k;e12 13 10 9 w;e8 12 3 3.5 k;e16 12 3 3.5 k;e8.5 12 1 1 w;e15.5 12 1 1 w;e12 17 2 1.5 k;r10 20 4 1 i
+Varken|c|t3 3 4 11 10 6 i;t21 3 20 11 14 6 i;e12 13 10 9 i;e8 10 1.2 1.5 k;e16 10 1.2 1.5 k;e12 15 5 3.5 r;r10 14 1 2 k;r13 14 1 2 k;r10 20 4 1 k
+Koe|l|t3 1 4 8 9 5 t;t21 1 20 8 15 5 t;e3 9 3 2 w;e21 9 3 2 w;e12 12 8 9 w;e8 7 3 3 k;e9 11 1.2 1.5 k;e15 11 1.2 1.5 k;e12 18 7 4.5 i;e9.5 18 1 1.5 n;e14.5 18 1 1.5 n
+Leeuw|c|e12 12 12 12 n;e6 6 3 3 y;e18 6 3 3 y;e12 13 8 8 y;e9 11 1.2 1.5 k;e15 11 1.2 1.5 k;e12 17 4 3 t;t10 14 14 14 12 17 k;r10 19 4 1 r
+Tijger|c|e5 6 4 4 o;e19 6 4 4 o;e12 13 10 9 o;r11 4 2 5 k;r7 5 2 3 k;r15 5 2 3 k;r2 12 4 2 k;r18 12 4 2 k;e8.5 12 1.2 1.5 k;e15.5 12 1.2 1.5 k;e12 17 5 3.5 w;e12 16 1.8 1.2 i;r11 19 2 1 k
+Aap|l|e3.5 12 3.5 4 n;e20.5 12 3.5 4 n;e3.5 12 2 2.5 t;e20.5 12 2 2.5 t;e12 12 9 10 n;e9 10 4 4 t;e15 10 4 4 t;e12 16 7 5 t;e9 10 1.2 1.5 k;e15 10 1.2 1.5 k;r10 14 1 1 k;r13 14 1 1 k;r9 18 6 1 r
+Olifant|c|e5 10 5 8 d;e19 10 5 8 d;e5 10 3 5 i;e19 10 3 5 i;e12 10 7 8 d;r10 14 4 8 d;r10 20 7 3 d;e9 9 1 1.5 k;e15 9 1 1.5 k;t8 15 10 14 7 19 w;t16 15 14 14 17 19 w
+Giraf|c|r9 9 6 15 y;r8 2 1 4 n;r15 2 1 4 n;e8.5 2 1.5 1.5 n;e15.5 2 1.5 1.5 n;e5 7 3 1.5 y;e19 7 3 1.5 y;e12 9 6 5 y;e12 12 5 3 t;e9.5 8 1 1.5 k;e14.5 8 1 1.5 k;e10 17 1.5 1.5 n;e14 21 1.5 1.5 n;e13 15 1 1 n;r0 23 24 1 g
+Kikker|c|e7 6 4 4 g;e17 6 4 4 g;e12 14 11 8 g;e7 6 2.5 2.5 w;e17 6 2.5 2.5 w;e7 6 1.2 1.2 k;e17 6 1.2 1.2 k;r6 16 12 1 k;r5 15 1 1 k;r18 15 1 1 k;e5 14 1.5 1 i;e19 14 1.5 1 i;r0 22 24 2 b
+Kuiken|c|e12 14 9 9 y;r11 2 2 4 y;e9 11 1.2 1.5 k;e15 11 1.2 1.5 k;t9 14 15 14 12 18 o;r8 22 2 2 o;r14 22 2 2 o;e4 15 2 4 o;e20 15 2 4 o
+Uil|u|t4 2 4 10 11 6 n;t20 2 20 10 13 6 n;e12 13 9 10 n;e8.5 10 4 4 w;e15.5 10 4 4 w;e8.5 10 1.8 1.8 k;e15.5 10 1.8 1.8 k;t10 13 14 13 12 16 o;e12 19 5 4 t;r0 22 24 2 d
+Pinguin|c|e12 13 9 11 k;e12 15 6 8 w;e9.5 8 2.5 2.5 w;e14.5 8 2.5 2.5 w;e9.5 8 1 1 k;e14.5 8 1 1 k;t9.5 11 14.5 11 12 14 o;e8 23 3 1.5 o;e16 23 3 1.5 o
+Vis|b|t15 12 23 5 23 19 o;e10 12 9 7 o;r9 6 2 12 y;r13 7 2 10 y;e5 10 2 2 w;e5 10 1 1 k;r2 14 3 1 r;e3 4 1.5 1.5 c;e6 2 1 1 c
+Walvis|c|r0 17 24 7 b;t16 12 23 3 23 14 u;e11 14 10 7 u;e10 18 8 3 s;e5 13 1.2 1.2 w;e5 13 .6 .6 k;l10 2 10 6 1.5 b;l10 4 7 2 1.5 b;l10 4 13 2 1.5 b
+Octopus|c|e12 9 8 8 p;l6 13 3 22 2.5 p;l9 14 8 23 2.5 p;l15 14 16 23 2.5 p;l18 13 21 22 2.5 p;e9 9 2 2 w;e15 9 2 2 w;e9 9 1 1 k;e15 9 1 1 k;r10 13 4 1 i
+Krab|c|r0 19 24 5 t;l6 14 2 20 1.5 r;l9 15 6 21 1.5 r;l15 15 18 21 1.5 r;l18 14 22 20 1.5 r;e4 7 3.5 3.5 r;e20 7 3.5 3.5 r;t4 7 2 2 6 2 c;t20 7 18 2 22 2 c;e12 14 8 5 r;e9 9 1.5 2 w;e15 9 1.5 2 w;e9 9 .8 1 k;e15 9 .8 1 k;r10 15 4 1 k
+Schildpad|c|r0 19 24 5 l;e20 12 3.5 4 g;e6 18 2.5 3 g;e15 18 2.5 3 g;t1 16 4 13 4 17 g;e11 13 8 7 n;e8 11 2 2 t;e14 11 2 2 t;e11 15 2 2 t;e21 11 1 1 k;r0 21 24 3 l
+Slak|c|r0 20 24 4 g;e12 19 10 2.5 t;e19 14 3 5 t;l18 11 16 4 1 t;l20 11 22 4 1 t;e16 4 1.2 1.2 k;e22 4 1.2 1.2 k;e10 12 8 8 n;e10 12 5.5 5.5 o;e10 12 3 3 y;e10 12 1 1 n
+Bij|c|e8 6 4 5 w;e15 6 4 5 w;e12 15 10 7 y;r9 8 2 14 k;r14 8 2 14 k;t21 13 24 15 21 17 k;e5 13 1.2 1.5 k;r3 17 4 1 r
+Lieveheersbeestje|l|e12 6 5 4 k;l9 3 6 1 1 k;l15 3 18 1 1 k;e12 14 10 9 r;r11.5 5 1 18 k;e7 11 2 2 k;e17 11 2 2 k;e8 17 2 2 k;e16 17 2 2 k;e10 5 1 1 w;e14 5 1 1 w
+Vlinder|c|e6 8 6 6 p;e18 8 6 6 p;e7 17 5 5 i;e17 17 5 5 i;e6 8 2.5 2.5 y;e18 8 2.5 2.5 y;e7 17 2 2 w;e17 17 2 2 w;r11 6 2 16 k;e12 5 2 2 k;l11 4 8 1 1 k;l13 4 16 1 1 k
+Rups|c|r0 19 24 5 g;e4 15 3.5 3.5 l;e9 13 3.5 3.5 l;e14 15 3.5 3.5 l;e19 12 4.5 4.5 r;e17.5 11 1 1 k;e21 11 1 1 k;r18 14 3 1 k;l18 8 16 4 1 k;l21 8 23 4 1 k
+Slang|y|l4 20 20 20 4 g;l20 20 20 14 4 g;l20 14 7 14 4 g;l7 14 7 8 4 g;l7 8 15 8 4 g;e17 6 4.5 4 g;e18 4.5 1 1 k;l21 7 23 7 1 r;r9 13 2 2 l;r15 19 2 2 l
+Eend|c|r0 17 24 7 b;e11 15 9 5 y;e16 8 5 5 y;t20 8 24 10 20 11 o;e17 7 1 1.2 k;t2 9 3 15 8 13 y;e10 14 4 2.5 o
+Dino|c|r0 21 24 3 n;t1 20 9 12 10 19 g;e12 15 6 5 g;r14 6 4 9 g;e18 6 4.5 3.5 g;r9 18 3 4 g;r14 18 3 4 g;t7 12 9 8 11 11 o;t10 10 12 7 14 10 o;t12 7 13 3 15 6 o;e19 5 .8 1 k;r19 8 3 1 k
+Draak|u|t3 5 10 12 3 16 r;t21 5 14 12 21 16 r;t7 1 8 8 11 6 y;t17 1 16 8 13 6 y;e12 11 7 7 g;e12 19 6 5 g;e12 20 3 3.5 y;e9.5 10 1.2 1.5 k;e14.5 10 1.2 1.5 k;r10 14 1 1 k;r13 14 1 1 k
+Spook|u|e12 10 8 8 w;r4 10 16 11 w;t4 21 6 24 8 21 w;t10 21 12 24 14 21 w;t16 21 18 24 20 21 w;e9 10 1.5 2 k;e15 10 1.5 2 k;e12 15 2 2 k;e6 13 1.5 1 i;e18 13 1.5 1 i
+Robot|c|r11 1 2 4 d;e12 2 1.5 1.5 r;r5 4 14 10 s;r7 6 3 3 b;r14 6 3 3 b;r8 11 8 1 k;r7 15 10 7 d;r10 17 4 3 y;r3 15 3 6 s;r18 15 3 6 s;r8 22 3 2 k;r13 22 3 2 k
+Auto|c|r0 19 24 5 d;t4 11 8 5 8 11 r;r8 5 9 6 r;t17 5 21 11 17 11 r;r1 11 22 7 r;r8 7 4 4 w;r13 7 4 4 w;e6 18 3.5 3.5 k;e18 18 3.5 3.5 k;e6 18 1.2 1.2 s;e18 18 1.2 1.2 s;r21 12 2 2 y
+Bus|c|r0 20 24 4 d;r1 5 22 14 y;r3 7 4 5 b;r8 7 4 5 b;r13 7 4 5 b;r18 7 4 5 b;r1 14 22 2 o;e6 19 3 3 k;e18 19 3 3 k;e6 19 1 1 s;e18 19 1 1 s
+Vrachtwagen|c|r0 20 24 4 d;r1 5 14 13 g;r16 9 7 9 r;r18 11 4 4 w;r1 17 22 2 k;e5 19 3 3 k;e11 19 3 3 k;e19 19 3 3 k;e5 19 1 1 s;e11 19 1 1 s;e19 19 1 1 s
+Tractor|c|r0 21 24 3 n;r4 4 10 2 g;r5 6 2 7 g;r12 6 2 7 g;r7 6 5 6 w;r4 11 18 7 g;r17 6 2 5 k;e8 17 6 6 k;e8 17 2.5 2.5 y;e19 19 3.5 3.5 k;e19 19 1.2 1.2 y
+Trein|c|r0 21 24 3 n;r2 6 8 13 b;r1 4 10 2 u;r4 8 4 4 w;r10 11 11 8 r;r16 5 3 6 k;e17.5 3 2.5 2 s;t21 14 24 20 21 20 y;e5 19 3 3 k;e12 19 2.5 2.5 k;e18 19 2.5 2.5 k
+Boot|c|r0 18 24 6 b;r11 2 1 13 n;t12 3 12 14 22 14 r;t10 6 10 14 3 14 w;t1 15 23 15 18 21 n;t1 15 18 21 6 21 n
+Vliegtuig|c|t9 11 17 2 14 12 b;t9 14 17 23 14 13 b;e12 12.5 11 3.5 s;t1 5 7 12 2 12 r;r5 11 2 2 b;r8 11 2 2 b;r11 11 2 2 b;r18 11 3 2 u;e4 20 4 2 w;e20 5 3 2 w
+Raket|u|t12 0 7 8 17 8 r;r7 8 10 11 s;e12 11 3 3 b;t7 13 2 22 7 19 r;t17 13 22 22 17 19 r;t8 19 16 19 12 24 o;t10 19 14 19 12 22 y;r3 3 1 1 w;r20 5 1 1 w;r2 11 1 1 w;r21 13 1 1 w
+Ufo|u|e12 9 6 6 c;e12 8 2.5 2.5 g;e12 13 11 4 s;e5 13 1.2 1.2 r;e12 14 1.2 1.2 y;e19 13 1.2 1.2 r;t8 17 16 17 21 24 y;t8 17 21 24 3 24 y;r3 3 1 1 w;r20 4 1 1 w
+Luchtballon|c|e12 9 9 9 r;e12 9 5.5 9 y;e12 9 2 9 b;l6 15 10 20 1 n;l18 15 14 20 1 n;r9 19 6 4 n;e3 20 3 1.5 w;e21 3 3 1.5 w
+Fiets|c|e6 16 5.5 5.5 k;e18 16 5.5 5.5 k;e6 16 3.8 3.8 c;e18 16 3.8 3.8 c;l6 16 10 9 1.5 r;l10 9 17 9 1.5 r;l10 9 13 16 1.5 r;l6 16 13 16 1.5 r;l13 16 17 9 1.5 r;l18 16 16 6 1.5 r;r14 5 4 2 k;r8 7 4 2 k
+Huis|c|r0 21 24 3 g;r17 3 3 7 n;t12 2 1 11 23 11 r;r4 11 16 11 y;r10 15 4 7 n;r5 13 4 4 b;r15 13 4 4 b;e13 19 .6 .6 y
+Kasteel|c|r0 21 24 3 g;r2 8 5 14 s;r17 8 5 14 s;r7 12 10 10 d;t4.5 2 1 8 8 8 r;t19.5 2 16 8 23 8 r;r11 5 1 7 n;r12 5 4 3 y;e12 18 2.5 3 n;r10 18 5 4 n;r4 11 1 3 k;r19 11 1 3 k
+Tent|u|r0 20 24 4 g;t12 4 1 21 23 21 o;t12 10 7 21 17 21 n;l12 4 12 1 1 s;e20 4 2.5 2.5 y;r3 3 1 1 w;r8 6 1 1 w
+Ballon|c|e12 9 7 8.5 r;t12 16 10 19 14 19 r;l12 19 10 21 1 k;l10 21 12 24 1 k;e9 6 1.5 2.5 w
+Cadeau|i|r4 11 16 12 b;r3 8 18 4 u;r10 8 4 15 y;e8 5 4 2.5 y;e16 5 4 2.5 y;e8 5 1.5 1 i;e16 5 1.5 1 i;r10 5 4 3 o
+Bal|l|e12 12 11 11 w;e12 12 3.5 3.5 k;e12 2 3 2 k;e3 9 2 3 k;e21 9 2 3 k;e6 20 2.5 2 k;e18 20 2.5 2 k
+Vlieger|c|t12 1 4 9 20 9 r;t4 9 20 9 12 18 y;t12 1 12 9 20 9 b;t4 9 12 9 12 18 g;l12 18 9 21 1 n;l9 21 13 24 1 n;t7 19 7 23 10 21 p
+Kroon|p|t2 5 2 18 10 18 y;t12 3 5 18 19 18 y;t22 5 22 18 14 18 y;r2 15 20 6 y;e7 18 1.5 1.5 r;e12 18 1.5 1.5 b;e17 18 1.5 1.5 g;e2.5 4 1.5 1.5 o;e12 3 1.5 1.5 o;e21.5 4 1.5 1.5 o
+Hart|i|e7.5 9 6 6 r;e16.5 9 6 6 r;t2 12 22 12 12 23 r;r8 9 8 5 r;e6 7 1.5 2 w
+Paraplu|c|e12 12 11 9 p;r0 12 24 12 c;e4.5 12 3.5 2 c;e12 12 3.5 2 c;e19.5 12 3.5 2 c;r11.5 10 1 11 n;l12 21 9 22 1.5 n;e12 3 1 1.5 n;l4 17 3 20 1 b;l20 17 19 20 1 b
+Potlood|y|t2 22 5 15 9 19 t;t2 22 3 19.5 4.5 21 k;l7 17 17 7 6 b;l17 7 19 5 6 s;l19 5 20.5 3.5 6 i
+Gitaar|y|l12 12 20 4 2.5 n;e21 3 2.5 2.5 k;e8 17 7 7 o;e13 12 5 5 o;e10 15 2.5 2.5 k;l5 20 9 16 1.5 n
+Sneeuwman|b|e12 18 7 6 w;e12 9 5 5 w;r8 1 8 4 k;r6 4 12 1 k;e10 8 1 1 k;e14 8 1 1 k;t12 10 17 11 12 12 o;r7 13 10 2 r;r14 14 3 5 r;e12 17 1 1 k;e12 20 1 1 k;r0 23 24 1 s
+Pompoen|u|e7 14 6 8 o;e17 14 6 8 o;e12 14 5 9 o;r11 2 3 4 g;t6 12 10 12 8 9 k;t14 12 18 12 16 9 k;r7 17 10 2 k;r9 17 2 1 y;r13 18 2 1 y
+Kerstbal|g|r10 3 4 3 y;l12 0 12 3 1 s;e12 14 9 9 r;r3 12 18 2 w;r4 16 16 2 y;e8 9 1.5 1.5 i
+Kerstman|g|e12 14 8 7 t;e12 19 9 5 w;t4 9 20 9 17 1 r;r3 8 18 3 w;e18 2 2 2 w;e9 13 1 1.2 k;e15 13 1 1.2 k;e12 15 1.5 1.5 i;e10 17 2.5 1.2 w;e14 17 2.5 1.2 w;r11 19 2 1 r
+Paasei|c|e12 13 8 11 i;r5 8 14 2 y;r4 13 16 3 b;r5 19 14 2 g;e9 11 1 1 w;e15 11 1 1 w;e12 17.5 1 1 w;r0 22 24 2 l
+Sleutel|c|e7 12 6 6 y;e7 12 2.5 2.5 c;r12 10.5 11 3 y;r18 13 2 5 y;r21 13 2 4 y
+Dobbelsteen|g|r4 4 16 16 w;e8 8 1.8 1.8 k;e16 8 1.8 1.8 k;e12 12 1.8 1.8 k;e8 16 1.8 1.8 k;e16 16 1.8 1.8 k
+Klok|y|e5 4 4 4 r;e19 4 4 4 r;l7 19 4 23 2 k;l17 19 20 23 2 k;e12 13 10 10 r;e12 13 8 8 w;l12 13 12 7 1.5 k;l12 13 17 13 1.5 k;e12 13 1 1 r
+Ankertje|c|e12 4 3.5 3.5 d;e12 4 1.5 1.5 c;r11 6 2 15 d;r6 9 12 2 d;l3 14 7 20 2.5 d;l7 20 12 21.5 2.5 d;l12 21.5 17 20 2.5 d;l17 20 21 14 2.5 d
+Ananas|c|e12 15 7 8.5 y;t12 8 5 1 9 8 g;t12 8 12 0 15 7 g;t12 8 19 1 15 8 g;l7 11 17 20 1 n;l17 11 7 20 1 n;l6 16 12 22 1 n;l18 16 12 22 1 n;l12 9 18 14 1 n;l12 9 6 14 1 n`.split('\n').map(l=>l.split('|'));
+const COL={k:[45,45,50],w:[255,255,255],s:[197,204,214],d:[118,126,140],r:[229,57,53],o:[251,140,0],y:[253,216,53],g:[46,139,62],l:[156,204,101],b:[30,136,229],c:[174,222,247],p:[142,68,173],i:[244,143,177],n:[141,90,58],t:[236,198,160],u:[40,53,120]};
+const lum=c=>.3*c[0]+.59*c[1]+.11*c[2];
+function seg(x,y,a,b,c,d){const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a-t*dx,y-b-t*dy)}
+function build(n){
+  const[name,bg,shapes]=PICS[n],N=24,g=Array(N*N).fill(bg);
+  for(const sh of shapes.split(';')){
+    const t=sh[0],c=sh.slice(-1),v=sh.slice(1,-1).trim().split(' ').map(Number);
+    for(let i=0;i<N*N;i++){
+      const x=i%N+.5,y=Math.floor(i/N)+.5;let hit;
+      if(t==='r')hit=x>=v[0]&&x<v[0]+v[2]&&y>=v[1]&&y<v[1]+v[3];
+      else if(t==='e')hit=((x-v[0])/v[2])**2+((y-v[1])/v[3])**2<=1;
+      else if(t==='l')hit=seg(x,y,v[0],v[1],v[2],v[3])<=v[4]/2+.05;
+      else{const f=(a,b,c,d)=>(x-c)*(b-d)-(a-c)*(y-d),p=f(v[0],v[1],v[2],v[3]),q=f(v[2],v[3],v[4],v[5]),r=f(v[4],v[5],v[0],v[1]);hit=(p>=0&&q>=0&&r>=0)||(p<=0&&q<=0&&r<=0)}
+      if(hit)g[i]=c;
+    }
+  }
+  const used=[...new Set(g)].sort((a,b)=>lum(COL[a])-lum(COL[b]));
+  return{id:'k:'+name,w:N,h:N,pal:used.map(k=>COL[k]),g:g.map(k=>used.indexOf(k)),done:Array(N*N).fill(0)};
+}
+const PRE='kon2:';
+const get=k=>{try{return JSON.parse(localStorage.getItem(PRE+k))}catch(e){return null}};
+let warned=false;
+function set(k,v){try{localStorage.setItem(PRE+k,JSON.stringify(v));return true}catch(e){if(!warned){warned=true;alert('Bewaren lukt niet op dit toestel. Maak een reservekopie of verwijder oude foto\'s.')}return false}}
+const photoIds=()=>get('photos')||[];
+function persist(){
+  if(!S)return;
+  if(S.id[0]==='k'){if(S.done.some(v=>v)||get(S.id))set(S.id,S.done.join(''))}
+  else set(S.id,{...S,done:S.done.join('')});
+}
+function later(){clearTimeout(saveT);saveT=setTimeout(persist,300)}
+addEventListener('pagehide',persist);document.addEventListener('visibilitychange',persist);
+
+const kids=PICS.map((_,i)=>build(i));
+function loadKid(i){const p=kids[i],d=get(p.id);return{...p,done:d?[...d].map(Number):Array(p.g.length).fill(0)}}
+function card(p,label,onclick){
+  const b=document.createElement('button');b.className='card';
+  const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d');
+  const n=p.done.reduce((a,v)=>a+v,0),all=n===p.g.length;
+  p.g.forEach((v,i)=>{const col=p.pal[v];x.fillStyle=p.done[i]?`rgb(${col})`:`rgb(${col.map(q=>Math.round(q*.3+178))})`;x.fillRect(i%p.w,Math.floor(i/p.w),1,1)});
+  const s=document.createElement('span');s.textContent=(all?'✓ ':n?Math.floor(n/p.g.length*100)+'% ':'')+label;
+  b.append(c,s);b.onclick=onclick;return b;
+}
+function home(){
+  $('grid').replaceChildren(...kids.map((k,i)=>card(loadKid(i),PICS[i][0],()=>{S=loadKid(i);open_()})));
+  $('mine').replaceChildren(...photoIds().map((id,n)=>{
+    const d=get(id);if(!d)return '';
+    const p={...d,done:[...d.done].map(Number)};
+    const el=card(p,'Foto '+(n+1),()=>{S=p;open_()});
+    const del=document.createElement('span');del.className='del';del.textContent='✕';
+    del.style.cssText='position:absolute;background:#ddd8cc;border-radius:8px';
+    del.style.pointerEvents='auto';
+    del.addEventListener('click',e=>{e.stopPropagation();if(confirm('Deze tekening verwijderen?')){set('photos',photoIds().filter(q=>q!==id));try{localStorage.removeItem(PRE+id)}catch(x){}home()}});
+    el.appendChild(del);return el;
+  }));
+}
+function tab(photo){$('kids').hidden=photo;$('photos').hidden=!photo;$('tabKids').classList.toggle('on',!photo);$('tabPhoto').classList.toggle('on',photo)}
+$('tabKids').onclick=()=>tab(false);$('tabPhoto').onclick=()=>tab(true);
+function addPhoto(p){
+  p.id='f:'+Date.now();
+  if(set(p.id,{...p,done:p.done.join('')}))set('photos',[...photoIds(),p.id]);
+}
+$('size').oninput=e=>$('sv').textContent=e.target.value;
+$('cols').oninput=e=>$('cv').textContent=e.target.value;
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{S=convert(img,+$('size').value,+$('cols').value);URL.revokeObjectURL(url);addPhoto(S);open_()};
+  img.onerror=()=>alert('Deze foto kan niet gelezen worden. Probeer een JPG of PNG.');
+  img.src=url;e.target.value='';
+};
+function download(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
+$('backup').onclick=()=>{
+  const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE))o[k]=localStorage.getItem(k)}}catch(e){}
+  download(URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})),'kleuren-reservekopie.json');
+};
+$('restore').onclick=()=>$('rfile').click();
+$('rfile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());for(const k in o)if(k.startsWith(PRE))localStorage.setItem(k,o[k]);home();alert('Voortgang teruggezet.')}catch(x){alert('Dit is geen geldige reservekopie.')}
+  e.target.value='';
+};
+
+function convert(img,n,k){
+  const r=n/Math.max(img.width,img.height);
+  const w=Math.max(1,Math.round(img.width*r)),h=Math.max(1,Math.round(img.height*r));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  x.imageSmoothingQuality='high';x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,px=[];
+  for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
+  const dist=(a,b)=>2*(a[0]-b[0])**2+4*(a[1]-b[1])**2+3*(a[2]-b[2])**2;
+  // k-means, start met zo verschillend mogelijke kleuren
+  const cen=[px[0]],far=px.map(p=>dist(p,px[0]));
+  while(cen.length<k){
+    let m=0;for(let i=1;i<px.length;i++)if(far[i]>far[m])m=i;
+    if(!far[m])break;
+    cen.push(px[m]);px.forEach((p,i)=>far[i]=Math.min(far[i],dist(p,px[m])));
+  }
+  const g=new Array(px.length);
+  const assign=()=>px.forEach((p,i)=>{let b=0,bd=1e12;cen.forEach((q,j)=>{const t=dist(p,q);if(t<bd){bd=t;b=j}});g[i]=b});
+  for(let it=0;it<12;it++){
+    assign();
+    const s=cen.map(()=>[0,0,0,0]);
+    px.forEach((p,i)=>{const a=s[g[i]];a[0]+=p[0];a[1]+=p[1];a[2]+=p[2];a[3]++});
+    s.forEach((a,j)=>{if(a[3])cen[j]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]});
+  }
+  assign();
+  const used=[...new Set(g)].sort((a,b)=>lum(cen[a])-lum(cen[b]));
+  const map={};used.forEach((o,i)=>map[o]=i);
+  return{w,h,pal:used.map(j=>cen[j].map(Math.round)),g:g.map(v=>map[v]),done:'0'.repeat(w*h).split('').map(Number)};
+}
+
+function open_(){
+  $('start').style.display='none';$('play').style.display='flex';location.hash='teken';setBucket(false);
+  sel=0;palette();resize();fit();update();
+  const first=S.pal.findIndex((_,i)=>left(i));if(first>=0)choose(first);
+}
+function close_(){if($('play').style.display!=='flex')return;persist();$('play').style.display='none';$('start').style.display='block';home()}
+$('back').onclick=()=>{close_();if(location.hash)history.back()};
+addEventListener('hashchange',()=>{if(!location.hash)close_()});
+let bucket=false;
+function setBucket(v){bucket=v;$('bucket').classList.toggle('on',v);$('bucket').setAttribute('aria-pressed',v)}
+$('bucket').onclick=()=>setBucket(!bucket);
+$('redo').onclick=()=>{if(confirm('Deze tekening helemaal opnieuw beginnen?')){S.done.fill(0);persist();choose(0)}};
+function flood(start){
+  if(start<0||S.done[start]||S.g[start]!==sel)return;
+  const q=[start];S.done[start]=1;
+  while(q.length){
+    const i=q.pop(),x=i%S.w;
+    for(const j of[x>0?i-1:-1,x<S.w-1?i+1:-1,i-S.w,i+S.w])if(j>=0&&j<S.g.length&&!S.done[j]&&S.g[j]===sel){S.done[j]=1;q.push(j)}
+  }
+  changed();
+}
+function changed(){
+  if(!left(sel)){const n=S.pal.findIndex((_,i)=>left(i));if(n>=0){sel=n;$('pal').children[n].scrollIntoView({inline:'center',block:'nearest'})}}
+  update();draw();later();
+}
+const rgb=c=>`rgb(${c})`,dark=c=>.3*c[0]+.59*c[1]+.11*c[2]<130;
+const left=i=>S.g.reduce((n,v,j)=>n+(v===i&&!S.done[j]),0);
+function palette(){
+  $('pal').innerHTML='';
+  S.pal.forEach((c,i)=>{const b=document.createElement('button');b.className='sw';b.style.background=rgb(c);b.style.color=dark(c)?'#fff':'#000';b.onclick=()=>choose(i);$('pal').appendChild(b)});
+}
+function choose(i){sel=i;update();draw()}
+function update(){
+  [...$('pal').children].forEach((b,i)=>{b.classList.toggle('on',i===sel);b.textContent=left(i)?i+1:'✓'});
+  const n=S.done.reduce((a,b)=>a+b,0);
+  $('prog').textContent=n===S.done.length?'Klaar! 🎉':Math.floor(n/S.done.length*100)+'%';
+}
+function resize(){const r=devicePixelRatio||1,b=$('wrap').getBoundingClientRect();cv.width=b.width*r;cv.height=b.height*r;ctx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',()=>{if($('play').style.display==='flex'){resize();draw()}});
+function fit(){const W=cv.clientWidth,H=cv.clientHeight;z=Math.min(W/S.w,H/S.h);ox=(W-S.w*z)/2;oy=(H-S.h*z)/2;draw()}
+function draw(){if(dirty)return;dirty=true;requestAnimationFrame(render)}
+function render(){
+  dirty=false;const W=cv.clientWidth,H=cv.clientHeight;
+  ctx.fillStyle='#bbb6aa';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${z*.48}px system-ui`;
+  const x0=Math.max(0,Math.floor(-ox/z)),x1=Math.min(S.w,Math.ceil((W-ox)/z));
+  const y0=Math.max(0,Math.floor(-oy/z)),y1=Math.min(S.h,Math.ceil((H-oy)/z));
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const i=y*S.w+x,v=S.g[i],c=S.pal[v],px=ox+x*z,py=oy+y*z;
+    if(S.done[i]){ctx.fillStyle=rgb(c);ctx.fillRect(px,py,z+.6,z+.6);continue}
+    const l=Math.round((.3*c[0]+.59*c[1]+.11*c[2])*.25+190);
+    ctx.fillStyle=v===sel?'#8d8d8d':`rgb(${l},${l},${l})`;ctx.fillRect(px,py,z+.6,z+.6);
+    if(z>=11){ctx.strokeStyle='#ccc';ctx.lineWidth=.5;ctx.strokeRect(px,py,z,z);ctx.fillStyle=v===sel?'#fff':'#444';ctx.fillText(v+1,px+z/2,py+z/2)}
+  }
+}
+function cell(p){const x=Math.floor((p.x-ox)/z),y=Math.floor((p.y-oy)/z);return x<0||y<0||x>=S.w||y>=S.h?-1:y*S.w+x}
+function paint(i){if(i>=0&&!S.done[i]&&S.g[i]===sel){S.done[i]=1;changed()}}
+function line(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(z/3))||1;for(let t=0;t<=n;t++)paint(cell({x:a.x+(b.x-a.x)*t/n,y:a.y+(b.y-a.y)*t/n}))}
+const pts=new Map();let mode=null,col=0,down=null;
+const pos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
+cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));
+  if(pts.size>1){mode='zoom';return}
+  down=pos(e);col=sel;
+  if(bucket){mode='pan';return}
+  const i=cell(pos(e));
+  mode=z>=11&&i>=0&&!S.done[i]&&S.g[i]===sel?'paint':'pan';
+  if(mode==='paint')paint(i);
+};
+cv.onpointermove=e=>{
+  const old=pts.get(e.pointerId);if(!old)return;
+  const p=pos(e);
+  if(pts.size===1){
+    if(mode==='paint'){if(sel===col)line(old,p)}else if(mode==='pan'){ox+=p.x-old.x;oy+=p.y-old.y;draw()}
+  }else{
+    const o=[...pts].find(([id])=>id!==e.pointerId)[1];
+    const d0=Math.hypot(old.x-o.x,old.y-o.y)||1,d1=Math.hypot(p.x-o.x,p.y-o.y);
+    const nz=Math.min(80,Math.max(2,z*d1/d0)),m0={x:(old.x+o.x)/2,y:(old.y+o.y)/2},m1={x:(p.x+o.x)/2,y:(p.y+o.y)/2};
+    ox=m1.x-(m0.x-ox)*nz/z;oy=m1.y-(m0.y-oy)*nz/z;z=nz;draw();
+  }
+  pts.set(e.pointerId,p);
+};
+cv.onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size)mode=null};
+cv.onpointerup=e=>{
+  const p=pos(e);if(bucket&&mode==='pan'&&Math.hypot(p.x-down.x,p.y-down.y)<10)flood(cell(p));
+  pts.delete(e.pointerId);if(!pts.size)mode=null};
+$('find').onclick=()=>{
+  const i=S.g.findIndex((v,j)=>v===sel&&!S.done[j]);if(i<0)return;
+  z=Math.max(z,28);ox=cv.clientWidth/2-(i%S.w+.5)*z;oy=cv.clientHeight/2-(Math.floor(i/S.w)+.5)*z;draw();
+};
+$('save').onclick=()=>{
+  const s=Math.ceil(1200/Math.max(S.w,S.h)),c=document.createElement('canvas');c.width=S.w*s;c.height=S.h*s;
+  const x=c.getContext('2d');S.g.forEach((v,i)=>{x.fillStyle=S.done[i]?rgb(S.pal[v]):'#eee';x.fillRect(i%S.w*s,Math.floor(i/S.w)*s,s,s)});
+  download(c.toDataURL('image/png'),'pixelkunst.png');
+};
+try{const old=JSON.parse(localStorage.getItem('kleuren-op-nummer-v1'));if(old){old.done=[...old.done];addPhoto(old);localStorage.removeItem('kleuren-op-nummer-v1')}}catch(e){}
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+home();
+</script>
+</body>
+</html>

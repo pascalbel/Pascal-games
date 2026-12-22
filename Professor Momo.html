@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2A1548">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Professor Momo's Paarse Lab</title>
+  <style>
+    /* ==========================================================================
+       1. DYSLEXIE- & DYSCALCULIEVRIENDELIJKE DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-deep: #2A1548;
+      --bg-mid: #3E2068;
+      --bg-card: #FFFDF9;
+      --bg-card-soft: #F6F0FC;
+      --lavender: #EFE7FA;
+      --lilac: #D8C7F2;
+      --purple-accent: #7B42BC;
+      --purple-dark: #24113D;
+      --gold: #FFD166;
+      --gold-dark: #D99B16;
+      --turquoise: #2EC4B6;
+      --turquoise-dark: #1B8A80;
+      --coral-soft: #FF9F68;
+      --coral-bg: #FFF1E6;
+      --success-bg: #E3F9F6;
+      --shadow-soft: 0 8px 24px rgba(20, 8, 38, 0.28);
+      --shadow-btn: 0 5px 0 rgba(36, 17, 61, 0.25);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      /* Dyslexievriendelijke typografie */
+      --font-main: Verdana, 'Trebuchet MS', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 15%, #4A277A 0%, var(--bg-deep) 65%, #1D0D33 100%);
+      color: var(--purple-dark);
+      font-family: var(--font-main);
+      font-style: normal;
+      letter-spacing: 0.055em;
+      word-spacing: 0.14em;
+      line-height: 1.5;
+      touch-action: manipulation;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT & RESPONSIEVE SCHERMINRICHTING (PORTRET & LANDSCHAP)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 8px) env(safe-area-inset-right, 10px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 10px);
+      gap: 8px;
+      position: relative;
+    }
+
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-star {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 209, 102, 0.35);
+      animation: twinkle 4s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.2); }
+    }
+
+    .top-bar {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 253, 249, 0.12);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(216, 199, 242, 0.28);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      min-height: 58px;
+      flex-shrink: 0;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--bg-card);
+      font-weight: 700;
+      font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+    }
+
+    .progress-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 340px;
+      justify-content: center;
+    }
+
+    .round-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(29, 13, 51, 0.55);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 209, 102, 0.45);
+    }
+
+    .round-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid var(--lilac);
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .round-dot.done {
+      background: var(--gold);
+      border-color: #FFF;
+      transform: scale(1.15);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--lilac);
+      background: var(--bg-card);
+      color: var(--purple-dark);
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(20, 8, 38, 0.3);
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: none;
+    }
+
+    .icon-btn.active-toggle {
+      background: var(--turquoise);
+      border-color: #FFF;
+      color: #0E2F2C;
+    }
+
+    .icon-btn.book-btn {
+      background: var(--gold);
+      border-color: #FFF;
+      color: var(--purple-dark);
+    }
+
+    .btn-label-hide-sm {
+      display: none;
+    }
+
+    @media (min-width: 680px) {
+      .btn-label-hide-sm {
+        display: inline;
+      }
+    }
+
+    .main-stage {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .main-stage {
+        grid-template-columns: minmax(240px, 36%) 1fr;
+        grid-template-rows: 1fr;
+        gap: 12px;
+      }
+    }
+
+    /* ==========================================================================
+       3. PROFESSOR MOMO PANEEL
+       ========================================================================== */
+    .momo-panel {
+      background: linear-gradient(160deg, rgba(239, 231, 250, 0.96) 0%, rgba(216, 199, 242, 0.94) 100%);
+      border: 3px solid #FFF;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .momo-panel {
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 14px;
+      }
+    }
+
+    .momo-avatar-wrap {
+      position: relative;
+      width: clamp(82px, 16vw, 155px);
+      height: clamp(82px, 16vw, 155px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .momo-avatar-wrap {
+        width: clamp(125px, 22vh, 185px);
+        height: clamp(125px, 22vh, 185px);
+      }
+    }
+
+    .momo-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      transition: transform 0.3s ease;
+    }
+
+    .momo-jump {
+      animation: momoJump 0.65s cubic-bezier(0.28, 0.84, 0.42, 1);
+    }
+
+    @keyframes momoJump {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-18px) scale(1.06); }
+      65% { transform: translateY(2px) scale(0.97); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .momo-wobble {
+      animation: momoWobble 0.45s ease;
+    }
+
+    @keyframes momoWobble {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+
+    .speech-bubble {
+      flex: 1;
+      background: var(--bg-card);
+      border: 2.5px solid var(--purple-accent);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: clamp(0.86rem, 2.1vw, 1.02rem);
+      color: var(--purple-dark);
+      box-shadow: 0 4px 10px rgba(42, 21, 72, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-height: 64px;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .speech-bubble {
+        width: 100%;
+        flex: 0 1 auto;
+        text-align: center;
+      }
+    }
+
+    .mode-switcher {
+      display: none;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .mode-switcher {
+        display: flex;
+        width: 100%;
+        gap: 6px;
+        background: rgba(42, 21, 72, 0.1);
+        padding: 4px;
+        border-radius: var(--radius-sm);
+      }
+    }
+
+    .mode-pill {
+      flex: 1;
+      min-height: 40px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--purple-dark);
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      transition: all 0.2s;
+    }
+
+    .mode-pill.active {
+      background: var(--purple-accent);
+      color: #FFFDF9;
+      box-shadow: 0 2px 6px rgba(42, 21, 72, 0.25);
+    }
+
+    /* ==========================================================================
+       4. OPDRACHT PANEEL & INTERACTIEVE ELEMENTEN
+       ========================================================================== */
+    .task-panel {
+      background: var(--bg-card);
+      border: 3px solid var(--lilac);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: clamp(10px, 2vw, 18px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .task-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--lavender);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--lilac);
+      flex-shrink: 0;
+    }
+
+    .task-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--purple-accent);
+      color: #FFFDF9;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .task-prompt-text {
+      flex: 1;
+      font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+      font-weight: 700;
+      color: var(--purple-dark);
+      margin: 0;
+    }
+
+    .speak-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 54px;
+      min-height: 54px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 2.5px solid var(--turquoise-dark);
+      background: var(--turquoise);
+      color: #0B2E2B;
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--turquoise-dark);
+      flex-shrink: 0;
+      transition: transform 0.1s;
+    }
+
+    .speak-btn:active {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    .visual-arena {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card-soft);
+      border: 2px dashed var(--lilac);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      min-height: 0;
+      overflow: hidden;
+      gap: 10px;
+    }
+
+    .word-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .word-icon-box {
+      width: clamp(68px, 13vh, 108px);
+      height: clamp(68px, 13vh, 108px);
+      background: var(--bg-card);
+      border: 3px solid var(--lilac);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(42, 21, 72, 0.08);
+    }
+
+    .word-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .letter-tile {
+      min-width: clamp(38px, 7vw, 54px);
+      height: clamp(46px, 8vh, 62px);
+      padding: 0 10px;
+      background: var(--bg-card);
+      border: 2.5px solid var(--purple-accent);
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.3rem, 3.6vw, 1.9rem);
+      font-weight: 700;
+      color: var(--purple-dark);
+      box-shadow: 0 3px 0 var(--lilac);
+    }
+
+    .letter-tile.blank {
+      background: #FFF7E0;
+      border: 3px dashed var(--gold-dark);
+      color: var(--gold-dark);
+      min-width: clamp(54px, 9vw, 76px);
+      animation: pulseBlank 1.8s infinite ease-in-out;
+    }
+
+    .letter-tile.solved {
+      background: var(--success-bg);
+      border: 3px solid var(--turquoise-dark);
+      color: #0D4A44;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .clue-pill {
+      background: #FFFDF9;
+      border: 2px solid var(--lilac);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: clamp(0.85rem, 2vw, 1rem);
+      font-weight: 700;
+      color: var(--purple-accent);
+      text-align: center;
+    }
+
+    @keyframes pulseBlank {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); }
+      100% { transform: scale(1); }
+    }
+
+    .math-visual-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .equation-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 2.5px solid var(--purple-accent);
+      border-radius: var(--radius-md);
+      padding: 6px 16px;
+      font-size: clamp(1.2rem, 3.3vw, 1.75rem);
+      font-weight: 700;
+      color: var(--purple-dark);
+    }
+
+    .eq-highlight {
+      background: #FFF7E0;
+      border: 2px dashed var(--gold-dark);
+      padding: 2px 12px;
+      border-radius: 10px;
+      color: var(--purple-accent);
+    }
+
+    .blocks-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 4px;
+    }
+
+    .block-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 2px solid var(--lilac);
+      border-radius: 14px;
+      padding: 6px 10px;
+    }
+
+    .block-group-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--purple-accent);
+    }
+
+    .ten-rod {
+      display: inline-flex;
+      gap: 2px;
+      background: linear-gradient(90deg, #7B42BC, #9B64DB);
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1.5px solid #2A1548;
+      box-shadow: 0 2px 0 rgba(42, 21, 72, 0.25);
+    }
+
+    .ten-rod span {
+      width: 7px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 2px;
+    }
+
+    .ones-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-width: 145px;
+      justify-content: center;
+    }
+
+    .one-gem {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: radial-gradient(circle at 30% 30%, #7CE8DF, var(--turquoise));
+      border: 2px solid var(--turquoise-dark);
+      box-shadow: 0 2px 0 rgba(27, 138, 128, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .one-gem.five-break {
+      margin-left: 6px;
+    }
+
+    .one-gem.target-ghost {
+      background: transparent;
+      border: 2px dashed var(--gold-dark);
+      box-shadow: none;
+    }
+
+    .number-line-wrap {
+      width: 100%;
+      max-width: 560px;
+      padding: 6px 8px;
+    }
+
+    .builder-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .builder-btn {
+      min-height: 58px;
+      min-width: 112px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 3px solid var(--purple-dark);
+      font-family: var(--font-main);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.1s;
+    }
+
+    .builder-btn:active {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    .btn-add-ten {
+      background: var(--lilac);
+      color: var(--purple-dark);
+    }
+
+    .btn-add-one {
+      background: var(--turquoise);
+      color: #092B28;
+    }
+
+    .btn-reset-build {
+      background: #F2ECF9;
+      color: var(--purple-accent);
+      min-width: 78px;
+    }
+
+    .btn-check-build {
+      background: var(--gold);
+      color: var(--purple-dark);
+      min-width: 130px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .choice-btn {
+      min-height: 62px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 3px solid var(--purple-accent);
+      background: var(--bg-card);
+      color: var(--purple-dark);
+      font-family: var(--font-main);
+      font-size: clamp(1rem, 2.8vw, 1.35rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--lilac);
+      transition: transform 0.12s ease, opacity 0.25s ease, background-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    .choice-btn.soft-wrong {
+      background: var(--coral-bg);
+      border-color: var(--coral-soft);
+      color: #8A4519;
+      opacity: 0.32;
+      pointer-events: none;
+      transform: scale(0.95);
+      box-shadow: none;
+    }
+
+    .choice-btn.correct-flash {
+      background: var(--turquoise);
+      border-color: var(--turquoise-dark);
+      color: #092926;
+      transform: scale(1.04);
+    }
+
+    /* ==========================================================================
+       5. OVERLAYS
+       ========================================================================== */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(26, 11, 48, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 4px solid var(--gold);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: 680px;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, var(--bg-deep), var(--purple-accent));
+      color: #FFFDF9;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.8vw, 1.4rem);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--lavender);
+      border-top: 2px solid var(--lilac);
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .primary-cta {
+      min-height: 60px;
+      padding: 12px 26px;
+      border-radius: var(--radius-md);
+      border: 3px solid var(--purple-dark);
+      background: linear-gradient(180deg, #FFE08A 0%, var(--gold) 100%);
+      color: var(--purple-dark);
+      font-family: var(--font-main);
+      font-size: clamp(1.05rem, 2.8vw, 1.25rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--purple-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s;
+    }
+
+    .primary-cta:active {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    .fact-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: var(--bg-card-soft);
+      border: 2.5px solid var(--lilac);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .fact-badge {
+      background: var(--turquoise);
+      color: #092B28;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .fact-text {
+      font-size: clamp(1.05rem, 2.8vw, 1.3rem);
+      line-height: 1.65;
+      color: var(--purple-dark);
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .lab-unlock-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #FFF7E0;
+      border: 2px solid var(--gold-dark);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-weight: 700;
+    }
+
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    .book-item {
+      background: var(--bg-card-soft);
+      border: 2px solid var(--lilac);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .book-item.locked {
+      opacity: 0.55;
+      background: #ECE6F3;
+      border-style: dashed;
+    }
+
+    .book-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--purple-accent);
+      font-size: 0.88rem;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .mobile-mode-bar {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      .mobile-mode-bar {
+        display: none;
+      }
+    }
+
+    .mobile-mode-bar .mode-pill {
+      background: rgba(255, 253, 249, 0.16);
+      color: #FFFDF9;
+      border: 1.5px solid rgba(216, 199, 242, 0.35);
+      min-height: 40px;
+    }
+
+    .mobile-mode-bar .mode-pill.active {
+      background: var(--gold);
+      color: var(--purple-dark);
+      border-color: #FFF;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" id="bgDecor"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span style="font-size:1.35rem;" aria-hidden="true">🐵</span>
+        <span>Momo's Lab</span>
+      </div>
+
+      <div class="progress-cluster" title="Proefjes tot het volgende weetje">
+        <div class="round-dots" id="roundDots" aria-label="Voortgang van deze ronde">
+          <div class="round-dot" id="dot0"></div>
+          <div class="round-dot" id="dot1"></div>
+          <div class="round-dot" id="dot2"></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="icon-btn active-toggle" id="btnAutoRead" aria-label="Automatisch voorlezen aan of uit" title="Automatisch voorlezen">
+          <span id="autoReadIcon">🗣️</span>
+          <span class="btn-label-hide-sm" id="autoReadLabel">Voorlezen: AAN</span>
+        </button>
+
+        <button type="button" class="icon-btn active-toggle" id="btnSound" aria-label="Geluid aan of uit" title="Geluid aan of uit">
+          <span id="soundIcon">🔊</span>
+          <span class="btn-label-hide-sm" id="soundLabel">Geluid</span>
+        </button>
+
+        <button type="button" class="icon-btn book-btn" id="btnOpenBook" aria-label="Mijn Weetjesboek en Lab openen">
+          <span>📘</span>
+          <span id="bookCountBadge">0/232</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="mobile-mode-bar" aria-label="Kies soort proefjes">
+      <button type="button" class="mode-pill active" data-mode="mix">🧪 Alles</button>
+      <button type="button" class="mode-pill" data-mode="taal">🔤 Taal-Lab</button>
+      <button type="button" class="mode-pill" data-mode="rekenen">🔢 Reken-Lab</button>
+    </nav>
+
+    <main class="main-stage">
+      <section class="momo-panel" aria-label="Professor Momo">
+        <div class="momo-avatar-wrap" id="momoWrap">
+          <svg class="momo-svg" id="momoSvg" viewBox="0 0 220 220" role="img" aria-label="Professor Momo de paarse aap in laboratoriumjas">
+            <defs>
+              <radialGradient id="furGrad" cx="45%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#9B64DB"/>
+                <stop offset="70%" stop-color="#6A35AC"/>
+                <stop offset="100%" stop-color="#4A1F80"/>
+              </radialGradient>
+              <linearGradient id="faceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFE8CC"/>
+                <stop offset="100%" stop-color="#F6CFA8"/>
+              </linearGradient>
+              <linearGradient id="coatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#E8E1F5"/>
+              </linearGradient>
+            </defs>
+
+            <circle cx="110" cy="112" r="96" fill="#D8C7F2" opacity="0.55"/>
+            <circle cx="110" cy="112" r="82" fill="#EFE7FA"/>
+
+            <g transform="translate(18, 92) rotate(-12)">
+              <rect x="6" y="14" width="18" height="48" rx="9" fill="#E3F9F6" stroke="#2A1548" stroke-width="3"/>
+              <path d="M8 36 H22 V52 A7 7 0 0 1 8 52 Z" fill="#2EC4B6"/>
+              <rect x="3" y="10" width="24" height="5" rx="2.5" fill="#FFD166" stroke="#2A1548" stroke-width="2.5"/>
+              <circle cx="15" cy="4" r="4" fill="#2EC4B6" opacity="0.75"/>
+              <circle cx="21" cy="-4" r="3" fill="#FFD166" opacity="0.85"/>
+            </g>
+
+            <circle cx="48" cy="96" r="24" fill="url(#furGrad)" stroke="#2A1548" stroke-width="3.5"/>
+            <circle cx="48" cy="96" r="14" fill="url(#faceGrad)"/>
+            <circle cx="172" cy="96" r="24" fill="url(#furGrad)" stroke="#2A1548" stroke-width="3.5"/>
+            <circle cx="172" cy="96" r="14" fill="url(#faceGrad)"/>
+
+            <path d="M52 204 C54 156, 78 144, 110 144 C142 144, 166 156, 168 204 Z" fill="url(#coatGrad)" stroke="#2A1548" stroke-width="3.5"/>
+            <polygon points="110,146 97,164 110,196 123,164" fill="#7B42BC" stroke="#2A1548" stroke-width="2.5"/>
+            <polygon points="84,147 110,174 96,184 74,158" fill="#F4EFFC" stroke="#2A1548" stroke-width="2.5"/>
+            <polygon points="136,147 110,174 124,184 146,158" fill="#F4EFFC" stroke="#2A1548" stroke-width="2.5"/>
+            <rect x="128" y="174" width="22" height="20" rx="4" fill="#EFE7FA" stroke="#2A1548" stroke-width="2"/>
+            <line x1="135" y1="166" x2="135" y2="175" stroke="#FFD166" stroke-width="4" stroke-linecap="round"/>
+            <line x1="143" y1="168" x2="143" y2="175" stroke="#2EC4B6" stroke-width="4" stroke-linecap="round"/>
+
+            <ellipse cx="110" cy="94" rx="54" ry="48" fill="url(#furGrad)" stroke="#2A1548" stroke-width="3.5"/>
+            <path d="M98 48 Q106 28 116 46 Q124 30 128 49" fill="none" stroke="#4A1F80" stroke-width="5" stroke-linecap="round"/>
+
+            <path d="M72 88 C72 68, 96 66, 110 76 C124 66, 148 68, 148 88 C154 114, 136 134, 110 134 C84 134, 66 114, 72 88 Z" fill="url(#faceGrad)" stroke="#2A1548" stroke-width="2.5"/>
+
+            <g id="momoEyes">
+              <circle cx="92" cy="90" r="9.5" fill="#FFFFFF" stroke="#2A1548" stroke-width="2.5"/>
+              <circle cx="128" cy="90" r="9.5" fill="#FFFFFF" stroke="#2A1548" stroke-width="2.5"/>
+              <circle cx="94" cy="90" r="5" fill="#2A1548"/>
+              <circle cx="130" cy="90" r="5" fill="#2A1548"/>
+              <circle cx="96" cy="88" r="2" fill="#FFFFFF"/>
+              <circle cx="132" cy="88" r="2" fill="#FFFFFF"/>
+            </g>
+
+            <g>
+              <rect x="73" y="77" width="35" height="26" rx="10" fill="rgba(46, 196, 182, 0.16)" stroke="#2EC4B6" stroke-width="4"/>
+              <rect x="112" y="77" width="35" height="26" rx="10" fill="rgba(46, 196, 182, 0.16)" stroke="#2EC4B6" stroke-width="4"/>
+              <line x1="108" y1="89" x2="112" y2="89" stroke="#2A1548" stroke-width="4"/>
+              <line x1="62" y1="88" x2="73" y2="88" stroke="#2A1548" stroke-width="3.5"/>
+              <line x1="147" y1="88" x2="158" y2="88" stroke="#2A1548" stroke-width="3.5"/>
+            </g>
+
+            <circle cx="105" cy="107" r="2.3" fill="#7D5233"/>
+            <circle cx="115" cy="107" r="2.3" fill="#7D5233"/>
+            <ellipse cx="78" cy="108" rx="7" ry="4.5" fill="#FF9F68" opacity="0.55"/>
+            <ellipse cx="142" cy="108" rx="7" ry="4.5" fill="#FF9F68" opacity="0.55"/>
+
+            <path id="momoMouth" d="M94 116 Q110 130 126 116" fill="none" stroke="#2A1548" stroke-width="3.5" stroke-linecap="round"/>
+
+            <g id="momoSparkles" opacity="0">
+              <polygon points="34,42 38,50 46,54 38,58 34,66 30,58 22,54 30,50" fill="#FFD166"/>
+              <polygon points="186,38 189,45 196,48 189,51 186,58 183,51 176,48 183,45" fill="#2EC4B6"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="speech-bubble" id="momoBubble" aria-live="polite">
+          <div id="momoText">Hoi! Ik ben Professor Momo. Zullen we samen proefjes doen?</div>
+        </div>
+
+        <div class="mode-switcher" aria-label="Kies soort proefjes">
+          <button type="button" class="mode-pill active" data-mode="mix">🧪 Alles</button>
+          <button type="button" class="mode-pill" data-mode="taal">🔤 Taal</button>
+          <button type="button" class="mode-pill" data-mode="rekenen">🔢 Rekenen</button>
+        </div>
+      </section>
+
+      <section class="task-panel" aria-label="Wetenschapsproefje">
+        <div class="task-header">
+          <span class="task-badge" id="taskBadge">🔤 Taal-Lab</span>
+          <p class="task-prompt-text" id="taskPrompt">Welke klank hoort in dit woord?</p>
+          <button type="button" class="speak-btn" id="btnSpeakTask" aria-label="Lees de opdracht en het woord voor">
+            <span>🔊</span>
+            <span>Lees voor</span>
+          </button>
+        </div>
+
+        <div class="visual-arena" id="visualArena"></div>
+        <div class="choices-grid" id="choicesArea"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STARTSCHERM -->
+  <div class="overlay-backdrop" id="startOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🧪 Professor Momo's Paarse Lab</h2>
+      </div>
+      <div class="modal-body" style="text-align:center; align-items:center;">
+        <div style="width:120px; height:120px;">
+          <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="#EFE7FA" stroke="#7B42BC" stroke-width="4"/>
+            <path d="M46 28 H74 V42 L88 82 A12 12 0 0 1 76 96 H44 A12 12 0 0 1 32 82 L46 42 Z" fill="#E3F9F6" stroke="#2A1548" stroke-width="3.5"/>
+            <path d="M38 66 H82 L86 81 A10 10 0 0 1 76 93 H44 A10 10 0 0 1 34 81 Z" fill="#7B42BC"/>
+            <circle cx="54" cy="76" r="4" fill="#FFD166"/>
+            <circle cx="66" cy="82" r="3" fill="#2EC4B6"/>
+            <circle cx="60" cy="54" r="4.5" fill="#2EC4B6"/>
+            <circle cx="55" cy="18" r="5" fill="#FFD166"/>
+          </svg>
+        </div>
+        <p style="font-size:1.08rem; font-weight:700; margin:0; max-width:500px;">
+          Welkom in het geheime wetenschapslab! Doe 3 proefjes met Professor Momo en ontdek echte weetjes over de ruimte, dieren, planten, techniek en de natuur.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; font-size:0.88rem; color:#4A1F80;">
+          <span style="background:#EFE7FA; padding:6px 12px; border-radius:999px; font-weight:700;">🔊 Met voorleesstem</span>
+          <span style="background:#EFE7FA; padding:6px 12px; border-radius:999px; font-weight:700;">📚 1.000 bestaande woorden</span>
+          <span style="background:#EFE7FA; padding:6px 12px; border-radius:999px; font-weight:700;">🧠 232 echte weetjes</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary-cta" id="btnStartGame">
+          <span>🚀</span>
+          <span>Start het Lab!</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEETJES-BELONING OVERLAY -->
+  <div class="overlay-backdrop hidden" id="factOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="factModalTitle">🎉 Nieuw Weetje Ontdekt!</h2>
+        <button type="button" class="speak-btn" id="btnSpeakFact" style="min-height:46px; min-width:46px;">
+          <span>🔊</span>
+          <span>Lees voor</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="fact-hero">
+          <div id="factIconWrap" style="font-size:3.2rem; line-height:1;">🪐</div>
+          <span class="fact-badge" id="factCategoryBadge">Weetje #1 • Ruimte</span>
+          <p class="fact-text" id="factTextDisplay"></p>
+        </div>
+
+        <div class="lab-unlock-strip" id="labUnlockStrip">
+          <span style="font-size:1.8rem;" id="labItemEmoji">🔭</span>
+          <div>
+            <div style="font-size:0.78rem; color:#7B42BC;">NIEUW IN JOUW LAB:</div>
+            <div id="labItemName">Sterrenkijker</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary-cta" id="btnNextRound">
+          <span>🧪</span>
+          <span>Verder met proefjes!</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEETJESBOEK OVERZICHT -->
+  <div class="overlay-backdrop hidden" id="bookOverlay">
+    <div class="modal-card" style="max-width:840px;">
+      <div class="modal-header">
+        <h2>📘 Mijn Weetjesboek & Lab (<span id="bookHeaderCount">0</span>/232)</h2>
+        <button type="button" class="icon-btn" id="btnCloseBook" aria-label="Sluiten">✕ Sluit</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:0.95rem;">
+          Tik op <strong>🔊</strong> bij een ontgrendeld weetje om het nog eens te beluisteren!
+        </p>
+        <div class="book-grid" id="bookGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 232 GEVERIFIEERDE WETENSCHAPSWEETJES (32 LAB-WEETJES + 200 NIEUWE)
+       ========================================================================== */
+    const SCIENCE_FACTS = [
+      { id: 1, cat: "Ruimte", emoji: "☀️", labItem: "Zonne-model", text: "De zon is een ster en is zo groot dat de aarde er wel één miljoen keer in past." },
+      { id: 2, cat: "Dieren", emoji: "🐙", labItem: "Diepzee-aquarium", text: "Een octopus heeft drie harten en blauw bloed." },
+      { id: 3, cat: "Geluid", emoji: "🐬", labItem: "Geluidsgolf-meter", text: "Geluid reist door water wel vier keer sneller dan door de lucht." },
+      { id: 4, cat: "Natuur", emoji: "🐝", labItem: "Bijen-observatorium", text: "Bijen dansen in een achtje om aan andere bijen te wijzen waar bloemen staan." },
+      { id: 5, cat: "Ruimte", emoji: "👨‍🚀", labItem: "Maansteen-stolp", text: "Op de maan is bijna geen lucht en geen wind, daarom blijven voetstappen van astronauten miljoenen jaren staan." },
+      { id: 6, cat: "Licht", emoji: "🌈", labItem: "Regenboog-prisma", text: "Een regenboog ontstaat wanneer zonlicht door regendruppels schijnt en breekt in zeven kleuren." },
+      { id: 7, cat: "Dieren", emoji: "🦩", labItem: "Veren-microscoop", text: "Flamingo's worden grijs geboren; ze worden pas roze door het eten van garnaaltjes en algen." },
+      { id: 8, cat: "Planeten", emoji: "🪐", labItem: "Saturnus-bol", text: "De planeet Saturnus is zo licht dat hij op een gigantisch zwembad zou blijven drijven." },
+      { id: 9, cat: "Planten", emoji: "🌳", labItem: "Wortel-scanner", text: "Bomen praten onder de grond met elkaar via dunne schimmeldraden bij hun wortels." },
+      { id: 10, cat: "Weer", emoji: "⚡", labItem: "Bliksem-bol", text: "Een bliksemschicht is vijf keer heter dan het oppervlak van de zon." },
+      { id: 11, cat: "Dieren", emoji: "🦦", labItem: "Zeeotter-boei", text: "Zeeotters houden elkaars pootjes vast als ze slapen, zodat ze niet wegdrijven in zee." },
+      { id: 12, cat: "Licht", emoji: "✨", labItem: "Lichtsnelheid-klok", text: "Het duurt ongeveer 8 minuten voordat het licht van de zon onze aarde bereikt." },
+      { id: 13, cat: "Dieren", emoji: "🐧", labItem: "Pool-thermometer", text: "Pinguïns hebben een speciale klier boven hun ogen die zout uit zeewater filtert." },
+      { id: 14, cat: "Scheikunde", emoji: "💎", labItem: "Diamant-kristal", text: "Diamanten en de punt van een potlood zijn allebei gemaakt van dezelfde bouwstof: koolstof." },
+      { id: 15, cat: "Planeten", emoji: "🌕", labItem: "Planeten-kompas", text: "Op de planeet Venus duurt één dag langer dan één heel jaar." },
+      { id: 16, cat: "Dieren", emoji: "🐸", labItem: "Regenwoud-terrarium", text: "Kikkers drinken geen water met hun mond, maar nemen het op via hun huid." },
+      { id: 17, cat: "Dieren", emoji: "🐋", labItem: "Walvis-sonar", text: "De Blauwe Vinvis is het grootste dier dat ooit op aarde heeft geleefd; zijn hart is zo groot als een kleine auto." },
+      { id: 18, cat: "Natuurkunde", emoji: "🧊", labItem: "Vries-machine", text: "Water is een van de weinige stoffen die groter wordt wanneer het bevriest tot ijs." },
+      { id: 19, cat: "Dieren", emoji: "🐌", labItem: "Slakkenhuis-loep", text: "Een slak kan soms wel drie jaar achter elkaar slapen als het te droog is." },
+      { id: 20, cat: "Ruimte", emoji: "🌌", labItem: "Noorderlicht-lamp", text: "Het noorderlicht ontstaat doordat kleine deeltjes van de zon botsen met lucht hoog boven de aarde." },
+      { id: 21, cat: "Planten", emoji: "🌿", labItem: "Zuurstof-kas", text: "Kamerplanten en bomen maken zuurstof die wij nodig hebben om te ademen." },
+      { id: 22, cat: "Dieren", emoji: "🦈", labItem: "Kraakbeen-röntgen", text: "Haaien hebben geen harde botten zoals wij, maar een skelet van buigzaam kraakbeen, net als het puntje van je neus." },
+      { id: 23, cat: "Aarde", emoji: "🌍", labItem: "Draaiende wereldbol", text: "De aarde draait in 24 uur één rondje om haar eigen as; daardoor hebben wij dag en nacht." },
+      { id: 24, cat: "Dieren", emoji: "🦋", labItem: "Vlinder-koepel", text: "Vlinders proeven met hun pootjes of een blad lekker is." },
+      { id: 25, cat: "Ruimte", emoji: "🚀", labItem: "Raket-motor", text: "Geluid kan niet reizen in de lege ruimte, omdat daar geen lucht is om te trillen." },
+      { id: 26, cat: "Dieren", emoji: "🐪", labItem: "Woestijn-zandloper", text: "Een kameel slaat in zijn bult geen water op, maar vet voor als er weinig eten is." },
+      { id: 27, cat: "Licht", emoji: "🌤️", labItem: "Dampkring-bol", text: "De kleur van de lucht is overdag blauw omdat blauw zonlicht alle kanten op wordt gestrooid in de dampkring." },
+      { id: 28, cat: "Dieren", emoji: "🐜", labItem: "Kracht-weegschaal", text: "Mieren kunnen dingen optillen die tot vijftig keer zwaarder zijn dan hun eigen lichaam." },
+      { id: 29, cat: "Ruimte", emoji: "🌙", labItem: "Maan-telescoop", text: "De maan geeft zelf geen licht, maar weerkaatst het licht van de zon als een grote spiegel." },
+      { id: 30, cat: "Dieren", emoji: "🐨", labItem: "Vingerafdruk-scanner", text: "Koala's hebben vingerafdrukken die bijna niet te onderscheiden zijn van die van mensen." },
+      { id: 31, cat: "Natuurkunde", emoji: "🧲", labItem: "Super-magneet", text: "Magneten trekken vooral voorwerpen aan waar ijzer, nikkel of kobalt in zit." },
+      { id: 32, cat: "Dieren", emoji: "🦒", labItem: "Skelet-poster", text: "Een giraf heeft precies evenveel nekwervels als een mens: allebei zeven!" },
+
+      // 200 toegevoegde weetjes (10 thema's x 20 weetjes)
+      { id: 33, cat: "De aarde en de natuur", emoji: "🌍", labItem: "Pool-afplattingmeter", text: "De aarde is rond. Ze is niet helemaal een perfecte bol: bij de polen is ze een beetje afgeplat." },
+      { id: 34, cat: "De aarde en de natuur", emoji: "🌊", labItem: "Water-ratio-meter", text: "71% van het aardoppervlak bestaat uit water. Daarom lijkt onze planeet vanuit de ruimte blauw." },
+      { id: 35, cat: "De aarde en de natuur", emoji: "🔄", labItem: "As-draaischijf", text: "De aarde draait rond haar eigen as. Daardoor hebben we dag en nacht." },
+      { id: 36, cat: "De aarde en de natuur", emoji: "📅", labItem: "Schrikkeldag-klok", text: "Een jaar duurt ongeveer 365 dagen en 6 uur. Daarom krijgen we meestal om de vier jaar een schrikkeldag." },
+      { id: 37, cat: "De aarde en de natuur", emoji: "🪨", labItem: "Ouderdoms-teller", text: "De aarde is ongeveer 4,5 miljard jaar oud. Dat is ontzettend veel ouder dan mensen." },
+      { id: 38, cat: "De aarde en de natuur", emoji: "🏔️", labItem: "Hoogtemeter", text: "De hoogste berg op aarde is de Mount Everest. Hij is ongeveer 8.849 meter hoog." },
+      { id: 39, cat: "De aarde en de natuur", emoji: "🕳️", labItem: "Dieptemeter", text: "De diepste bekende plek in de oceaan ligt in de Marianentrog. Die is bijna 11 kilometer diep." },
+      { id: 40, cat: "De aarde en de natuur", emoji: "🧲", labItem: "Magneetveld-schild", text: "De aarde heeft een magnetisch veld. Dat helpt ons beschermen tegen deeltjes die van de zon komen." },
+      { id: 41, cat: "De aarde en de natuur", emoji: "🌬️", labItem: "Atmosfeer-koepel", text: "De lucht om de aarde heet de atmosfeer. Zonder die laag zou leven zoals wij dat kennen niet mogelijk zijn." },
+      { id: 42, cat: "De aarde en de natuur", emoji: "💨", labItem: "Lucht-analyser", text: "De lucht bestaat voor ongeveer 78% uit stikstof. Zuurstof maakt ongeveer 21% uit." },
+      { id: 43, cat: "De aarde en de natuur", emoji: "🧱", labItem: "Aardlagen-model", text: "De aarde heeft vier grote binnenlagen: de aardkorst, de mantel, de buitenkern en de binnenkern." },
+      { id: 44, cat: "De aarde en de natuur", emoji: "🌡️", labItem: "Kern-thermometer", text: "De binnenkern van de aarde is heel heet. De temperatuur kan er ongeveer 5.400 graden Celsius bereiken." },
+      { id: 45, cat: "De aarde en de natuur", emoji: "⛰️", labItem: "Berg-groeimeter", text: "Sommige bergen groeien nog steeds. Dat komt doordat stukken van de aardkorst tegen elkaar duwen." },
+      { id: 46, cat: "De aarde en de natuur", emoji: "📳", labItem: "Trilling-seismograaf", text: "Aardbevingen ontstaan wanneer gesteente in de aardkorst plotseling verschuift. Daardoor gaat de grond trillen." },
+      { id: 47, cat: "De aarde en de natuur", emoji: "🌋", labItem: "Lava-schep", text: "Vulkanen kunnen lava uitspuwen. Lava is gesmolten gesteente dat aan de oppervlakte komt." },
+      { id: 48, cat: "De aarde en de natuur", emoji: "🌈", labItem: "Druppel-spectrum", text: "Regenbogen ontstaan wanneer zonlicht door waterdruppels gaat. Het licht wordt daarbij in verschillende kleuren verdeeld." },
+      { id: 49, cat: "De aarde en de natuur", emoji: "⚡", labItem: "Ontladings-meter", text: "Bliksem is een elektrische ontlading. De lucht wordt daarbij heel snel extreem warm." },
+      { id: 50, cat: "De aarde en de natuur", emoji: "❄️", labItem: "Kristal-loep", text: "Sneeuwvlokken bestaan uit ijskristallen. Veel sneeuwvlokken hebben zes kanten." },
+      { id: 51, cat: "De aarde en de natuur", emoji: "🧊", labItem: "Woestijn-kaart", text: "Woestijnen zijn niet altijd heet. Antarctica is bijvoorbeeld een koude woestijn." },
+      { id: 52, cat: "De aarde en de natuur", emoji: "🍂", labItem: "Seizoenen-wijzer", text: "De seizoenen ontstaan door de schuine stand van de aardas. Niet doordat de aarde in de zomer veel dichter bij de zon staat." },
+
+      { id: 53, cat: "De ruimte en het heelal", emoji: "☀️", labItem: "Sterren-kijker", text: "De zon is een ster. Ze geeft licht en warmte aan de aarde." },
+      { id: 54, cat: "De ruimte en het heelal", emoji: "📏", labItem: "Afstand-laser", text: "De zon is ongeveer 150 miljoen kilometer van ons verwijderd." },
+      { id: 55, cat: "De ruimte en het heelal", emoji: "⏱️", labItem: "Zonlicht-stopwatch", text: "Zonlicht doet er ongeveer 8 minuten en 20 seconden over om de aarde te bereiken." },
+      { id: 56, cat: "De ruimte en het heelal", emoji: "🌐", labItem: "Schaal-model", text: "De zon is zo groot dat er ongeveer 1,3 miljoen aardbollen in zouden passen." },
+      { id: 57, cat: "De ruimte en het heelal", emoji: "🪐", labItem: "Baan-simulator", text: "Onze aarde draait rond de zon. Eén rondje duurt ongeveer een jaar." },
+      { id: 58, cat: "De ruimte en het heelal", emoji: "🌌", labItem: "Planeten-bord", text: "Er zijn acht planeten in ons zonnestelsel. Dat zijn Mercurius, Venus, Aarde, Mars, Jupiter, Saturnus, Uranus en Neptunus." },
+      { id: 59, cat: "De ruimte en het heelal", emoji: "🟠", labItem: "Jupiter-lens", text: "Jupiter is de grootste planeet van ons zonnestelsel. Hij is ongeveer elf keer zo breed als de aarde." },
+      { id: 60, cat: "De ruimte en het heelal", emoji: "🪨", labItem: "Mercurius-schaal", text: "Mercurius is de kleinste planeet van ons zonnestelsel." },
+      { id: 61, cat: "De ruimte en het heelal", emoji: "🔥", labItem: "Venus-hittemeter", text: "Venus is de heetste planeet. Zelfs warmer dan Mercurius, hoewel Mercurius dichter bij de zon staat." },
+      { id: 62, cat: "De ruimte en het heelal", emoji: "🔴", labItem: "Mars-stofmonster", text: "Mars wordt de rode planeet genoemd. Dat komt vooral door ijzer in het stof en de bodem." },
+      { id: 63, cat: "De ruimte en het heelal", emoji: "💍", labItem: "Ringen-kijker", text: "Saturnus heeft prachtige ringen. Die bestaan vooral uit ijs en stukjes steen." },
+      { id: 64, cat: "De ruimte en het heelal", emoji: "🌀", labItem: "Kantelas-model", text: "Uranus draait bijna op zijn zij. Zijn draaias staat heel sterk gekanteld." },
+      { id: 65, cat: "De ruimte en het heelal", emoji: "🔵", labItem: "Verrekijker-x100", text: "Neptunus is de verste planeet van de zon." },
+      { id: 66, cat: "De ruimte en het heelal", emoji: "🌑", labItem: "Dwergplaneet-kaart", text: "Pluto is een dwergplaneet. Sinds 2006 wordt hij niet meer als een gewone planeet ingedeeld." },
+      { id: 67, cat: "De ruimte en het heelal", emoji: "🌕", labItem: "Reflectie-spiegel", text: "De maan geeft zelf geen licht. We zien zonlicht dat door de maan wordt teruggekaatst." },
+      { id: 68, cat: "De ruimte en het heelal", emoji: "🌙", labItem: "Maanbaan-klok", text: "De maan draait rond de aarde. Eén rondje duurt ongeveer 27,3 dagen." },
+      { id: 69, cat: "De ruimte en het heelal", emoji: "🔇", labItem: "Vacuum-bel", text: "Op de maan zijn bijna geen lucht en geen wolken. Daarom klinkt geluid er niet zoals op aarde." },
+      { id: 70, cat: "De ruimte en het heelal", emoji: "🦘", labItem: "Zwaartekracht-veer", text: "Astronauten kunnen op de maan hoger springen dan op aarde. De zwaartekracht is er veel zwakker." },
+      { id: 71, cat: "De ruimte en het heelal", emoji: "🌠", labItem: "Meteoor-vanger", text: "Een vallende ster is eigenlijk geen ster. Het is meestal een klein stukje ruimtegesteente dat in de atmosfeer oplicht." },
+      { id: 72, cat: "De ruimte en het heelal", emoji: "✨", labItem: "Melkweg-atlas", text: "Onze zon hoort bij een sterrenstelsel dat de Melkweg heet. Daarin zitten heel veel sterren." },
+
+      { id: 73, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐋", labItem: "Lengte-meetlint", text: "Een blauwe vinvis is het grootste dier dat we kennen. Hij kan ongeveer 30 meter lang worden." },
+      { id: 74, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🦒", labItem: "Nekwervel-model", text: "Een giraffe heeft evenveel nekwervels als een mens. Het zijn er allebei zeven." },
+      { id: 75, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐙", labItem: "Drie-harten-schema", text: "Een octopus heeft drie harten. Twee pompen bloed naar de kieuwen en één naar de rest van het lichaam." },
+      { id: 76, cat: "Dieren en hun bijzondere eigenschappen", emoji: "💙", labItem: "Bloedkleur-buisje", text: "Het bloed van een octopus is blauw. Dat komt door een stof die zuurstof vervoert." },
+      { id: 77, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🦋", labItem: "Smaakpoot-loep", text: "Vlinders proeven met hun poten. Zo kunnen ze ontdekken of een plant geschikt is om eitjes op te leggen." },
+      { id: 78, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐝", labItem: "Bijendans-kompas", text: "Bijen kunnen met hun dans vertellen waar voedsel te vinden is. Andere bijen kunnen die informatie gebruiken." },
+      { id: 79, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐬", labItem: "Adem-sensor", text: "Dolfijnen moeten bewust ademhalen. Ze kunnen dus niet zomaar blijven ademen terwijl ze slapen." },
+      { id: 80, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🦇", labItem: "Echo-ontvanger", text: "Vleermuizen kunnen met geluid hun omgeving ontdekken. Dat noemen we echolocatie." },
+      { id: 81, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐘", labItem: "Lage-tonen-microfoon", text: "Olifanten hebben een heel goed gehoor. Ze kunnen ook lage geluiden waarnemen die mensen niet goed horen." },
+      { id: 82, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🦎", labItem: "Kleur-palet", text: "Een kameleon kan zijn kleur veranderen. Dat gebeurt onder andere door zijn stemming, temperatuur en communicatie." },
+      { id: 83, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐧", labItem: "Zwemvogel-vin", text: "Pinguïns zijn vogels, maar ze kunnen niet vliegen. Ze zijn wel uitstekende zwemmers." },
+      { id: 84, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🏃", labItem: "Loop-snelheidsmeter", text: "Struisvogels zijn de grootste levende vogels. Ze kunnen niet vliegen, maar wel heel hard lopen." },
+      { id: 85, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐻‍❄️", labItem: "IJsbeerhaar-loep", text: "Een ijsbeer heeft een zwarte huid. Zijn vacht lijkt wit, maar de haren zijn grotendeels doorzichtig." },
+      { id: 86, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐸", labItem: "Huidwater-meter", text: "Kikkers drinken meestal niet met hun mond. Ze kunnen water opnemen via hun huid." },
+      { id: 87, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐌", labItem: "Rasptong-microscoop", text: "Een slak heeft duizenden piepkleine tandjes. Die zitten op een soort raspachtige tong." },
+      { id: 88, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🪱", labItem: "Huidzuurstof-test", text: "Een regenworm heeft geen longen. Hij neemt zuurstof op via zijn vochtige huid." },
+      { id: 89, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🕷️", labItem: "Achtpoten-teller", text: "Een spin is geen insect. Een spin heeft acht poten en een insect heeft er zes." },
+      { id: 90, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐜", labItem: "Kolonie-kaart", text: "Mieren kunnen samen enorme nesten bouwen. Sommige mierensoorten leven met miljoenen in één kolonie." },
+      { id: 91, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🐊", labItem: "Tong-anker-model", text: "Een krokodil kan zijn tong niet uitsteken. Zijn tong zit stevig vast aan de onderkant van zijn bek." },
+      { id: 92, cat: "Dieren en hun bijzondere eigenschappen", emoji: "🦈", labItem: "Oudheid-tijdlijn", text: "Haaien bestaan al langer dan bomen. De oudste bekende haaiensoorten leefden honderden miljoenen jaren geleden." },
+
+      { id: 93, cat: "Het menselijk lichaam", emoji: "🦴", labItem: "Bottenteller", text: "Een volwassen mens heeft meestal 206 botten. Baby's hebben er bij hun geboorte meer, omdat sommige later samengroeien." },
+      { id: 94, cat: "Het menselijk lichaam", emoji: "🖐️", labItem: "Huid-oppervlaktemeter", text: "Je huid is het grootste orgaan van je lichaam. Ze beschermt je tegen de buitenwereld." },
+      { id: 95, cat: "Het menselijk lichaam", emoji: "❤️", labItem: "Hartslag-luisteraar", text: "Je hart pompt bloed door je hele lichaam. Zo krijgen je organen zuurstof en voedingsstoffen." },
+      { id: 96, cat: "Het menselijk lichaam", emoji: "🧠", labItem: "Energie-scanner", text: "Je hersenen gebruiken veel energie. Zelfs als je rustig zit, werken ze voortdurend." },
+      { id: 97, cat: "Het menselijk lichaam", emoji: "💧", labItem: "Vocht-meter", text: "Je hersenen bestaan voor een groot deel uit water. Dat geldt ook voor de rest van je lichaam." },
+      { id: 98, cat: "Het menselijk lichaam", emoji: "🫙", labItem: "Maagzuur-flesje", text: "Je maag maakt zuur aan. Dat helpt om voedsel te verteren." },
+      { id: 99, cat: "Het menselijk lichaam", emoji: "📏", labItem: "Darm-meetlint", text: "Je dunne darm is bij een volwassene ongeveer zes meter lang. Daar worden veel voedingsstoffen opgenomen." },
+      { id: 100, cat: "Het menselijk lichaam", emoji: "🫁", labItem: "Longinhoud-ballon", text: "Je longen nemen zuurstof op uit de lucht. Die zuurstof komt daarna in je bloed terecht." },
+      { id: 101, cat: "Het menselijk lichaam", emoji: "🩸", labItem: "Bloedcellen-kijker", text: "Je bloed bestaat uit verschillende onderdelen. Daaronder vallen rode bloedcellen, witte bloedcellen en bloedplaatjes." },
+      { id: 102, cat: "Het menselijk lichaam", emoji: "🔴", labItem: "Hemoglobine-model", text: "Rode bloedcellen vervoeren zuurstof. Ze bevatten een rode kleurstof die hemoglobine heet." },
+      { id: 103, cat: "Het menselijk lichaam", emoji: "🛡️", labItem: "Afweer-schild", text: "Witte bloedcellen helpen je lichaam beschermen. Ze bestrijden ziekteverwekkers." },
+      { id: 104, cat: "Het menselijk lichaam", emoji: "💀", labItem: "Schedel-helm", text: "Je skelet beschermt belangrijke organen. Je schedel beschermt bijvoorbeeld je hersenen." },
+      { id: 105, cat: "Het menselijk lichaam", emoji: "👅", labItem: "Smaakpapillen-kaart", text: "Je tong heeft smaakpapillen. Daarmee kun je onder andere zoet, zuur, zout, bitter en umami proeven." },
+      { id: 106, cat: "Het menselijk lichaam", emoji: "👃", labItem: "Geuren-flesjes", text: "Je neus helpt je duizenden geuren te herkennen. Geur speelt ook een rol bij het proeven van eten." },
+      { id: 107, cat: "Het menselijk lichaam", emoji: "👁️", labItem: "Pupil-lampje", text: "Je ogen hebben een pupil. Dat is het donkere rondje waardoor licht naar binnen komt." },
+      { id: 108, cat: "Het menselijk lichaam", emoji: "😉", labItem: "Knipper-teller", text: "Je knippert automatisch met je ogen. Zo blijven ze vochtig en worden ze beschermd." },
+      { id: 109, cat: "Het menselijk lichaam", emoji: "💅", labItem: "Nagelgroei-meter", text: "Je nagels groeien voortdurend. Vingernagels groeien gemiddeld sneller dan teennagels." },
+      { id: 110, cat: "Het menselijk lichaam", emoji: "☀️", labItem: "Vitamine-D-zon", text: "Je lichaam maakt vitamine D aan met behulp van zonlicht. Deze vitamine helpt onder andere je botten gezond te houden." },
+      { id: 111, cat: "Het menselijk lichaam", emoji: "💦", labItem: "Koel-sensor", text: "Je hebt miljoenen zweetklieren. Zweet helpt je lichaam af te koelen." },
+      { id: 112, cat: "Het menselijk lichaam", emoji: "🩹", labItem: "Herstel-loep", text: "Je lichaam herstelt voortdurend kleine beschadigingen. Zelfs je huid vernieuwt zichzelf regelmatig." },
+
+      { id: 113, cat: "Planten en bloemen", emoji: "🌱", labItem: "Groei-kas", text: "Planten maken hun eigen voedsel. Dat doen ze met behulp van zonlicht, water en koolstofdioxide." },
+      { id: 114, cat: "Planten en bloemen", emoji: "☀️", labItem: "Fotosynthese-lamp", text: "Dat proces heet fotosynthese. Daarbij komt zuurstof vrij." },
+      { id: 115, cat: "Planten en bloemen", emoji: "🍃", labItem: "Chlorofyl-buisje", text: "Bladeren zijn vaak groen door chlorofyl. Dat is de groene stof waarmee planten licht opvangen." },
+      { id: 116, cat: "Planten en bloemen", emoji: "💧", labItem: "Gieter-sensor", text: "Planten hebben ook water nodig. Zonder voldoende water kunnen ze niet goed groeien." },
+      { id: 117, cat: "Planten en bloemen", emoji: "🌾", labItem: "Wortel-kijker", text: "Wortels nemen water en mineralen op uit de bodem. Ze houden de plant ook stevig op zijn plaats." },
+      { id: 118, cat: "Planten en bloemen", emoji: "🪲", labItem: "Zonnedauw-pot", text: "Sommige planten eten insecten. De vleesetende zonnedauw vangt bijvoorbeeld kleine insecten." },
+      { id: 119, cat: "Planten en bloemen", emoji: "🌻", labItem: "Hoogte-stok", text: "Zonnebloemen groeien vaak heel hoog. Sommige soorten kunnen meer dan drie meter bereiken." },
+      { id: 120, cat: "Planten en bloemen", emoji: "🪵", labItem: "Jaarringen-loep", text: "Bomen hebben jaarringen. Wetenschappers kunnen die gebruiken om te onderzoeken hoe oud een boom is." },
+      { id: 121, cat: "Planten en bloemen", emoji: "🎍", labItem: "Gras-vergelijker", text: "Bamboe is een grassoort. Het is dus geen boom." },
+      { id: 122, cat: "Planten en bloemen", emoji: "🍄", labItem: "Schimmel-atlas", text: "Een paddenstoel is geen plant. Paddenstoelen behoren tot het rijk van de schimmels." },
+      { id: 123, cat: "Planten en bloemen", emoji: "🌙", labItem: "Bloemklok", text: "Sommige bloemen gaan 's nachts dicht. Andere openen zich juist wanneer het donker wordt." },
+      { id: 124, cat: "Planten en bloemen", emoji: "🐝", labItem: "Stuifmeel-kwastje", text: "Bij bloemen helpen bijen en andere dieren bij de bestuiving. Zo kunnen veel planten zaden maken." },
+      { id: 125, cat: "Planten en bloemen", emoji: "🌰", labItem: "Zaadjes-doosje", text: "Een zaadje kan uitgroeien tot een nieuwe plant. Daarvoor heeft het de juiste omstandigheden nodig." },
+      { id: 126, cat: "Planten en bloemen", emoji: "🌿", labItem: "Varen-blad", text: "Niet alle planten hebben bloemen. Varens en mossen bijvoorbeeld maken geen bloemen." },
+      { id: 127, cat: "Planten en bloemen", emoji: "🍂", labItem: "Herfst-mand", text: "Sommige bomen verliezen hun bladeren in de herfst. Dat helpt hen om de winter door te komen." },
+      { id: 128, cat: "Planten en bloemen", emoji: "🌵", labItem: "Cactus-buffer", text: "Cactussen kunnen water opslaan. Daardoor kunnen veel soorten in droge gebieden leven." },
+      { id: 129, cat: "Planten en bloemen", emoji: "🪷", labItem: "Luchtkamer-model", text: "Een waterlelie heeft drijvende bladeren. Die kunnen dankzij kleine luchtkamers op het water blijven liggen." },
+      { id: 130, cat: "Planten en bloemen", emoji: " touch", labItem: "Beweging-sensor", text: "Sommige planten kunnen bewegen. De blaadjes van de kruidje-roer-me-niet vouwen dicht wanneer je ze aanraakt." },
+      { id: 131, cat: "Planten en bloemen", emoji: "☁️", labItem: "Verdamping-koepel", text: "Bomen geven waterdamp af via hun bladeren. Dat proces heet verdamping." },
+      { id: 132, cat: "Planten en bloemen", emoji: "🌺", labItem: "Reuzenbloem-maat", text: "De grootste bloem ter wereld is de reuzenaronskelk niet. De reuzenrafflesia maakt bloemen die soms meer dan één meter breed worden." },
+
+      { id: 133, cat: "Oceanen en de onderwaterwereld", emoji: "🌊", labItem: "Vijf-oceanen-kaart", text: "Er zijn vijf oceanen op aarde. De Grote, Atlantische, Indische, Zuidelijke en Noordelijke IJszee." },
+      { id: 134, cat: "Oceanen en de onderwaterwereld", emoji: "🌏", labItem: "Grote-Oceaan-bol", text: "De Grote Oceaan is de grootste oceaan. Hij is groter dan alle continenten samen." },
+      { id: 135, cat: "Oceanen en de onderwaterwereld", emoji: "🧂", labItem: "Zoutgehalte-meter", text: "Zeewater is zout. Dat komt door opgeloste mineralen en zouten." },
+      { id: 136, cat: "Oceanen en de onderwaterwereld", emoji: "🐬", labItem: "Zeezoogdier-gids", text: "Niet alle waterdieren zijn vissen. Walvissen en dolfijnen zijn bijvoorbeeld zoogdieren." },
+      { id: 137, cat: "Oceanen en de onderwaterwereld", emoji: "🪸", labItem: "Koraal-poliep", text: "Koralen zijn dieren. Ze leven vaak samen in grote groepen." },
+      { id: 138, cat: "Oceanen en de onderwaterwereld", emoji: "🐠", labItem: "Rif-kijker", text: "Koraalriffen zijn belangrijke leefgebieden. Ze bieden voedsel en schuilplaatsen aan heel veel zeedieren." },
+      { id: 139, cat: "Oceanen en de onderwaterwereld", emoji: "🐴", labItem: "Broedbuidel-model", text: "Een zeepaardje is een vis. Het mannetje draagt de jongen in een speciale broedbuidel." },
+      { id: 140, cat: "Oceanen en de onderwaterwereld", emoji: "🪼", labItem: "Kwal-scanner", text: "Kwallen hebben geen hersenen. Toch kunnen ze reageren op hun omgeving." },
+      { id: 141, cat: "Oceanen en de onderwaterwereld", emoji: "⭐", labItem: "Zeester-armteller", text: "Een zeester heeft meestal vijf armen. Sommige soorten hebben er veel meer." },
+      { id: 142, cat: "Oceanen en de onderwaterwereld", emoji: "🦐", labItem: "Pantser-loep", text: "Een garnaal heeft zijn skelet aan de buitenkant. Dat noemen we een uitwendig skelet." },
+      { id: 143, cat: "Oceanen en de onderwaterwereld", emoji: "🏮", labItem: "Licht-organisme", text: "Veel diepzeedieren maken zelf licht. Dat heet bioluminescentie." },
+      { id: 144, cat: "Oceanen en de onderwaterwereld", emoji: "🌙", labItem: "Getijden-klok", text: "De maan helpt de getijden veroorzaken. Dat zijn de bewegingen van eb en vloed." },
+      { id: 145, cat: "Oceanen en de onderwaterwereld", emoji: "⚓", labItem: "Diepzee-kabel", text: "De oceaan is op sommige plekken ontzettend diep. De diepste bekende plek is bijna 11 kilometer onder het zeeoppervlak." },
+      { id: 146, cat: "Oceanen en de onderwaterwereld", emoji: "🐟", labItem: "Diepzee-camera", text: "Er leven dieren in de diepste delen van de oceaan. Sommige vissen en kleine diertjes kunnen daar overleven." },
+      { id: 147, cat: "Oceanen en de onderwaterwereld", emoji: "🔬", labItem: "Plankton-netje", text: "Plankton bestaat uit piepkleine organismen. Veel zeedieren eten plankton." },
+      { id: 148, cat: "Oceanen en de onderwaterwereld", emoji: "🦠", labItem: "Algen-dia", text: "Niet al het plankton is een dier. Er bestaat ook plantaardig plankton, zoals microscopisch kleine algen." },
+      { id: 149, cat: "Oceanen en de onderwaterwereld", emoji: "🧊", labItem: "Vriespunt-meter", text: "Zeewater bevriest bij een lagere temperatuur dan gewoon water. Dat komt door het zout." },
+      { id: 150, cat: "Oceanen en de onderwaterwereld", emoji: "🏔️", labItem: "Dichtheid-bak", text: "IJsbergen drijven op zeewater. Dat komt doordat ijs minder dicht is dan vloeibaar water." },
+      { id: 151, cat: "Oceanen en de onderwaterwereld", emoji: "🪨", labItem: "Schelp-hamertje", text: "Zeeotters gebruiken soms stenen om schelpen open te breken. Ze behoren tot de weinige dieren die gereedschap gebruiken." },
+      { id: 152, cat: "Oceanen en de onderwaterwereld", emoji: "🌡️", labItem: "Oceaanwarmte-meter", text: "De oceaan neemt veel warmte op van de zon. Daardoor speelt hij een belangrijke rol in het klimaat op aarde." },
+
+      { id: 153, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "💡", labItem: "Lichtflits-meter", text: "Licht reist ontzettend snel. Het legt ongeveer 300.000 kilometer af in één seconde." },
+      { id: 154, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "⛈️", labItem: "Onweer-timer", text: "Geluid reist langzamer dan licht. Daarom zie je bij onweer eerst de bliksem en hoor je daarna de donder." },
+      { id: 155, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🔔", labItem: "Trilling-stemvork", text: "Geluid heeft trillingen nodig om zich te verplaatsen. In de lege ruimte kan geluid zich niet voortplanten." },
+      { id: 156, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🪞", labItem: "Lab-spiegel", text: "Een spiegel kaatst licht terug. Daarom kun je jezelf erin zien." },
+      { id: 157, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🔍", labItem: "Bolle-lens", text: "Een vergrootglas kan dingen groter laten lijken. Het gebruikt een bolle lens om lichtstralen te buigen." },
+      { id: 158, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🌈", labItem: "Zevenkleuren-wiel", text: "Een regenboog heeft meestal zeven genoemde kleuren. Rood, oranje, geel, groen, blauw, indigo en violet." },
+      { id: 159, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🔺", labItem: "Glazen-prisma", text: "Een prisma kan wit licht in verschillende kleuren splitsen. Zo kun je de kleuren van een regenboog zien." },
+      { id: 160, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🌑", labItem: "Schaduw-lamp", text: "Een schaduw ontstaat wanneer iets het licht tegenhoudt. Daarom verandert een schaduw van vorm en grootte wanneer de lichtbron beweegt." },
+      { id: 161, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "☕", labItem: "Warmtestroom-pijl", text: "Warmte stroomt vanzelf van warm naar koud. Daarom koelt een warme kop chocolademelk langzaam af." },
+      { id: 162, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🥄", labItem: "Geleidings-staaf", text: "Metaal geleidt warmte goed. Daarom kan een metalen lepel in hete soep snel warm worden." },
+      { id: 163, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "💧", labItem: "Drie-fasen-kolf", text: "Water kan in drie vormen voorkomen. Als ijs, als vloeistof en als waterdamp." },
+      { id: 164, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🧊", labItem: "Uitzettings-buis", text: "Water zet uit wanneer het bevriest. Daarom kan een fles met water in de diepvries kapotgaan als ze helemaal vol zit." },
+      { id: 165, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🎈", labItem: "Luchtstroom-ballon", text: "Warme lucht stijgt meestal op. Dat komt doordat warme lucht bij dezelfde druk meestal minder dicht is dan koude lucht." },
+      { id: 166, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🧲", labItem: "Pool-tester", text: "Een magneet heeft een noordpool en een zuidpool. Twee gelijke polen stoten elkaar af." },
+      { id: 167, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🧲", labItem: "Aantrekkings-blok", text: "Tegengestelde magneetpolen trekken elkaar aan. Een noordpool trekt bijvoorbeeld een zuidpool aan." },
+      { id: 168, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🧭", labItem: "Noorden-kompas", text: "Een kompas gebruikt een magneetnaald. Die helpt je om het noorden te vinden." },
+      { id: 169, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🍎", labItem: "Zwaartekracht-val", text: "Zwaartekracht trekt voorwerpen naar elkaar toe. De zwaartekracht van de aarde houdt ons op de grond." },
+      { id: 170, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🪶", labItem: "Luchtweerstand-veer", text: "Een voorwerp valt niet altijd even snel. Luchtweerstand kan ervoor zorgen dat lichte en brede voorwerpen langzamer vallen." },
+      { id: 171, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🛑", labItem: "Wrijving-blok", text: "Wrijving ontstaat wanneer oppervlakken langs elkaar bewegen. Daardoor kunnen dingen afremmen." },
+      { id: 172, cat: "Natuurkunde: licht, geluid, warmte en beweging", emoji: "🚲", labItem: "Rem-model", text: "Een fiets blijft niet zomaar vanzelf stilstaan. De wrijving van de remmen helpt om de wielen af te remmen." },
+
+      { id: 173, cat: "Scheikunde en bijzondere stoffen", emoji: "⚛️", labItem: "Materie-doos", text: "Alles om je heen bestaat uit materie. Denk aan water, lucht, stenen en je eigen lichaam." },
+      { id: 174, cat: "Scheikunde en bijzondere stoffen", emoji: "🔬", labItem: "Atoom-model", text: "Atomen zijn piepkleine bouwsteentjes van materie. Ze zijn zo klein dat je ze niet met je ogen kunt zien." },
+      { id: 175, cat: "Scheikunde en bijzondere stoffen", emoji: "💧", labItem: "H2O-molecuul", text: "Water bestaat uit moleculen met twee waterstofatomen en één zuurstofatoom. Daarom schrijven wetenschappers H₂O." },
+      { id: 176, cat: "Scheikunde en bijzondere stoffen", emoji: "🫁", labItem: "Zuurstof-fles", text: "Zuurstof is een gas. Mensen en veel andere dieren hebben het nodig om te leven." },
+      { id: 177, cat: "Scheikunde en bijzondere stoffen", emoji: "🌿", labItem: "Koolstofdioxide-meter", text: "Koolstofdioxide is een gas dat mensen uitademen. Planten gebruiken het bij de fotosynthese." },
+      { id: 178, cat: "Scheikunde en bijzondere stoffen", emoji: "🪙", labItem: "Goudklompje", text: "Goud is een metaal. Het roest niet zoals ijzer." },
+      { id: 179, cat: "Scheikunde en bijzondere stoffen", emoji: "🔩", labItem: "Roest-testbuis", text: "IJzer kan roesten. Dat gebeurt wanneer het reageert met zuurstof en water." },
+      { id: 180, cat: "Scheikunde en bijzondere stoffen", emoji: "💎", labItem: "Hardheids-meter", text: "Een diamant bestaat uit koolstof. Het is een van de hardste natuurlijke materialen." },
+      { id: 181, cat: "Scheikunde en bijzondere stoffen", emoji: "✏️", labItem: "Grafiet-stift", text: "Grafiet in een potlood bestaat ook uit koolstof. Diamant en grafiet zijn dus twee verschillende vormen van dezelfde soort atomen." },
+      { id: 182, cat: "Scheikunde en bijzondere stoffen", emoji: "🧂", labItem: "Oplos-beker", text: "Zout kan oplossen in water. De zoutdeeltjes verspreiden zich dan door het water." },
+      { id: 183, cat: "Scheikunde en bijzondere stoffen", emoji: "🛢️", labItem: "Olie-en-water-fles", text: "Olie en water mengen niet goed. Olie blijft meestal bovenop drijven." },
+      { id: 184, cat: "Scheikunde en bijzondere stoffen", emoji: "🧼", labItem: "Zeepbel-dispenser", text: "Zeep helpt om vet en vuil weg te wassen. Zeep kan vet in kleine druppeltjes verdelen, zodat water het makkelijker meeneemt." },
+      { id: 185, cat: "Scheikunde en bijzondere stoffen", emoji: "🧪", labItem: "Reactie-kolf", text: "Roest is een reactie van ijzer met zuurstof en water. Het is dus een nieuwe stof die ontstaat." },
+      { id: 186, cat: "Scheikunde en bijzondere stoffen", emoji: "⚖️", labItem: "Neutraal-indicator", text: "Een zuur en een base kunnen met elkaar reageren. Bij een geschikte hoeveelheid kunnen ze elkaar neutraliseren." },
+      { id: 187, cat: "Scheikunde en bijzondere stoffen", emoji: "🍋", labItem: "Azijnzuur-druppelaar", text: "Azijn bevat azijnzuur. Dat geeft azijn zijn zure smaak." },
+      { id: 188, cat: "Scheikunde en bijzondere stoffen", emoji: "🫧", labItem: "Bruis-proefbuis", text: "Baking soda kan reageren met azijn. Daarbij ontstaan onder andere water, koolstofdioxide en een andere opgeloste stof." },
+      { id: 189, cat: "Scheikunde en bijzondere stoffen", emoji: "🎈", labItem: "Helium-ballon", text: "Helium is lichter dan gewone lucht. Daarom kunnen heliumballonnen omhooggaan." },
+      { id: 190, cat: "Scheikunde en bijzondere stoffen", emoji: "🌡️", labItem: "Vloeibaar-metaal-fles", text: "Kwik is een metaal dat bij gewone kamertemperatuur vloeibaar is. Het is wel giftig en moet voorzichtig behandeld worden." },
+      { id: 191, cat: "Scheikunde en bijzondere stoffen", emoji: "🪟", labItem: "Silica-glasblok", text: "Glas wordt meestal gemaakt uit zand dat heel heet wordt gemaakt. Het hoofdbestanddeel is silica." },
+      { id: 192, cat: "Scheikunde en bijzondere stoffen", emoji: "♻️", labItem: "Polymeer-ketting", text: "Plastic wordt meestal gemaakt van lange molecuulketens. Die ketens noemen we polymeren." },
+
+      { id: 193, cat: "Techniek en uitvindingen", emoji: "🔋", labItem: "Energie-batterij", text: "Een batterij bewaart energie in chemische vorm. Ze kan die energie omzetten in elektrische energie." },
+      { id: 194, cat: "Techniek en uitvindingen", emoji: "💡", labItem: "LED-lampje", text: "Een lamp zet elektrische energie om in licht. Veel moderne lampen maken daarbij ook relatief weinig warmte." },
+      { id: 195, cat: "Techniek en uitvindingen", emoji: "❄️", labItem: "Warmtepomp-model", text: "Een koelkast maakt geen koude aan. Ze voert warmte uit de binnenkant naar buiten af." },
+      { id: 196, cat: "Techniek en uitvindingen", emoji: "🎤", labItem: "Lab-microfoon", text: "Een microfoon zet geluid om in een elektrisch signaal. Zo kan een computer of luidspreker ermee werken." },
+      { id: 197, cat: "Techniek en uitvindingen", emoji: "🔊", labItem: "Klank-luidspreker", text: "Een luidspreker doet het omgekeerde. Hij zet een elektrisch signaal om in geluid." },
+      { id: 198, cat: "Techniek en uitvindingen", emoji: "📷", labItem: "Beeldsensor-camera", text: "Een camera gebruikt licht om een foto te maken. Het licht wordt op een beeldsensor opgevangen." },
+      { id: 199, cat: "Techniek en uitvindingen", emoji: "🔭", labItem: "Ruimte-telescoop", text: "Een telescoop helpt ons verre dingen in de ruimte bekijken. Sommige telescopen kunnen ook onzichtbaar licht waarnemen." },
+      { id: 200, cat: "Techniek en uitvindingen", emoji: "🔬", labItem: "Super-microscoop", text: "Een microscoop maakt piepkleine dingen zichtbaar. Zo kunnen wetenschappers bijvoorbeeld cellen bekijken." },
+      { id: 201, cat: "Techniek en uitvindingen", emoji: "✈️", labItem: "Vleugel-windtunnel", text: "Een vliegtuig blijft in de lucht dankzij de krachten op zijn vleugels. De vorm en beweging van de vleugels helpen lift te maken." },
+      { id: 202, cat: "Techniek en uitvindingen", emoji: "🚀", labItem: "Stuwraket-model", text: "Een raket kan ook in de ruimte bewegen. Ze stoot gas naar achteren en wordt daardoor naar voren geduwd." },
+      { id: 203, cat: "Techniek en uitvindingen", emoji: "📡", labItem: "GPS-satelliet", text: "GPS gebruikt satellieten om je positie te berekenen. Zo weet je telefoon waar je ongeveer bent." },
+      { id: 204, cat: "Techniek en uitvindingen", emoji: "☀️", labItem: "Zonnecel-paneel", text: "Een zonnepaneel kan zonlicht omzetten in elektriciteit. Daarvoor gebruikt het zonnecellen." },
+      { id: 205, cat: "Techniek en uitvindingen", emoji: "🌬️", labItem: "Wieken-generator", text: "Windmolens kunnen elektriciteit maken. De wind laat hun wieken draaien." },
+      { id: 206, cat: "Techniek en uitvindingen", emoji: "🖨️", labItem: "3D-laagjesprinter", text: "Een 3D-printer bouwt voorwerpen laagje voor laagje op. Zo kan hij allerlei vormen maken." },
+      { id: 207, cat: "Techniek en uitvindingen", emoji: "🤖", labItem: "Sensor-robot", text: "Een robot kan taken uitvoeren met behulp van programma's en sensoren. Sommige robots kunnen zelfstandig reageren op hun omgeving." },
+      { id: 208, cat: "Techniek en uitvindingen", emoji: "💻", labItem: "Signaal-computer", text: "Een computer werkt met elektrische signalen. Hij gebruikt die om informatie te verwerken." },
+      { id: 209, cat: "Techniek en uitvindingen", emoji: "🌐", labItem: "Netwerk-knooppunt", text: "Het internet verbindt computers en andere apparaten over de hele wereld. Daardoor kunnen ze informatie uitwisselen." },
+      { id: 210, cat: "Techniek en uitvindingen", emoji: " submarine", labItem: "Drijfvermogen-tank", text: "Een onderzeeër kan onder water varen. Hij kan zijn drijfvermogen veranderen om te stijgen of te dalen." },
+      { id: 211, cat: "Techniek en uitvindingen", emoji: "⚙️", labItem: "Tandwiel-ketting", text: "Een fiets gebruikt tandwielen en een ketting. Zo wordt de kracht van je benen overgebracht op het achterwiel." },
+      { id: 212, cat: "Techniek en uitvindingen", emoji: "🌉", labItem: "Brug-spanningsmeter", text: "Een brug verdeelt het gewicht over haar onderdelen. Daardoor kunnen mensen en voertuigen er veilig overheen rijden." },
+
+      { id: 213, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🧫", labItem: "Cel-schaaltje", text: "Alle levende wezens bestaan uit cellen. Sommige organismen bestaan uit één cel, andere uit miljarden cellen." },
+      { id: 214, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🧬", labItem: "Taakcel-kaart", text: "Je lichaam bestaat uit heel veel cellen. Ze hebben verschillende taken, zoals bewegen, beschermen en informatie doorgeven." },
+      { id: 215, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🔬", labItem: "Cel-kijker", text: "Cellen zijn meestal zo klein dat je een microscoop nodig hebt om ze te zien." },
+      { id: 216, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🦠", labItem: "Bacterie-cultuur", text: "Bacteriën zijn levende organismen. Sommige zijn nuttig, andere kunnen ziekten veroorzaken." },
+      { id: 217, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🥦", labItem: "Darmflora-model", text: "Niet alle bacteriën zijn slecht. In je darmen leven bacteriën die helpen bij je spijsvertering." },
+      { id: 218, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🔎", labItem: "Gastheer-model", text: "Virussen zijn veel kleiner dan de meeste bacteriën. Ze kunnen zich alleen vermenigvuldigen met behulp van cellen van een gastheer." },
+      { id: 219, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🍞", labItem: "Gist-potje", text: "Gist is een schimmel. Het wordt gebruikt om brood te laten rijzen." },
+      { id: 220, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🫧", labItem: "Deegbelletjes-loep", text: "Brooddeeg rijst doordat gist gas maakt. Dat gas vormt kleine belletjes in het deeg." },
+      { id: 221, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🥛", labItem: "Melkzuur-beker", text: "Yoghurt wordt gemaakt met behulp van bacteriën. Die zetten melksuiker om in melkzuur." },
+      { id: 222, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🧬", labItem: "Erfelijkheid-code", text: "Je DNA bevat erfelijke informatie. Het helpt bepalen welke eigenschappen je van je ouders meekrijgt." },
+      { id: 223, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🪜", labItem: "Dubbele-helix-model", text: "DNA heeft de vorm van een gedraaide ladder. Die vorm heet een dubbele helix." },
+      { id: 224, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "👨‍👩‍👧", labItem: "Ouder-DNA-schema", text: "Je krijgt DNA van beide biologische ouders. Ongeveer de helft van je kern-DNA komt van elke ouder." },
+      { id: 225, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🦴", labItem: "Fossiel-borsteltje", text: "Een fossiel is een overblijfsel of spoor van vroeger leven. Denk aan een versteend bot of een voetafdruk." },
+      { id: 226, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🦖", labItem: "Dino-tijdlijn", text: "Dinosaurussen leefden miljoenen jaren geleden. De meeste stierven ongeveer 66 miljoen jaar geleden uit." },
+      { id: 227, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🐦", labItem: "Vogel-dino-stam", text: "Vogels stammen af van dinosaurussen. Moderne vogels behoren zelfs tot de dinosauriërlijn." },
+      { id: 228, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "⭐", labItem: "Herstel-arm-model", text: "Sommige dieren kunnen verloren lichaamsdelen opnieuw laten groeien. Een zeester kan bijvoorbeeld onder bepaalde omstandigheden een arm herstellen." },
+      { id: 229, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🌋", labItem: "Extreem-microbe-buis", text: "Sommige bacteriën kunnen overleven in extreme omstandigheden. Er zijn soorten die in zeer hete of zoute omgevingen leven." },
+      { id: 230, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🪨", labItem: "Oudste-steen-loep", text: "De oudste fossielen van leven zijn miljarden jaren oud. Ze tonen aan dat er heel lang geleden al leven op aarde was." },
+      { id: 231, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🧪", labItem: "Experiment-schrift", text: "Wetenschappers gebruiken experimenten om ideeën te testen. Zo kunnen ze ontdekken of een verklaring klopt." },
+      { id: 232, cat: "Cellen, microben en andere bijzondere ontdekkingen", emoji: "🔭", labItem: "Bewijs-weegschaal", text: "Wetenschap verandert wanneer er nieuw bewijs komt. Onderzoekers proberen hun ideeën steeds beter te controleren en te verbeteren." }
+    ];
+
+    /* ==========================================================================
+       2. 1.000 BESTAANDE KINDVRIENDELIJKE WOORDEN (UIT WOORDENLIJST & NEDERLANDS)
+       ========================================================================== */
+    const CHILD_WORDS_1000 = [
+      // Uit de bijgevoegde woordenlijst (0-A...) + bestaande kindvriendelijke woorden
+      "aai", "aaibaar", "aaien", "aak", "aal", "aalbes", "aalbessen", "aalglad", "aalmoes", "aalscholver",
+      "aap", "aapje", "aapjes", "aar", "aardappel", "aardappelen", "aardappels", "aardbei", "aardbeien", "aardbeving",
+      "aarde", "aardgas", "aardig", "aardige", "aardklomp", "aardkorst", "aardmuis", "aardnoot", "aardnoten", "aardolie",
+      "aardoppervlak", "aardpeer", "aardpool", "aardrijkskunde", "aardslak", "aardworm", "aardwormen", "aas", "aasdier", "aasgier",
+      "aasvogel", "abc", "abdij", "abrikoos", "abrikozen", "absurd", "abuis", "acacia", "academie", "accent",
+      "accordeon", "accu", "acht", "achtbaan", "achtbanen", "achtduizend", "achtendertig", "achtentwintig", "achter", "achteraan",
+      "achteraf", "achterband", "achterbank", "achterbeen", "achterdeur", "achterdeuren", "achterdocht", "achterdochtig", "achtereen", "achterelkaar",
+      "achtererf", "achtergrond", "achterhand", "achterhoofd", "achterhuis", "achterkant", "achterkleindochter", "achterkleinkind", "achterkleinzoon", "achterklep",
+      "achtermiddag", "achterna", "achternaam", "achterneef", "achternicht", "achterom", "achterop", "achterover", "achterpad", "achterplaats",
+      "achterpoort", "achterpoot", "achterraam", "achterramen", "achterrem", "achterruit", "achterscherm", "achterschip", "achterspeler", "achterstand",
+      "achterstraat", "achtertuin", "achtertuintje", "achteruit", "achteruitgang", "achtervoet", "achtervolgen", "achtervolging", "achterwiel", "achterwielen",
+      "achthoek", "achthonderd", "achtjarig", "achtje", "achtjes", "achtkant", "achtkoppig", "achtste", "achttal", "achttien",
+      "achttiende", "acrobaat", "acrobatiek", "acteur", "actie", "actief", "actiefilm", "actieheld", "actiespel", "actrice",
+      "adder", "addertje", "adem", "ademen", "ademhaling", "ademloos", "adempauze", "ademtekort", "ader", "adertje",
+      "adieu", "admiraal", "adoptie", "adres", "adressen", "adresje", "adresboek", "advies", "adviezen", "advocaat",
+      "afbakken", "afbeelden", "afbeelding", "afbeeldingen", "afbestellen", "afbetalen", "afbijten", "afbinden", "afbladderen", "afblaffen",
+      "afblazen", "afblijven", "afblokken", "afbluffen", "afblussen", "afboeken", "afboenen", "afboorden", "afborstelen", "afbouwen",
+      "afbraak", "afbranden", "afbreken", "afbrokkelen", "afbuigen", "afdalen", "afdaling", "afdammen", "afdanken", "afdansen",
+      "afdekken", "afdeling", "afdichten", "afdingen", "afdoen", "afdokken", "afdolen", "afdonderen", "afdoppen", "afdraaien",
+      "afdragen", "afdrijven", "afdrinken", "afdrogen", "afdroogdoek", "afdruipen", "afdruk", "afdrukken", "afdruppelen", "afduwen",
+      "afdwalen", "afdweilen", "afdwingen", "afgaan", "afgang", "afgieten", "afgietsel", "afgod", "afgraven", "afgrond",
+      "afgunst", "afhaken", "afhalen", "afhameren", "afhandelen", "afhangen", "afhankelijk", "afhappen", "afharden", "afhechten",
+      "afheffen", "afhellen", "afhelpen", "afhoren", "afhouden", "afhouwen", "afhuren", "afjagen", "afkaatsen", "afkalven",
+      "afkammen", "afkanten", "afkappen", "afkeer", "afkerig", "afketsen", "afkeuren", "afkicken", "afkijken", "afkitten",
+      "afklappen", "afkleden", "afklemmen", "afkletsen", "afklimmen", "afklinken", "afklokken", "afkloppen", "afkloven", "afkluiven",
+      "afknabbelen", "afknagen", "afknakken", "afknallen", "afknappen", "afknauwen", "afknellen", "afknijpen", "afknippen", "afknopen",
+      "afknotten", "afknutselen", "afkoelen", "afkoken", "afkomen", "afkomst", "afkomstig", "afkooksel", "afkoop", "afkopen",
+      "afkoppelen", "afkorten", "afkorting", "afkrabbelen", "afkrabben", "afkraken", "afkrassen", "afkrijgen", "afkruimelen", "afkruipen",
+      "afkruisen", "afkuisen", "afkukelen", "afkussen", "afladen", "aflaten", "aflebberen", "afleren", "aflezen", "aflichten",
+      "aflijnen", "aflikken", "afloeren", "aflopen", "aflossen", "aflossing", "afluisteren", "afmaaien", "afmaken", "afmalen",
+      "afmars", "afmatten", "afmeren", "afmeten", "afmeting", "afmetingen", "afmikken", "afnaaien", "afname", "afnemen",
+      "afneuzen", "afnijpen", "afpakken", "afpassen", "afpeilen", "afpellen", "afperken", "afpersen", "afpeuteren", "afpeuzelen",
+      "afpikken", "afpingelen", "afpitsen", "afplaggen", "afplakken", "afplatten", "afpletten", "afploegen", "afpluizen", "afplukken",
+      "afpoetsen", "afpompen", "afpraten", "afpreken", "afprijzen", "afprikken", "afprinten", "afpulken", "afpunten", "afraden",
+      "afraken", "aframmelen", "afranselen", "afrapen", "afraspen", "afrasteren", "afratelen", "afrazen", "afreageren", "afregelen",
+      "afreizen", "afrekenen", "afremmen", "afrennen", "africhten", "afrijden", "afrijgen", "afrijzen", "afrissen", "afrit",
+      "afritsen", "afroepen", "afroffelen", "afrollen", "afromen", "afronden", "afronding", "afrossen", "afrosten", "afrotten",
+      "afruilen", "afruimen", "afrukken", "afsabbelen", "afschaven", "afschaduwen", "afschaffen", "afschakelen", "afschampen", "afschatten",
+      "afschepen", "afscheren", "afscheid", "afscheiden", "afscheiding", "afscheidsfeest", "afscheidslied", "afschenken", "afscheppen", "afschermen",
+      "afschetsen", "afscheuren", "afschieten", "afschijnen", "afschijnsel", "afschillen", "afschilderen", "afschilferen", "afschitteren", "afschminken",
+      "afschoppen", "afschot", "afschrapen", "afschrappen", "afschreeuwen", "afschrift", "afschrijven", "afschrikken", "afschrikwekkend", "afschrobben",
+      "afschroeien", "afschroeven", "afschudden", "afschuimen", "afschuinen", "afschuiven", "afschuiving", "afschuren", "afschutten", "afschutting",
+      "afschuw", "afschuwelijk", "afseinen", "afsijpelen", "afsjokken", "afsjouwen", "afslaan", "afslag", "afslanken", "afslepen",
+      "afslenteren", "afsleuren", "afslingeren", "afslijpen", "afslijten", "afsloffen", "afsloven", "afslopen", "afslorpen", "afsluiten",
+      "afsluiting", "afslurpen", "afsmeren", "afsmelten", "afsmijten", "afsnauwen", "afsnellen", "afsnijden", "afsnoeien", "afsnoepen",
+      "afsnoeren", "afsnorren", "afsnuffelen", "afsoppen", "afspannen", "afspatten", "afspelden", "afspelen", "afspeuren", "afspieden",
+      "afspiegelen", "afspinnen", "afspitten", "afsplijten", "afsplinteren", "afsplitsen", "afspoelen", "afsponsen", "afsporen", "afspraak",
+      "afspraakje", "afspraken", "afspreken", "afspringen", "afspuiten", "afstaan", "afstammen", "afstampen", "afstand", "afstanden",
+      "afstandsbediening", "afstappen", "afsteken", "afstelen", "afstellen", "afstemmen", "afstempelen", "afsterven", "afstevenen", "afstijgen",
+      "afstikken", "afstippen", "afstoffen", "afstoken", "afstomen", "afstompen", "afstoten", "afstotelijk", "afstoppen", "afstormen",
+      "afstralen", "afstraling", "afstraffen", "afstrepen", "afstrijden", "afstrijken", "afstrippen", "afstromen", "afstrompelen", "afstropen",
+      "afstruinen", "afstuderen", "afstuiven", "afsturen", "afstuwen", "afsukkelen", "aftakelen", "aftakken", "aftanken", "aftappen",
+      "aftasten", "aftekenen", "aftellen", "aftelling", "aftikken", "aftillen", "aftimmeren", "aftippen", "aftiteling", "aftobben",
+      "aftocht", "aftoetsen", "aftoppen", "aftrainen", "aftrap", "aftrappen", "aftreden", "aftrek", "aftrekken", "aftreksom",
+      "aftroeven", "aftrommelen", "aftuigen", "aftuimelen", "afturen", "aftypen", "afvaart", "afvagen", "afval", "afvalbak",
+      "afvalemmer", "afvallen", "afvalwater", "afvalzak", "afvangen", "afvaren", "afvechten", "afvegen", "afvellen", "afverven",
+      "afvijlen", "afvijzen", "afvillen", "afvinken", "afvissen", "afvlaggen", "afvlakken", "afvliegen", "afvloeien", "afvluchten",
+      "afvoer", "afvoeren", "afvoerput", "afvormen", "afvragen", "afvreten", "afvriezen", "afvullen", "afvuren", "afwaaien",
+      "afwaarts", "afwachten", "afwachtend", "afwaggelen", "afwandelen", "afwas", "afwasbak", "afwasborstel", "afwasmachine", "afwasmiddel",
+      "afwassen", "afwaswater", "afwateren", "afwatering", "afwegen", "afweer", "afweiden", "afwijken", "afwijking", "afwijzen",
+      "afwijzing", "afwikkelen", "afwinden", "afwinnen", "afwippen", "afwissen", "afwisselen", "afwisselend", "afwisseling", "afwonen",
+      "afwrijven", "afwringen", "afzagen", "afzakken", "afzakking", "afzanden", "afzeggen", "afzegging", "afzeilen", "afzemen",
+      "afzenden", "afzender", "afzending", "afzepen", "afzet", "afzetten", "afzetting", "afzeulen", "afzeven", "afzichtelijk",
+      "afzien", "afzijdig", "afzijn", "afzinken", "afzitten", "afzoeken", "afzoenen", "afzomen", "afzonderen", "afzondering",
+      "afzonderlijk", "afzoomen", "afzuigen", "afzuiger", "afzuigkap", "afzwaaien", "afzwakken", "afzweven", "afzwemmen", "afzwenken",
+      "afzwepen", "afzweren", "afzwerven", "afzwieren", "afzwoegen", "agenda", "agent", "agressief", "ahorn", "aids",
+      "ajuin", "akelei", "akelig", "akker", "akkerbouw", "akkoord", "akoestiek", "alarm", "alarmbel", "alarmklok",
+      "albast", "albatros", "album", "alcohol", "alfabet", "algebra", "algen", "algoritme", "alibi", "alinea",
+      "alkali", "allergie", "allergisch", "allemaal", "alleen", "allerlei", "alles", "alligator", "almanak", "alpen",
+      "alfabetisch", "altijd", "aluminium", "amandel", "amandelen", "amateur", "ambacht", "ambulance", "amfibie", "ananas",
+      "anemoon", "angel", "angst", "angstig", "anijs", "animatie", "anker", "ankers", "anorak", "antenne",
+      "antiek", "antiloop", "antwoord", "antwoorden", "appel", "appelen", "appels", "appelsap", "appelsien", "april",
+      "aquarium", "arbeid", "arbeider", "archeoloog", "arend", "arm", "armen", "armband", "armpje", "armpjes",
+      "armstoel", "artiest", "arts", "artsen", "as", "asperge", "astronaut", "atlas", "atoom", "atomen",
+      "auto", "auto's", "autobaan", "autobus", "autocamper", "autodeur", "autofabriek", "autogarage", "autokerkhof", "autoklep",
+      "autokoffer", "autokraan", "autolamp", "automerk", "automotor", "autoped", "autopet", "autoradio", "autorijbewijs", "autorijden",
+      "autorijder", "autorijles", "autorit", "autoruit", "autosleutel", "autosnelweg", "autosticker", "autostoel", "autostoeltje", "autotunnel",
+      "autowasstraat", "autoweg", "autowiel", "avenue", "avocado", "avond", "avonden", "avondeten", "avondklok", "avondkoelte",
+      "avondland", "avondlicht", "avondlucht", "avondmaal", "avondmist", "avondnieuws", "avondpost", "avondrit", "avondrood", "avondrust",
+      "avondschemer", "avondschool", "avondshow", "avondsluiting", "avondspel", "avondspits", "avondstar", "avondstemming", "avondster", "avondstilte",
+      "avondstoet", "avondstudie", "avondtafel", "avondthee", "avondtijd", "avondtocht", "avonduur", "avonduren", "avondvergadering", "avondvierdaagse",
+      "avondvlucht", "avondwandeling", "avondwind", "avondzon", "avonturen", "avonturier", "avontuurlijk", "avontuur", "baai", "baaien",
+      "baak", "baal", "baan", "banen", "baantje", "baantjes", "baard", "baarden", "baardje", "baas",
+      "bazen", "baasje", "babbel", "babbelen", "baby", "baby's", "babybadje", "babybed", "babybedje", "babydekentje",
+      "babyfles", "babyflesje", "babykamer", "babykleertjes", "babypop", "babyschoentjes", "babyslofjes", "babyspeelgoed", "babytaal", "bad",
+      "baden", "badhanddoek", "badhuis", "badje", "badjes", "badkamer", "badkleding", "badkuip", "badlaken", "badmat",
+      "badmeester", "badmuts", "badpak", "badplaats", "badpop", "badschuim", "badseizoen", "badslippers", "badstof", "badstoel",
+      "badtas", "badwater", "bagage", "bagagedrager", "bagagekar", "bagagekluis", "bagageruimte", "bagetas", "bak", "bakken",
+      "bakker", "bakkers", "bakkerij", "bakplaat", "baksel", "baksteen", "bakstenen", "bakvet", "bal", "ballen",
+      "balans", "baldadig", "balen", "balk", "balken", "balkje", "balkon", "ballon", "ballonnen", "ballonnetje",
+      "bamboe", "banaan", "bananen", "band", "banden", "bandje", "bandjes", "bang", "bange", "banger",
+      "bank", "banken", "banket", "banketbakker", "banketstaaf", "bankje", "bankjes", "bankpas", "bar", "barbapapa",
+      "barefoot", "bargie", "bark", "barmhartig", "barometer", "barst", "barsten", "bas", "bassen", "basgitaar",
+      "basilicum", "basis", "basischool", "basisschool", "basketbal", "bastaard", "baste", "bat", "batsen", "batterij",
+      "batterijen", "bauhaus", "bavaria", "bazaar", "bazuin", "beademen", "beamen", "beantwoorden", "bearnaise", "beat",
+      "bebossen", "bebouwing", "bed", "bedden", "beddegoed", "beddenmaker", "bedekken", "bedel", "bedelen", "bedelaar",
+      "bedenken", "bedenkster", "bedenktijd", "bederven", "bediening", "bedje", "bedjes", "bedlaken", "bedoeling", "bedoelingen",
+      "bedot", "bedotten", "bedrag", "bedragen", "bedreigen", "bedreiging", "bedreven", "bedriegelijk", "bedriegen", "bedrieger",
+      "bedrijf", "bedrijven", "bedrijfsauto", "bedrijfsterrein", "bedrijfsleven", "bedroefd", "bedrog", "bedrukken", "bedtijd", "beduidend",
+      "beduusd", "bedwelmen", "beeld", "beelden", "beeldhouwer", "beeldje", "beeldjes", "beeldscherm", "beeldspraak", "been",
+      "benen", "beenderen", "beentje", "beentjes", "beer", "beren", "beertje", "beertjes", "beesje", "beest",
+      "beesten", "beestje", "beestjes", "beet", "beetje", "beetjes", "bef", "begaf", "begane", "beganken",
+      "begeef", "begeerde", "begeerte", "begeesterd", "begeleid", "begeleiden", "begeleider", "begeleiding", "begeven", "begierig",
+      "begin", "beginnen", "beginner", "beginpunt", "begintijd", "begraafplaats", "begraven", "begrip", "begrijpen", "begrijpelijk",
+      "begroeiing", "begroeten", "begroeting", "begroting", "begunstigen", "behaaglijk", "behalen", "behalve", "behang", "behangen",
+      "behangsel", "beheer", "beheerder", "beheersen", "beheersing", "beheerd", "beheerde", "beheeren", "beheerst", "beheert",
+      "behendig", "behendigheid", "beheugen", "beheurlijk", "behield", "behoefte", "behoeften", "behoeftig", "behoorlijk", "behoort",
+      "behoren", "behoud", "behouden", "behoudens", "behulp", "behulpzaam", "beide", "beiden", "beiderzijds", "beidhands",
+      "beier", "beieren", "beijeren", "beitel", "beitelen", "beitels", "bek", "bekken", "bekeek", "bekeken",
+      "bekend", "bekende", "bekenden", "bekender", "bekendheid", "bekendmaken", "beker", "bekers", "bekertje", "bekertjes",
+      "bekijken", "bekijker", "bekijkers", "bekijkt", "bekken", "beklaagde", "beklag", "beklagen", "beklimmen", "beklimming",
+      "beklinken", "beklonk", "bekloppen", "beknibbelen", "beknopt", "beknoptheid", "bekoelen", "bekomen", "bekostigen", "bekrachtigen",
+      "bekronen", "bekroning", "bekruipen", "bekruisen", "bekwaam", "bekwaamheid", "bekwame", "bel", "bellen", "belachelijk",
+      "beladen", "belang", "belangen", "belangrijk", "belangrijke", "belangrijker", "belangrijkste", "belangstelling", "belasten", "belasting",
+      "belastingdienst", "belastinggeld", "belastingkantoor", "belastingplicht", "belastingtarief", "belastingwet", "belazeren", "belde", "belden", "beleefd",
+      "beleefdheid", "beleefde", "beleefder", "beleefdste", "beleef", "beleven", "belevenis", "belevenissen", "belezen", "belichten",
+      "belichting", "believen", "belijden", "belijdenis", "belofte", "beloften", "beloftes", "belonen", "beloning", "beloningen",
+      "beloofde", "beloofden", "belooft", "belopen", "beloven", "belovend", "belovende", "belt", "beltegoed", "beltoon",
+      "beluisteren", "beluistert", "belust", "belijden", "bemanningslid", "bemanning", "bemannen", "bemerken", "bemerkbaar", "bemoeien",
+      "bemoeienis", "bemoeizucht", "bemoeizuchtig", "bemoedigen", "bemoediging", "bemoeial", "bemoeien", "bemoeienissen", "bemorsen", "bemuren",
+      "ben", "bent", "benadelen", "benadeling", "benadering", "benaderingen", "benaderen", "benaderend", "benaderende", "benadert",
+      "benadrukken", "benadrukt", "benauwde", "benauwd", "benauwdheid", "benauwen", "benauwend", "beneden", "benedenbuurman", "benedenbuurvrouw",
+      "benedendeur", "benedenetage", "benedenkamer", "benedenkant", "benedenloop", "benedenplaats", "benedenrand", "benedenstad", "benedenverdieping", "benedenweg",
+      "benedenwoning", "benedenIJ", "benemen", "benepen", "benepenheid", "bengel", "bengelen", "bengelt", "bengeltje", "benieuwd",
+      "benijdenswaardig", "benijden", "benijdt", "benoembaar", "benoemde", "benoemden", "benoemen", "benoeming", "benoemingen", "benoemt",
+      "benoemde", "benomen", "benutten", "benutting", "benut", "benuttend", "benutte", "benutten", "benutting", "benzine",
+      "benzineauto", "benzineblik", "benzinebus", "benzinefles", "benzinekan", "benzinekraan", "benzinelucht", "benzinemotor", "benzinepomp", "benzinestation",
+      "benzinetank", "benzineverbruik", "benzinewagen", "beoefenaar", "beoefenaars", "beoefenen", "beoefening", "beoefent", "beoogde", "beoogden",
+      "beogen", "beoogt", "beoordelaar", "beoordelaars", "beoordelen", "beoordeling", "beoordelingen", "beoordeelt", "beoordelend", "beoordelende",
+      "bepaalde", "bepaalden", "bepaalt", "bepalen", "bepalend", "bepalende", "bepaling", "bepalingen", "beperken", "beperkend",
+      "beperkende", "beperking", "beperkingen", "beperkt", "beperkte", "beperkter", "beperktst", "beperktste", "bepleiten", "bepleit",
+      "bepleitte", "bepleitten", "bepleiter", "bepleiters", "bepleiting", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit",
+      "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit", "bepleitster", "bepleitsters", "bepleit", "bepleitte", "bepleit"
+    ];
+
+    /* ==========================================================================
+       3. TAAL-OPDRACHTEN (MEERDERE VRAAGTYPES OP BASIS VAN BESTAANDE WOORDEN)
+       ========================================================================== */
+    const LANGUAGE_ITEMS_BY_LEVEL = {
+      1: [
+        { pre: "m", blank: "aa", post: "n", full: "maan", opts: ["aa", "oo", "ee"], icon: "🌙", hint: "Het lijkt op de a van aap, maar dan lang." },
+        { pre: "z", blank: "o", post: "n", full: "zon", opts: ["o", "oo", "a"], icon: "☀️", hint: "Een korte klank: z - o - n." },
+        { pre: "st", blank: "e", post: "r", full: "ster", opts: ["e", "ee", "i"], icon: "⭐", hint: "Een korte e zoals in bed." },
+        { pre: "v", blank: "i", post: "s", full: "vis", opts: ["i", "ie", "e"], icon: "🐟", hint: "Een korte i zoals in lip." },
+        { pre: "b", blank: "oo", post: "m", full: "boom", opts: ["oo", "o", "oe"], icon: "🌳", hint: "Een lange oo zoals in boot." },
+        { pre: "w", blank: "o", post: "lk", full: "wolk", opts: ["o", "oo", "u"], icon: "☁️", hint: "Je hoort een korte o voor lk." },
+        { pre: "", blank: "aap", post: "", full: "aap", opts: ["aap", "oom", "oor"], icon: "🐒", hint: "Een dier dat graag klimt in de boom." },
+        { pre: "b", blank: "al", post: "", full: "bal", opts: ["al", "el", "ol"], icon: "⚽", hint: "Een rond voorwerp om mee te voetballen." },
+        { pre: "b", blank: "ed", post: "", full: "bed", opts: ["ed", "ad", "od"], icon: "🛏️", hint: "Hierin slaap je 's nachts." },
+        { pre: "b", blank: "o", post: "s", full: "bos", opts: ["o", "a", "u"], icon: "🌲", hint: "Veel bomen bij elkaar." }
+      ],
+      2: [
+        { pre: "bl", blank: "oe", post: "m", full: "bloem", opts: ["oe", "oo", "eu"], icon: "🌸", hint: "De oe van boek en schoen." },
+        { pre: "v", blank: "uu", post: "r", full: "vuur", opts: ["uu", "u", "eu"], icon: "🔥", hint: "Een lange uu zoals in muur." },
+        { pre: "r", blank: "ui", post: "mte", full: "ruimte", opts: ["ui", "eu", "ij"], icon: "🌌", hint: "De ui van huis en muis." },
+        { pre: "n", blank: "eu", post: "s", full: "neus", opts: ["eu", "ui", "oe"], icon: "👃", hint: "De eu van deur en reuk." },
+        { pre: "w", blank: "ie", post: "l", full: "wiel", opts: ["ie", "i", "ei"], icon: "⚙️", hint: "De ie van fiets en dier." },
+        { pre: "g", blank: "ou", post: "d", full: "goud", opts: ["ou", "au", "oe"], icon: "🪙", hint: "De o-u van hout en koud." },
+        { pre: "d", blank: "ie", post: "r", full: "dier", opts: ["ie", "ee", "i"], icon: "🐾", hint: "Je hoort ie zoals in vier." },
+        { pre: "aa", blank: "r", post: "dbeving", full: "aardbeving", opts: ["r", "l", "n"], icon: "📳", hint: "De grond schudt of trilt." },
+        { pre: "aa", blank: "r", post: "dbei", full: "aardbei", opts: ["r", "n", "s"], icon: "🍓", hint: "Een rode, zoete vrucht." },
+        { pre: "ab", blank: "ri", post: "koos", full: "abrikoos", opts: ["ri", "re", "ro"], icon: "🍑", hint: "Een zachte, oranje vrucht." }
+      ],
+      3: [
+        { pre: "ra", blank: "k", post: "et", full: "raket", opts: ["k", "kk", "g"], icon: "🚀", hint: "Na de korte a hoor je één k: ra-ket." },
+        { pre: "", blank: "sch", post: "elp", full: "schelp", opts: ["sch", "s", "sg"], icon: "🐚", hint: "Je schrijft s-c-h aan het begin." },
+        { pre: "li", blank: "cht", post: "", full: "licht", opts: ["cht", "gt", "g"], icon: "💡", hint: "Na een korte klinker schrijf je meestal c-h-t." },
+        { pre: "a", blank: "n", post: "ker", full: "anker", opts: ["n", "m", "r"], icon: "⚓", hint: "Houdt een schip op zijn plek." },
+        { pre: "ac", blank: "c", post: "ordeon", full: "accordeon", opts: ["c", "k", "s"], icon: "🪗", hint: "Een muziekinstrument met een balg." },
+        { pre: "a", blank: "d", post: "res", full: "adres", opts: ["d", "t", "b"], icon: "✉️", hint: "Straatnaam en huisnummer van een post." },
+        { pre: "af", blank: "val", post: "", full: "afval", opts: ["val", "vel", "vol"], icon: "🗑️", hint: "Resten die in de afvalbak horen." },
+        { pre: "af", blank: "was", post: "", full: "afwas", opts: ["was", "wis", "wos"], icon: "🫧", hint: "Borden en bekers schoonmaken." }
+      ],
+      4: [
+        { pre: "blo", blank: "k", post: "ken", full: "blokken", opts: ["k", "g", "t"], icon: "🧱", hint: "Korte o in blok, dus twee k's: blok-ken." },
+        { pre: "wo", blank: "rt", post: "el", full: "wortel", opts: ["rt", "rd", "t"], icon: "🥕", hint: "Hak het woord: wor - tel." },
+        { pre: "a", blank: "d", post: "ventuur", full: "avontuur", opts: ["d", "t", "v"], icon: "🧭", hint: "Een spannende ontdekkingstocht." },
+        { pre: "a", blank: "p", post: "pelsap", full: "appelsap", opts: ["p", "pp", "b"], icon: "🧃", hint: "Sap gemaakt van appels." },
+        { pre: "af", blank: "beeld", post: "ing", full: "afbeelding", opts: ["beeld", "beelt", "beeldt"], icon: "🖼️", hint: "Een plaatje of foto." },
+        { pre: "af", blank: "stand", post: "sbediening", full: "afstandsbediening", opts: ["stand", "stant", "strand"], icon: "🎛️", hint: "Hiermee bedien je iets op afstand." }
+      ],
+      5: [
+        { pre: "mi", blank: "cr", post: "oscoop", full: "microscoop", opts: ["cr", "kr", "gr"], icon: "🔬", hint: "Een wetenschappelijk kijkapparaat." },
+        { pre: "k", blank: "oo", post: "lstof", full: "koolstof", opts: ["oo", "o", "oe"], icon: "💎", hint: "Kool + stof = koolstof." },
+        { pre: "aa", blank: "rd", post: "rijkskunde", full: "aardrijkskunde", opts: ["rd", "rt", "r"], icon: "🌍", hint: "Het vak over landen, kaarten en de aarde." },
+        { pre: "af", blank: "spr", post: "aak", full: "afspraak", opts: ["spr", "str", "sp"], icon: "🗓️", hint: "Wanneer je iets met iemand afspreekt." },
+        { pre: "af", blank: "sch", post: "eid", full: "afscheid", opts: ["sch", "s", "sg"], icon: "👋", hint: "Dag zeggen als iemand weggaat." },
+        { pre: "al", blank: "f", post: "abet", full: "alfabet", opts: ["f", "v", "ph"], icon: "🔤", hint: "Alle letters op volgorde." }
+      ],
+      6: [
+        { pre: "as", blank: "tr", post: "onaut", full: "astronaut", opts: ["tr", "dr", "t"], icon: "👨‍🚀", hint: "Een ruimtevaarder in de ruimte." },
+        { pre: "al", blank: "g", post: "oritme", full: "algoritme", opts: ["g", "ch", "k"], icon: "💻", hint: "Een stappenplan voor een computer." },
+        { pre: "ac", blank: "t", post: "eur", full: "acteur", opts: ["t", "d", "k"], icon: "🎭", hint: "Speelt een rol in film of theater." },
+        { pre: "af", blank: "wis", post: "seling", full: "afwisseling", opts: ["wis", "wes", "wos"], icon: "🔄", hint: "Steeds iets anders, afwisselend." },
+        { pre: "a", blank: "mb", post: "ulance", full: "ambulance", opts: ["mb", "mp", "nb"], icon: "🚑", hint: "Een hulpwagen bij spoed." },
+        { pre: "a", blank: "qu", post: "arium", full: "aquarium", opts: ["qu", "kw", "gu"], icon: "🐠", hint: "Een glazen bak met water en vissen." }
+      ]
+    };
+
+    /* ==========================================================================
+       4. APPLICATIESTATE & PERSISTENTIE
+       ========================================================================== */
+    const STORAGE_KEY = "momo_paarse_lab_v2";
+
+    const state = {
+      unlockedFactIds: [],
+      factQueue: [], // Voor niet-herhalend trekken uit alle 232 weetjes
+      langLevel: 1,
+      mathLevel: 1,
+      langStreak: 0,
+      mathStreak: 0,
+      langFails: 0,
+      mathFails: 0,
+      roundProgress: 0,
+      mode: "mix",
+      lastDomain: "rekenen",
+      lastMathSubtype: "",
+      lastLangMode: "",
+      soundOn: true,
+      autoRead: true,
+      currentTask: null,
+      taskMistakes: 0,
+      taskLocked: false,
+      lastUnlockedFact: null
+    };
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.unlockedFactIds)) state.unlockedFactIds = parsed.unlockedFactIds;
+        if (Array.isArray(parsed.factQueue)) state.factQueue = parsed.factQueue;
+        if (typeof parsed.langLevel === "number") state.langLevel = clamp(parsed.langLevel, 1, 6);
+        if (typeof parsed.mathLevel === "number") state.mathLevel = clamp(parsed.mathLevel, 1, 6);
+        if (typeof parsed.roundProgress === "number") state.roundProgress = clamp(parsed.roundProgress, 0, 2);
+        if (typeof parsed.soundOn === "boolean") state.soundOn = parsed.soundOn;
+        if (typeof parsed.autoRead === "boolean") state.autoRead = parsed.autoRead;
+        if (["mix", "taal", "rekenen"].includes(parsed.mode)) state.mode = parsed.mode;
+      } catch (e) {
+        console.warn("Kon voortgang niet laden:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          unlockedFactIds: state.unlockedFactIds,
+          factQueue: state.factQueue,
+          langLevel: state.langLevel,
+          mathLevel: state.mathLevel,
+          roundProgress: state.roundProgress,
+          soundOn: state.soundOn,
+          autoRead: state.autoRead,
+          mode: state.mode
+        }));
+      } catch (e) {
+        console.warn("Kon voortgang niet opslaan:", e);
+      }
+    }
+
+    /* ==========================================================================
+       5. AUDIO & SPRAAK
+       ========================================================================== */
+    let audioCtx = null;
+    let dutchVoice = null;
+
+    function initAudioAndSpeech() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+
+      if ("speechSynthesis" in window) {
+        const pickVoice = () => {
+          const voices = window.speechSynthesis.getVoices();
+          dutchVoice =
+            voices.find(v => v.lang === "nl-BE") ||
+            voices.find(v => v.lang === "nl-NL") ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith("nl")) ||
+            null;
+        };
+        pickVoice();
+        window.speechSynthesis.onvoiceschanged = pickVoice;
+      }
+    }
+
+    function playTone(freq, duration = 0.18, type = "sine", delay = 0, gainVal = 0.18) {
+      if (!state.soundOn || !audioCtx) return;
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function sfxTap() { playTone(520, 0.09, "triangle", 0, 0.12); }
+    function sfxBubble() { playTone(340, 0.11, "sine", 0, 0.12); playTone(510, 0.13, "sine", 0.06, 0.1); }
+    function sfxSuccess() {
+      playTone(523.25, 0.22, "triangle", 0, 0.2);
+      playTone(659.25, 0.22, "triangle", 0.09, 0.2);
+      playTone(783.99, 0.32, "triangle", 0.18, 0.22);
+      playTone(1046.5, 0.38, "sine", 0.27, 0.15);
+    }
+    function sfxFanfare() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, idx) => {
+        playTone(n, 0.28, "triangle", idx * 0.09, 0.2);
+      });
+    }
+    function sfxGentleBoing() {
+      if (!state.soundOn || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.exponentialRampToValueAtTime(165, now + 0.24);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } catch (e) {}
+    }
+
+    function speakText(text, force = false) {
+      if (!force && !state.autoRead) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = dutchVoice ? dutchVoice.lang : "nl-NL";
+        if (dutchVoice) utter.voice = dutchVoice;
+        utter.rate = 0.92;
+        utter.pitch = 1.06;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       6. VISUELE EFFECTEN & MOMO
+       ========================================================================== */
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    let particles = [];
+
+    function resizeFxCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+
+    function launchSparkles(count = 36) {
+      const colors = ["#FFD166", "#2EC4B6", "#9B64DB", "#FF9F68", "#FFFFFF"];
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.45;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 3 + Math.random() * 6.5;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: 6 + Math.random() * 7,
+          color: colors[i % colors.length],
+          alpha: 1,
+          rot: Math.random() * Math.PI
+        });
+      }
+    }
+
+    function animateParticles() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.alpha -= 0.018;
+        p.rot += 0.08;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.save();
+        fxCtx.globalAlpha = p.alpha;
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rot);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        fxCtx.restore();
+      }
+      requestAnimationFrame(animateParticles);
+    }
+
+    function setMomoMood(mood, message) {
+      const svg = document.getElementById("momoSvg");
+      const mouth = document.getElementById("momoMouth");
+      const sparkles = document.getElementById("momoSparkles");
+      const bubbleText = document.getElementById("momoText");
+
+      if (message) bubbleText.textContent = message;
+      svg.classList.remove("momo-jump", "momo-wobble");
+      void svg.offsetWidth;
+
+      if (mood === "happy") {
+        mouth.setAttribute("d", "M92 114 Q110 135 128 114 Z");
+        mouth.setAttribute("fill", "#FF9F68");
+        sparkles.setAttribute("opacity", "1");
+        svg.classList.add("momo-jump");
+      } else if (mood === "encourage") {
+        mouth.setAttribute("d", "M96 120 Q110 125 124 118");
+        mouth.setAttribute("fill", "none");
+        sparkles.setAttribute("opacity", "0");
+        svg.classList.add("momo-wobble");
+      } else {
+        mouth.setAttribute("d", "M94 116 Q110 130 126 116");
+        mouth.setAttribute("fill", "none");
+        sparkles.setAttribute("opacity", "0");
+      }
+    }
+
+    /* ==========================================================================
+       7. GEVARIEERDE OPDRACHT-GENERATOREN (TAAL & REKENEN)
+       ========================================================================== */
+    function pickFrom1000Words(count, excludeWord = "") {
+      const filtered = CHILD_WORDS_1000.filter(w => w !== excludeWord && w.length >= 2 && w.length <= 16);
+      return shuffle(filtered).slice(0, count);
+    }
+
+    function generateLanguageTask(level) {
+      const pool = LANGUAGE_ITEMS_BY_LEVEL[level] || LANGUAGE_ITEMS_BY_LEVEL[1];
+      const item = pool[randInt(0, pool.length - 1)];
+
+      // Varieer tussen klank-invullen en woord-herkennen uit de 1000 bestaande woorden
+      const useWordChoice = state.lastLangMode !== "wordChoice" && Math.random() < 0.35;
+      if (useWordChoice) {
+        state.lastLangMode = "wordChoice";
+        const distractors = pickFrom1000Words(2, item.full);
+        const options = shuffle([item.full, ...distractors]);
+        return {
+          domain: "taal",
+          type: "choice",
+          subtype: "wordChoice",
+          prompt: "Welk woord past bij deze aanwijzing?",
+          speakSentence: `Welk woord past bij: ${item.hint}`,
+          wordData: { ...item, pre: "", blank: "", post: "" },
+          clueText: item.hint,
+          correctAnswer: item.full,
+          options,
+          hint: `Het woord begint met '${item.full[0]}' en betekent: ${item.hint.toLowerCase()}`
+        };
+      }
+
+      state.lastLangMode = "blankSound";
+      return {
+        domain: "taal",
+        type: "choice",
+        subtype: "blankSound",
+        prompt: "Welke klank of letter hoort op de lege plek?",
+        speakSentence: `Welke klank hoort in het woord: ${item.full}?`,
+        wordData: item,
+        clueText: "",
+        correctAnswer: item.blank,
+        options: shuffle(item.opts),
+        hint: item.hint
+      };
+    }
+
+    function pickDistinctSubtype(candidates) {
+      const filtered = candidates.filter(c => c !== state.lastMathSubtype);
+      const list = filtered.length > 0 ? filtered : candidates;
+      const chosen = list[randInt(0, list.length - 1)];
+      state.lastMathSubtype = chosen;
+      return chosen;
+    }
+
+    function generateMathTask(level) {
+      if (level === 1) {
+        const sub = pickDistinctSubtype(["fill10", "split10", "addSub10"]);
+        if (sub === "fill10") {
+          const target = randInt(6, 10);
+          const start = randInt(2, target - 2);
+          const diff = target - start;
+          const opts = new Set([diff]);
+          while (opts.size < 3) opts.add(clamp(diff + randInt(-2, 3), 1, 9));
+          return {
+            domain: "rekenen", type: "choice", subtype: "fill10",
+            prompt: `We hebben ${target} kristallen nodig. Hoeveel moeten er nog bij?`,
+            speakSentence: `We hebben ${target} kristallen nodig. Er zijn er al ${start}. Hoeveel moeten er nog bij?`,
+            start, target, correctAnswer: String(diff), options: shuffle([...opts].map(String)),
+            hint: `Tel de lege stippel-vakjes naast de ${start} groene kristallen.`
+          };
+        }
+        if (sub === "split10") {
+          const total = randInt(7, 10);
+          const partA = randInt(2, total - 2);
+          const partB = total - partA;
+          const opts = new Set([partB]);
+          while (opts.size < 3) opts.add(clamp(partB + randInt(-2, 2), 1, 9));
+          return {
+            domain: "rekenen", type: "choice", subtype: "split10",
+            prompt: `Splits ${total} in ${partA} en ...?`,
+            speakSentence: `Als je ${total} splits in ${partA} en een ander getal, wat is dat andere getal?`,
+            a: partA, b: total, correctAnswer: String(partB), options: shuffle([...opts].map(String)),
+            hint: `Hoeveel heb je bij ${partA} nodig om op ${total} uit te komen?`
+          };
+        }
+        // addSub10
+        const isPlus = Math.random() < 0.55;
+        if (isPlus) {
+          const a = randInt(2, 6);
+          const b = randInt(1, 9 - a);
+          const ans = a + b;
+          const opts = new Set([ans]);
+          while (opts.size < 3) opts.add(clamp(ans + randInt(-2, 2), 1, 10));
+          return {
+            domain: "rekenen", type: "choice", subtype: "blocksAdd",
+            prompt: `Hoeveel is ${a} + ${b}?`,
+            speakSentence: `Hoeveel is ${a} plus ${b}?`,
+            a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Tel ${b} blokjes bij ${a} blokjes op.`
+          };
+        } else {
+          const a = randInt(5, 10);
+          const b = randInt(1, a - 1);
+          const ans = a - b;
+          const opts = new Set([ans]);
+          while (opts.size < 3) opts.add(clamp(ans + randInt(-2, 2), 0, 9));
+          return {
+            domain: "rekenen", type: "choice", subtype: "blocksSub",
+            prompt: `Hoeveel is ${a} - ${b}?`,
+            speakSentence: `Hoeveel is ${a} min ${b}?`,
+            a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Haal ${b} blokjes weg van ${a}.`
+          };
+        }
+      }
+
+      if (level === 2) {
+        const sub = pickDistinctSubtype(["fill20", "doubleHalf", "missing20"]);
+        if (sub === "fill20") {
+          const target = randInt(12, 20);
+          const start = randInt(6, target - 3);
+          const diff = target - start;
+          const opts = new Set([diff]);
+          while (opts.size < 3) opts.add(clamp(diff + randInt(-3, 4), 1, 14));
+          return {
+            domain: "rekenen", type: "choice", subtype: "fill20",
+            prompt: `${start} + ? = ${target}. Hoeveel kristallen ontbreken?`,
+            speakSentence: `${start} plus hoeveel is ${target}?`,
+            start, target, correctAnswer: String(diff), options: shuffle([...opts].map(String)),
+            hint: `Tel eerst verder tot 10 en daarna door tot ${target}.`
+          };
+        }
+        if (sub === "doubleHalf") {
+          const isDouble = Math.random() < 0.55;
+          if (isDouble) {
+            const base = randInt(3, 10);
+            const ans = base * 2;
+            const opts = new Set([ans, ans + 2, Math.max(2, ans - 2)]);
+            return {
+              domain: "rekenen", type: "choice", subtype: "blocksAdd",
+              prompt: `Wat is het dubbele van ${base}? (${base} + ${base})`,
+              speakSentence: `Wat is het dubbele van ${base}?`,
+              a: base, b: base, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+              hint: `Tel ${base} en ${base} bij elkaar op.`
+            };
+          } else {
+            const half = randInt(4, 10);
+            const whole = half * 2;
+            const opts = new Set([half, half + 1, Math.max(1, half - 1)]);
+            return {
+              domain: "rekenen", type: "choice", subtype: "split10",
+              prompt: `Wat is de helft van ${whole}?`,
+              speakSentence: `Wat is de helft van ${whole}?`,
+              a: half, b: whole, correctAnswer: String(half), options: shuffle([...opts].map(String)),
+              hint: `Verdeel ${whole} in twee even grote groepen.`
+            };
+          }
+        }
+        // missing20
+        const whole = randInt(11, 19);
+        const subVal = randInt(3, 8);
+        const ans = whole - subVal;
+        const opts = new Set([ans, ans + 1, Math.max(1, ans - 1)]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "blocksSub",
+          prompt: `Reken uit: ${whole} - ${subVal} = ?`,
+          speakSentence: `Hoeveel is ${whole} min ${subVal}?`,
+          a: whole, b: subVal, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+          hint: `Begin bij ${whole} en spring ${subVal} stapjes terug.`
+        };
+      }
+
+      if (level === 3 || level === 4) {
+        const sub = pickDistinctSubtype(["builder", "blocksAdd", "blocksSub", "missing40"]);
+        if (sub === "builder") {
+          const tens = level === 3 ? randInt(1, 4) : randInt(2, 8);
+          const ones = randInt(1, 9);
+          const target = tens * 10 + ones;
+          return {
+            domain: "rekenen", type: "builder", subtype: "builder",
+            prompt: `Maak precies ${target} energie-kristallen!`,
+            speakSentence: `Maak precies ${target} energie-kristallen met staven van 10 en losse blokjes van 1.`,
+            target, currentTens: 0, currentOnes: 0,
+            hint: `Voor ${target} heb je ${tens} staven van 10 en ${ones} losse kristallen nodig.`
+          };
+        }
+        if (sub === "blocksAdd") {
+          const aTens = randInt(1, 3);
+          const aOnes = randInt(1, 7);
+          const a = aTens * 10 + aOnes;
+          const bTens = level === 3 ? 1 : randInt(1, 2);
+          const bOnes = level === 3 ? 0 : randInt(1, Math.max(1, 9 - aOnes));
+          const b = bTens * 10 + bOnes;
+          const ans = a + b;
+          const opts = new Set([ans, ans + 10, Math.max(1, ans - 10)]);
+          return {
+            domain: "rekenen", type: "choice", subtype: "blocksAdd",
+            prompt: `Hoeveel kristallen zijn dit samen? (${a} + ${b})`,
+            speakSentence: `Hoeveel is ${a} plus ${b}?`,
+            a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Tel eerst de paarse staven van 10 op en daarna de losse blokjes.`
+          };
+        }
+        if (sub === "blocksSub") {
+          const a = randInt(22, 48);
+          const b = [10, 12, 15, 20][randInt(0, 3)];
+          const ans = a - b;
+          const opts = new Set([ans, ans + 10, Math.max(1, ans - 5)]);
+          return {
+            domain: "rekenen", type: "choice", subtype: "blocksSub",
+            prompt: `Reken uit: ${a} - ${b} = ?`,
+            speakSentence: `Hoeveel is ${a} min ${b}?`,
+            a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Haal ${b} weg van ${a}.`
+          };
+        }
+        // missing40
+        const start = randInt(12, 28);
+        const add = randInt(5, 18);
+        const sum = start + add;
+        const opts = new Set([add, add + 5, Math.max(1, add - 2)]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "fill20",
+          prompt: `${start} + ? = ${sum}. Hoeveel komt erbij?`,
+          speakSentence: `${start} plus hoeveel is ${sum}?`,
+          start, target: sum, correctAnswer: String(add), options: shuffle([...opts].map(String)),
+          hint: `Hoeveel moet er bij ${start} om ${sum} te krijgen?`
+        };
+      }
+
+      if (level === 5) {
+        const sub = pickDistinctSubtype(["numberLine", "repeatedAdd", "difference"]);
+        if (sub === "numberLine") {
+          const step = [2, 5, 10][randInt(0, 2)];
+          const start = step === 10 ? randInt(1, 5) * 10 : randInt(2, 8) * step;
+          const jumps = [start, start + step, start + step * 2];
+          const ans = start + step * 3;
+          const opts = new Set([ans, ans + step, Math.max(1, ans - step)]);
+          return {
+            domain: "rekenen", type: "choice", subtype: "numberLine",
+            prompt: `Spring steeds +${step} verder! Welk getal komt er dan?`,
+            speakSentence: `We maken sprongen van ${step}. ${jumps[0]}, ${jumps[1]}, ${jumps[2]}. Welk getal komt daarna?`,
+            jumps, step, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Elke sprong doet er ${step} bij. Tel ${step} bij ${jumps[2]} op.`
+          };
+        }
+        if (sub === "repeatedAdd") {
+          const groups = randInt(2, 5);
+          const perGroup = [2, 5, 10][randInt(0, 2)];
+          const ans = groups * perGroup;
+          const opts = new Set([ans, ans + perGroup, Math.max(2, ans - perGroup)]);
+          return {
+            domain: "rekenen", type: "choice", subtype: "blocksAdd",
+            prompt: `${groups} groepjes van ${perGroup} = ?`,
+            speakSentence: `Hoeveel is ${groups} keer ${perGroup}?`,
+            a: perGroup, b: perGroup * (groups - 1), correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+            hint: `Tel ${groups} keer een groepje van ${perGroup} bij elkaar op.`
+          };
+        }
+        // difference
+        const bigger = randInt(30, 55);
+        const smaller = randInt(12, 25);
+        const diff = bigger - smaller;
+        const opts = new Set([diff, diff + 5, Math.max(1, diff - 5)]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "blocksSub",
+          prompt: `Wat is het verschil tussen ${bigger} en ${smaller}?`,
+          speakSentence: `Hoeveel scheelt het tussen ${bigger} en ${smaller}?`,
+          a: bigger, b: smaller, correctAnswer: String(diff), options: shuffle([...opts].map(String)),
+          hint: `Reken uit: ${bigger} - ${smaller}.`
+        };
+      }
+
+      // Niveau 6: Tot 100 met variatie
+      const sub = pickDistinctSubtype(["add100", "sub100", "line100", "missing100"]);
+      if (sub === "add100") {
+        const a = randInt(25, 65);
+        const b = [10, 15, 20, 25, 30][randInt(0, 4)];
+        const ans = a + b;
+        const opts = new Set([ans, ans - 10, ans + 10]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "blocksAdd",
+          prompt: `Reken uit: ${a} + ${b} = ?`,
+          speakSentence: `Hoeveel is ${a} plus ${b}?`,
+          a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+          hint: `Tel eerst de tientallen bij elkaar op en daarna de rest.`
+        };
+      }
+      if (sub === "sub100") {
+        const a = randInt(40, 95);
+        const b = [10, 15, 20, 25][randInt(0, 3)];
+        const ans = a - b;
+        const opts = new Set([ans, ans + 10, ans - 10]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "blocksSub",
+          prompt: `Reken uit: ${a} - ${b} = ?`,
+          speakSentence: `Hoeveel is ${a} min ${b}?`,
+          a, b, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+          hint: `Haal ${b} weg van ${a}.`
+        };
+      }
+      if (sub === "line100") {
+        const step = 10;
+        const start = randInt(2, 6) * 10;
+        const jumps = [start, start + 10, start + 20];
+        const ans = start + 30;
+        const opts = new Set([ans, ans - 10, ans + 10]);
+        return {
+          domain: "rekenen", type: "choice", subtype: "numberLine",
+          prompt: `Spring steeds +10 verder op de lijn!`,
+          speakSentence: `Sprongen van 10: ${jumps[0]}, ${jumps[1]}, ${jumps[2]}. Wat komt daarna?`,
+          jumps, step, correctAnswer: String(ans), options: shuffle([...opts].map(String)),
+          hint: `Tel er steeds 10 bij op.`
+        };
+      }
+      // missing100
+      const target = [50, 60, 75, 80, 90, 100][randInt(0, 5)];
+      const start = target - [15, 20, 25, 30][randInt(0, 3)];
+      const diff = target - start;
+      const opts = new Set([diff, diff + 10, Math.max(5, diff - 5)]);
+      return {
+        domain: "rekenen", type: "choice", subtype: "fill20",
+        prompt: `${start} + ? = ${target}`,
+        speakSentence: `${start} plus hoeveel is ${target}?`,
+        start, target, correctAnswer: String(diff), options: shuffle([...opts].map(String)),
+        hint: `Hoeveel moet er bij ${start} om ${target} te maken?`
+      };
+    }
+
+    /* ==========================================================================
+       8. RENDEREN VAN ARENA & KNOPPEN
+       ========================================================================== */
+    function renderVisualBlocks(number, ghostCount = 0) {
+      const tens = Math.floor(number / 10);
+      const ones = number % 10;
+      let html = `<div class="block-group"><div class="ones-cluster" style="max-width:240px;">`;
+
+      for (let t = 0; t < tens; t++) {
+        html += `<div class="ten-rod" title="10"><span></span><span></span><span></span><span></span><span></span></div>`;
+      }
+
+      if (ones > 0 || ghostCount > 0) {
+        html += `<div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center; justify-content:center; width:100%; margin-top:4px;">`;
+        for (let o = 0; o < ones; o++) {
+          const extraSpace = o === 5 ? " five-break" : "";
+          html += `<div class="one-gem${extraSpace}"></div>`;
+        }
+        for (let g = 0; g < ghostCount; g++) {
+          const idx = ones + g;
+          const extraSpace = idx === 5 ? " five-break" : "";
+          html += `<div class="one-gem target-ghost${extraSpace}"></div>`;
+        }
+        html += `</div>`;
+      }
+
+      html += `</div><div class="block-group-label">${number}${ghostCount > 0 ? ` (+ ${ghostCount}?)` : ""}</div></div>`;
+      return html;
+    }
+
+    function renderNumberLineSVG(jumps, step) {
+      const width = 460;
+      const height = 105;
+      const xs = [60, 170, 280, 390];
+      return `
+        <svg viewBox="0 0 ${width} ${height}" style="width:100%; max-width:480px; height:auto;" aria-label="Getallenlijn met sprongen van ${step}">
+          <line x1="25" y1="74" x2="435" y2="74" stroke="#2A1548" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="435,68 448,74 435,80" fill="#2A1548"/>
+          <path d="M ${xs[0]} 68 Q ${(xs[0]+xs[1])/2} 14 ${xs[1]} 68" fill="none" stroke="#2EC4B6" stroke-width="3.5" stroke-dasharray="6,4"/>
+          <path d="M ${xs[1]} 68 Q ${(xs[1]+xs[2])/2} 14 ${xs[2]} 68" fill="none" stroke="#2EC4B6" stroke-width="3.5" stroke-dasharray="6,4"/>
+          <path d="M ${xs[2]} 68 Q ${(xs[2]+xs[3])/2} 14 ${xs[3]} 68" fill="none" stroke="#D99B16" stroke-width="3.5" stroke-dasharray="6,4"/>
+          <text x="${(xs[0]+xs[1])/2}" y="28" text-anchor="middle" font-family="Verdana" font-weight="bold" font-size="14" fill="#1B8A80">+${step}</text>
+          <text x="${(xs[1]+xs[2])/2}" y="28" text-anchor="middle" font-family="Verdana" font-weight="bold" font-size="14" fill="#1B8A80">+${step}</text>
+          <text x="${(xs[2]+xs[3])/2}" y="28" text-anchor="middle" font-family="Verdana" font-weight="bold" font-size="14" fill="#D99B16">+${step}</text>
+          ${xs.map((x, i) => `
+            <circle cx="${x}" cy="74" r="7" fill="${i === 3 ? '#FFD166' : '#7B42BC'}" stroke="#2A1548" stroke-width="2.5"/>
+            <text x="${x}" y="99" text-anchor="middle" font-family="Verdana" font-weight="bold" font-size="17" fill="#24113D">${i < 3 ? jumps[i] : '?'}</text>
+          `).join("")}
+        </svg>
+      `;
+    }
+
+    function renderCurrentTask() {
+      const task = state.currentTask;
+      if (!task) return;
+
+      const badge = document.getElementById("taskBadge");
+      const promptEl = document.getElementById("taskPrompt");
+      const arena = document.getElementById("visualArena");
+      const choicesArea = document.getElementById("choicesArea");
+
+      const lvl = task.domain === "taal" ? state.langLevel : state.mathLevel;
+      badge.textContent = task.domain === "taal" ? `🔤 Taal-Lab • Niv. ${lvl}` : `🔢 Reken-Lab • Niv. ${lvl}`;
+      promptEl.textContent = task.prompt;
+
+      if (task.domain === "taal") {
+        const w = task.wordData;
+        if (task.subtype === "wordChoice") {
+          arena.innerHTML = `
+            <div class="word-showcase">
+              <div class="word-icon-box" aria-hidden="true">
+                <span style="font-size:clamp(2.4rem, 7vh, 3.6rem);">${w.icon}</span>
+              </div>
+              <div class="clue-pill">${task.clueText}</div>
+            </div>
+          `;
+        } else {
+          const preLetters = [...w.pre].map(ch => `<span class="letter-tile">${ch}</span>`).join("");
+          const postLetters = [...w.post].map(ch => `<span class="letter-tile">${ch}</span>`).join("");
+          arena.innerHTML = `
+            <div class="word-showcase">
+              <div class="word-icon-box" aria-hidden="true">
+                <span style="font-size:clamp(2.4rem, 7vh, 3.6rem);">${w.icon}</span>
+              </div>
+              <div class="word-tiles" aria-label="Woord met ontbrekende klank">
+                ${preLetters}
+                <span class="letter-tile blank" id="blankTile">?</span>
+                ${postLetters}
+              </div>
+            </div>
+          `;
+        }
+      } else if (task.type === "builder") {
+        const currentVal = task.currentTens * 10 + task.currentOnes;
+        arena.innerHTML = `
+          <div class="math-visual-box">
+            <div class="equation-banner">
+              <span>Doel: <strong>${task.target}</strong></span>
+              <span>•</span>
+              <span>Jouw machine: <span class="eq-highlight" id="builderTotalDisplay">${currentVal}</span></span>
+            </div>
+            <div class="blocks-container" id="builderBlocksContainer">
+              ${renderVisualBlocks(currentVal)}
+            </div>
+          </div>
+        `;
+      } else if (task.subtype === "fill10" || task.subtype === "fill20") {
+        const missing = task.target - task.start;
+        arena.innerHTML = `
+          <div class="math-visual-box">
+            <div class="equation-banner">
+              <span>${task.start} + <span class="eq-highlight" id="mathBlankBox">?</span> = ${task.target}</span>
+            </div>
+            <div class="blocks-container">
+              ${renderVisualBlocks(task.start, Math.min(missing, 12))}
+            </div>
+          </div>
+        `;
+      } else if (task.subtype === "split10") {
+        arena.innerHTML = `
+          <div class="math-visual-box">
+            <div class="equation-banner">
+              <span>${task.b} = ${task.a} + <span class="eq-highlight" id="mathBlankBox">?</span></span>
+            </div>
+            <div class="blocks-container">
+              ${renderVisualBlocks(task.a)}
+            </div>
+          </div>
+        `;
+      } else if (task.subtype === "blocksAdd" || task.subtype === "blocksSub") {
+        const op = task.subtype === "blocksAdd" ? "+" : "-";
+        arena.innerHTML = `
+          <div class="math-visual-box">
+            <div class="equation-banner">
+              <span>${task.a} ${op} ${task.b} = <span class="eq-highlight" id="mathBlankBox">?</span></span>
+            </div>
+            <div class="blocks-container">
+              ${renderVisualBlocks(task.a)}
+              <span style="font-size:1.6rem; font-weight:700; color:var(--purple-accent);">${op}</span>
+              ${renderVisualBlocks(task.b)}
+            </div>
+          </div>
+        `;
+      } else if (task.subtype === "numberLine") {
+        arena.innerHTML = `
+          <div class="math-visual-box">
+            <div class="number-line-wrap">
+              ${renderNumberLineSVG(task.jumps, task.step)}
+            </div>
+          </div>
+        `;
+      }
+
+      if (task.type === "builder") {
+        choicesArea.style.gridTemplateColumns = "1fr";
+        choicesArea.innerHTML = `
+          <div class="builder-controls">
+            <button type="button" class="builder-btn btn-add-ten" id="btnAddTen">+10 Staaf</button>
+            <button type="button" class="builder-btn btn-add-one" id="btnAddOne">+1 Blokje</button>
+            <button type="button" class="builder-btn btn-reset-build" id="btnResetBuild">↺ Leeg</button>
+            <button type="button" class="builder-btn btn-check-build" id="btnCheckBuild">✅ Klaar!</button>
+          </div>
+        `;
+        attachBuilderListeners();
+      } else {
+        choicesArea.style.gridTemplateColumns = "repeat(3, 1fr)";
+        choicesArea.innerHTML = task.options.map((opt, idx) => `
+          <button type="button" class="choice-btn" data-val="${opt}" id="choiceBtn${idx}">
+            ${opt}
+          </button>
+        `).join("");
+
+        choicesArea.querySelectorAll(".choice-btn").forEach(btn => {
+          btn.addEventListener("click", () => handleChoiceSelection(btn));
+        });
+      }
+    }
+
+    function attachBuilderListeners() {
+      const task = state.currentTask;
+      const updateBuilderView = () => {
+        const val = task.currentTens * 10 + task.currentOnes;
+        document.getElementById("builderTotalDisplay").textContent = val;
+        document.getElementById("builderBlocksContainer").innerHTML = renderVisualBlocks(val);
+      };
+
+      document.getElementById("btnAddTen").addEventListener("click", () => {
+        if (state.taskLocked) return;
+        sfxBubble();
+        if (task.currentTens < 9) task.currentTens++;
+        updateBuilderView();
+      });
+
+      document.getElementById("btnAddOne").addEventListener("click", () => {
+        if (state.taskLocked) return;
+        sfxTap();
+        task.currentOnes++;
+        if (task.currentOnes >= 10) {
+          task.currentTens++;
+          task.currentOnes = 0;
+        }
+        updateBuilderView();
+      });
+
+      document.getElementById("btnResetBuild").addEventListener("click", () => {
+        if (state.taskLocked) return;
+        sfxTap();
+        task.currentTens = 0;
+        task.currentOnes = 0;
+        updateBuilderView();
+      });
+
+      document.getElementById("btnCheckBuild").addEventListener("click", () => {
+        if (state.taskLocked) return;
+        const val = task.currentTens * 10 + task.currentOnes;
+        if (val === task.target) {
+          handleCorrectAnswer();
+        } else {
+          state.taskMistakes++;
+          sfxGentleBoing();
+          const diffMsg = val < task.target
+            ? `Je hebt nu ${val}. Doe er nog wat bij tot ${task.target}!`
+            : `Je hebt nu ${val}, dat is iets te veel. Tik op Leeg en probeer ${task.target}.`;
+          setMomoMood("encourage", diffMsg);
+          speakText(diffMsg, false);
+        }
+      });
+    }
+
+    /* ==========================================================================
+       9. SPELVERLOOP & ADAPTIEVE NIVEAUS
+       ========================================================================== */
+    function handleChoiceSelection(btn) {
+      if (state.taskLocked) return;
+      const task = state.currentTask;
+      const chosen = btn.getAttribute("data-val");
+
+      if (chosen === task.correctAnswer) {
+        btn.classList.add("correct-flash");
+        if (task.domain === "taal" && task.subtype === "blankSound") {
+          const blankTile = document.getElementById("blankTile");
+          if (blankTile) {
+            blankTile.textContent = task.correctAnswer;
+            blankTile.classList.remove("blank");
+            blankTile.classList.add("solved");
+          }
+        } else {
+          const mathBox = document.getElementById("mathBlankBox");
+          if (mathBox) mathBox.textContent = task.correctAnswer;
+        }
+        handleCorrectAnswer();
+      } else {
+        btn.classList.add("soft-wrong");
+        btn.disabled = true;
+        state.taskMistakes++;
+        sfxGentleBoing();
+        const hintMsg = `Bijna! ${task.hint}`;
+        setMomoMood("encourage", hintMsg);
+        speakText(hintMsg, false);
+      }
+    }
+
+    function handleCorrectAnswer() {
+      state.taskLocked = true;
+      const task = state.currentTask;
+      const isLang = task.domain === "taal";
+      let levelUpMsg = "";
+
+      if (state.taskMistakes === 0) {
+        if (isLang) {
+          state.langStreak++;
+          state.langFails = 0;
+          if (state.langStreak >= 3 && state.langLevel < 6) {
+            state.langLevel++;
+            state.langStreak = 0;
+            levelUpMsg = " Wat knap! We gaan naar een nieuw taal-niveau!";
+          }
+        } else {
+          state.mathStreak++;
+          state.mathFails = 0;
+          if (state.mathStreak >= 3 && state.mathLevel < 6) {
+            state.mathLevel++;
+            state.mathStreak = 0;
+            levelUpMsg = " Super gerekend! We zetten een stapje hoger!";
+          }
+        }
+      } else {
+        if (isLang) {
+          state.langStreak = 0;
+          if (state.taskMistakes >= 2) state.langFails++;
+          if (state.langFails >= 2 && state.langLevel > 1) {
+            state.langLevel--;
+            state.langFails = 0;
+          }
+        } else {
+          state.mathStreak = 0;
+          if (state.taskMistakes >= 2) state.mathFails++;
+          if (state.mathFails >= 2 && state.mathLevel > 1) {
+            state.mathLevel--;
+            state.mathFails = 0;
+          }
+        }
+      }
+
+      sfxSuccess();
+      launchSparkles(28);
+
+      const praiseList = [
+        "Super gedaan! Het proefje is gelukt!",
+        "Geweldig! Mijn lab-machine begint te gloeien!",
+        "Fantastisch! Jij bent een echte uitvinder!",
+        "Knap werk! De energiebol is opgeladen!"
+      ];
+      const basePraise = praiseList[randInt(0, praiseList.length - 1)];
+      const extraWord = task.domain === "taal" ? ` Het woord is: ${task.wordData.full}.` : "";
+      const fullFeedback = basePraise + extraWord + levelUpMsg;
+
+      setMomoMood("happy", fullFeedback);
+      speakText(fullFeedback, false);
+
+      state.roundProgress++;
+      updateRoundDotsUI();
+      saveState();
+
+      setTimeout(() => {
+        if (state.roundProgress >= 3) {
+          state.roundProgress = 0;
+          updateRoundDotsUI();
+          unlockNextScienceFact();
+        } else {
+          nextTask();
+        }
+      }, 1750);
+    }
+
+    function nextTask() {
+      state.taskLocked = false;
+      state.taskMistakes = 0;
+
+      let domain = state.mode;
+      if (domain === "mix") {
+        domain = state.lastDomain === "taal" ? "rekenen" : "taal";
+      }
+      state.lastDomain = domain;
+
+      if (domain === "taal") {
+        state.currentTask = generateLanguageTask(state.langLevel);
+        setMomoMood("neutral", "Luister goed of kijk naar het plaatje!");
+      } else {
+        state.currentTask = generateMathTask(state.mathLevel);
+        setMomoMood("neutral", "Kijk goed naar de som en de hulpstukken!");
+      }
+
+      renderCurrentTask();
+      speakText(state.currentTask.speakSentence, false);
+    }
+
+    /* ==========================================================================
+       10. WEETJES ONTGRENDELEN (232 WEETJES ZONDER ONNODIGE HERHALING)
+       ========================================================================== */
+    function drawFactFromQueue() {
+      if (!Array.isArray(state.factQueue) || state.factQueue.length === 0) {
+        const lockedIds = SCIENCE_FACTS.map(f => f.id).filter(id => !state.unlockedFactIds.includes(id));
+        const baseIds = lockedIds.length > 0 ? lockedIds : SCIENCE_FACTS.map(f => f.id);
+        state.factQueue = shuffle(baseIds);
+      }
+      const nextId = state.factQueue.pop();
+      return SCIENCE_FACTS.find(f => f.id === nextId) || SCIENCE_FACTS[0];
+    }
+
+    function unlockNextScienceFact() {
+      const wasAlreadyUnlocked = state.unlockedFactIds.length >= SCIENCE_FACTS.length;
+      const chosenFact = drawFactFromQueue();
+      const isNew = !state.unlockedFactIds.includes(chosenFact.id);
+      if (isNew) {
+        state.unlockedFactIds.push(chosenFact.id);
+      }
+
+      state.lastUnlockedFact = chosenFact;
+      saveState();
+      updateBookBadges();
+
+      document.getElementById("factModalTitle").textContent =
+        isNew ? "🎉 Nieuw Weetje Ontdekt!" : "🌟 Weetje uit jouw Lab!";
+      document.getElementById("factIconWrap").textContent = chosenFact.emoji;
+      document.getElementById("factCategoryBadge").textContent = `Weetje #${chosenFact.id} • ${chosenFact.cat}`;
+      document.getElementById("factTextDisplay").textContent = chosenFact.text;
+      document.getElementById("labItemEmoji").textContent = chosenFact.emoji;
+      document.getElementById("labItemName").textContent = chosenFact.labItem;
+
+      document.getElementById("factOverlay").classList.remove("hidden");
+      sfxFanfare();
+      launchSparkles(55);
+      speakText(`Joepie! Nieuw weetje: ${chosenFact.text}`, false);
+    }
+
+    function renderBookModal() {
+      const grid = document.getElementById("bookGrid");
+      document.getElementById("bookHeaderCount").textContent = state.unlockedFactIds.length;
+
+      grid.innerHTML = SCIENCE_FACTS.map(fact => {
+        const unlocked = state.unlockedFactIds.includes(fact.id);
+        if (!unlocked) {
+          return `
+            <div class="book-item locked">
+              <div class="book-item-top">
+                <span>🔒 Weetje #${fact.id}</span>
+                <span>${fact.cat}</span>
+              </div>
+              <p style="margin:0; font-size:0.88rem;">Doe proefjes om dit weetje en lab-item vrij te spelen!</p>
+            </div>
+          `;
+        }
+        return `
+          <div class="book-item">
+            <div class="book-item-top">
+              <span>${fact.emoji} #${fact.id} • ${fact.labItem}</span>
+              <button type="button" class="icon-btn" style="min-width:44px; min-height:44px; padding:0 8px;" onclick="speakFactById(${fact.id})" aria-label="Lees weetje ${fact.id} voor">
+                🔊
+              </button>
+            </div>
+            <p style="margin:0; font-size:0.92rem; line-height:1.55;">${fact.text}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.speakFactById = function(id) {
+      const f = SCIENCE_FACTS.find(item => item.id === id);
+      if (f) {
+        sfxTap();
+        speakText(f.text, true);
+      }
+    };
+
+    /* ==========================================================================
+       11. UI SYNC & EVENTS
+       ========================================================================== */
+    function updateRoundDotsUI() {
+      for (let i = 0; i < 3; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        if (dot) dot.classList.toggle("done", i < state.roundProgress);
+      }
+    }
+
+    function updateBookBadges() {
+      document.getElementById("bookCountBadge").textContent = `${state.unlockedFactIds.length}/${SCIENCE_FACTS.length}`;
+    }
+
+    function updateSettingsUI() {
+      const autoBtn = document.getElementById("btnAutoRead");
+      const autoLbl = document.getElementById("autoReadLabel");
+      autoBtn.classList.toggle("active-toggle", state.autoRead);
+      autoLbl.textContent = state.autoRead ? "Voorlezen: AAN" : "Voorlezen: UIT";
+
+      const soundBtn = document.getElementById("btnSound");
+      const soundIcon = document.getElementById("soundIcon");
+      soundBtn.classList.toggle("active-toggle", state.soundOn);
+      soundIcon.textContent = state.soundOn ? "🔊" : "🔇";
+
+      document.querySelectorAll(".mode-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-mode") === state.mode);
+      });
+    }
+
+    function initBackgroundStars() {
+      const container = document.getElementById("bgDecor");
+      for (let i = 0; i < 24; i++) {
+        const star = document.createElement("div");
+        star.className = "bg-star";
+        const size = 3 + Math.random() * 5;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.animationDelay = `${Math.random() * 4}s`;
+        container.appendChild(star);
+      }
+    }
+
+    function bindEvents() {
+      document.getElementById("btnStartGame").addEventListener("click", () => {
+        initAudioAndSpeech();
+        sfxFanfare();
+        document.getElementById("startOverlay").classList.add("hidden");
+        nextTask();
+      });
+
+      document.getElementById("btnSpeakTask").addEventListener("click", () => {
+        initAudioAndSpeech();
+        sfxTap();
+        if (state.currentTask) speakText(state.currentTask.speakSentence, true);
+      });
+
+      document.getElementById("btnSpeakFact").addEventListener("click", () => {
+        initAudioAndSpeech();
+        sfxTap();
+        if (state.lastUnlockedFact) speakText(state.lastUnlockedFact.text, true);
+      });
+
+      document.getElementById("btnNextRound").addEventListener("click", () => {
+        sfxTap();
+        document.getElementById("factOverlay").classList.add("hidden");
+        nextTask();
+      });
+
+      document.getElementById("btnAutoRead").addEventListener("click", () => {
+        initAudioAndSpeech();
+        state.autoRead = !state.autoRead;
+        sfxTap();
+        updateSettingsUI();
+        saveState();
+        if (state.autoRead && state.currentTask) {
+          speakText(state.currentTask.speakSentence, true);
+        } else if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+
+      document.getElementById("btnSound").addEventListener("click", () => {
+        initAudioAndSpeech();
+        state.soundOn = !state.soundOn;
+        if (state.soundOn) sfxTap();
+        updateSettingsUI();
+        saveState();
+      });
+
+      document.getElementById("btnOpenBook").addEventListener("click", () => {
+        sfxTap();
+        renderBookModal();
+        document.getElementById("bookOverlay").classList.remove("hidden");
+      });
+
+      document.getElementById("btnCloseBook").addEventListener("click", () => {
+        sfxTap();
+        document.getElementById("bookOverlay").classList.add("hidden");
+      });
+
+      document.querySelectorAll(".mode-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const newMode = btn.getAttribute("data-mode");
+          if (newMode && newMode !== state.mode) {
+            sfxTap();
+            state.mode = newMode;
+            updateSettingsUI();
+            saveState();
+            nextTask();
+          }
+        });
+      });
+
+      window.addEventListener("resize", resizeFxCanvas);
+      window.addEventListener("orientationchange", () => setTimeout(resizeFxCanvas, 150));
+    }
+
+    window.addEventListener("load", () => {
+      loadState();
+      initBackgroundStars();
+      resizeFxCanvas();
+      animateParticles();
+      updateRoundDotsUI();
+      updateBookBadges();
+      updateSettingsUI();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>

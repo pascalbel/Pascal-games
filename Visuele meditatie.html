@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050508" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Trance & Rust — Visuele Meditatie</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Basis reset en Android Chrome optimalisaties */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #050508;
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    /* Hoofdcanvas dat altijd het volledige scherm vult */
+    #gl-canvas, #fallback-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Crossfade sluier bij het wisselen van illusie */
+    #fade-curtain {
+      position: fixed;
+      inset: 0;
+      background: #050508;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Safe area ondersteuning voor inkepingen (notches) en gebarenbalken */
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    /* Glas-effect voor zwevende bedieningspanelen */
+    .glass-panel {
+      background: rgba(12, 14, 22, 0.68);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.2s ease;
+    }
+    .glass-pill:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Auto-hide UI animaties */
+    .ui-layer {
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+      visibility: visible;
+      will-change: opacity, transform;
+    }
+    .ui-hidden-top {
+      opacity: 0 !important;
+      transform: translateY(-24px);
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    .ui-hidden-bottom {
+      opacity: 0 !important;
+      transform: translateY(24px);
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    .ui-hidden-top *,
+    .ui-hidden-bottom * {
+      pointer-events: none !important;
+    }
+
+    /* Aangepaste schuifregelaars (sliders) geoptimaliseerd voor touch */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      touch-action: pan-x;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Scrollbare lijsten binnen modals */
+    .modal-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+
+    /* Ademhalingsring animatie */
+    #breath-ring {
+      transition: transform 0.25s linear, border-color 0.6s ease, box-shadow 0.6s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- WebGL Hoofdcanvas -->
+  <canvas id="gl-canvas"></canvas>
+  <!-- Automatische 2D Canvas Fallback -->
+  <canvas id="fallback-canvas" class="hidden"></canvas>
+
+  <!-- Zachte overgangssluier bij wisselen -->
+  <div id="fade-curtain"></div>
+
+  <!-- Ademhalingsgids Overlay (Midden op scherm, klikt erdoorheen) -->
+  <div id="breathing-overlay" class="fixed inset-0 z-10 pointer-events-none hidden flex items-center justify-center">
+    <div class="relative flex items-center justify-center">
+      <!-- Buitenste zachte gloed -->
+      <div id="breath-glow" class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-sky-400/10 blur-2xl"></div>
+      <!-- Pulserende ring -->
+      <div id="breath-ring" class="w-48 h-48 sm:w-60 sm:h-60 rounded-full border-2 border-white/40 bg-black/25 backdrop-blur-sm flex flex-col items-center justify-center shadow-[0_0_50px_rgba(56,189,248,0.25)]">
+        <span id="breath-label" class="text-lg sm:text-xl font-medium tracking-wide text-white drop-shadow">Adem in...</span>
+        <span id="breath-timer" class="text-xs text-white/70 mt-1 font-mono">4.0s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtiele statusmelding / Toast (vervangt alert) -->
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-text" class="glass-panel px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white/95 whitespace-nowrap">
+      Melding
+    </div>
+  </div>
+
+  <!-- BOVENBALK (Zwevend, verbergt automatisch) -->
+  <header id="top-bar" class="ui-layer fixed top-0 left-0 right-0 z-20 safe-top px-3 sm:px-6 pointer-events-none">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 pointer-events-auto glass-panel rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+      <!-- Linkerzijde: Titel & Categorie -->
+      <div class="min-w-0 flex-1 cursor-pointer" id="header-title-area" title="Open bibliotheek">
+        <div class="flex items-center gap-2">
+          <span id="illusion-counter" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0">
+            1 / 252
+          </span>
+          <span id="illusion-category" class="text-[11px] sm:text-xs text-slate-300/80 truncate">
+            Oneindige Tunnels
+          </span>
+        </div>
+        <h1 id="illusion-title" class="text-sm sm:text-base font-semibold text-white truncate mt-0.5">
+          Honingraat Oneindigheid
+        </h1>
+      </div>
+
+      <!-- Rechterzijde: Actieknoppen -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Favoriet knop -->
+        <button id="btn-favorite" aria-label="Favoriet" class="glass-pill p-2.5 rounded-xl text-slate-200 hover:text-rose-400">
+          <svg id="icon-heart" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </button>
+
+        <!-- Galerij / Bibliotheek knop -->
+        <button id="btn-library" aria-label="Illusie bibliotheek" class="glass-pill px-3 py-2.5 rounded-xl text-slate-100 flex items-center gap-1.5 text-xs sm:text-sm font-medium">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span class="hidden sm:inline">Illusies</span>
+        </button>
+
+        <!-- Volledig scherm knop -->
+        <button id="btn-fullscreen" aria-label="Volledig scherm" class="glass-pill p-2.5 rounded-xl text-slate-200 hover:text-white">
+          <svg id="icon-fs-enter" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <svg id="icon-fs-exit" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m0 0l5 5M15 9V4h5m0 0l-5 5M9 15v5H4m0 0l5-5m6 5v-5h5m0 0l-5-5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ONDERBALK (Zwevend glas-effect, verbergt automatisch) -->
+  <footer id="bottom-bar" class="ui-layer fixed bottom-0 left-0 right-0 z-20 safe-bottom px-3 sm:px-6 pointer-events-none">
+    <div class="max-w-lg mx-auto pointer-events-auto glass-panel rounded-3xl px-2.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
+      <!-- Vorige -->
+      <button id="btn-prev" aria-label="Vorige illusie" class="glass-pill p-2.5 sm:p-3 rounded-2xl text-slate-100 flex items-center justify-center">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <!-- Shuffle / Willekeurige illusie -->
+      <button id="btn-shuffle" aria-label="Willekeurige illusie" class="glass-pill p-2.5 sm:p-3 rounded-2xl text-slate-200 flex items-center justify-center" title="Willekeurige illusie">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+        </svg>
+      </button>
+
+      <!-- Dobbelsteen / Willekeurige illusie + instellingen -->
+      <button id="btn-dice" aria-label="Verras mij (willekeurige illusie en instellingen)" class="glass-pill p-2.5 sm:p-3 rounded-2xl text-amber-300 hover:text-amber-200 flex items-center justify-center" title="Dobbelsteen: willekeurige illusie & instellingen">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" ry="4" />
+          <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+
+      <!-- Pauze / Afspelen (Centrale hoofdknop) -->
+      <button id="btn-playpause" aria-label="Pauzeren of afspelen" class="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-500 text-white shadow-lg shadow-sky-500/30 active:scale-95 transition flex items-center justify-center">
+        <svg id="icon-pause" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
+        </svg>
+        <svg id="icon-play" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </button>
+
+      <!-- Instellingen -->
+      <button id="btn-settings" aria-label="Instellingen" class="glass-pill p-2.5 sm:p-3 rounded-2xl text-slate-200 flex items-center justify-center" title="Aanpassen, Aanraking & Ademhaling">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+      </button>
+
+      <!-- Volgende -->
+      <button id="btn-next" aria-label="Volgende illusie" class="glass-pill p-2.5 sm:p-3 rounded-2xl text-slate-100 flex items-center justify-center">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: ILLUSIE BIBLIOTHEEK (252+ Illusies) -->
+  <div id="library-modal" class="fixed inset-0 z-40 hidden bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-panel w-full max-w-4xl h-[88dvh] sm:h-[85dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden border border-white/15">
+      <!-- Modal Kop -->
+      <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Illusie Bibliotheek</h2>
+          <p id="library-subtitle" class="text-xs text-slate-400">252 oneindige wiskundige visuele meditaties</p>
+        </div>
+        <button id="btn-close-library" class="glass-pill p-2.5 rounded-xl text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Zoekbalk & Categoriefilters -->
+      <div class="p-3 sm:p-4 border-b border-white/10 space-y-3 shrink-0 bg-white/[0.02]">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Zoek op naam of nummer (bijv. Aurora, Honingraat, 42)..."
+                 class="w-full bg-white/5 border border-white/15 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 select-text" />
+        </div>
+
+        <!-- Categorie chips -->
+        <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" style="touch-action: pan-x;">
+          <!-- Wordt dynamisch gevuld via JS -->
+        </div>
+      </div>
+
+      <!-- Raster met illusies -->
+      <div id="illusion-grid" class="modal-scroll flex-1 p-3 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5 content-start">
+        <!-- Wordt dynamisch gevuld via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: INSTELLINGEN & ADEMHALINGSGIDS -->
+  <div id="settings-modal" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-panel w-full max-w-xl max-h-[86dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden border border-white/15">
+      <!-- Modal Kop -->
+      <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-lg font-bold text-white">Beeld & Meditatie Instellingen</h2>
+          <p class="text-xs text-slate-400">Pas snelheid, kleuren, patronen en ademhaling aan</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-settings" class="glass-pill px-3 py-1.5 rounded-xl text-xs font-medium text-sky-300">
+            Standaard
+          </button>
+          <button id="btn-close-settings" class="glass-pill p-2.5 rounded-xl text-slate-300 hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Instellingen inhoud -->
+      <div class="modal-scroll p-4 sm:p-6 space-y-6">
+
+        <!-- Sectie 1: Visuele Parameters -->
+        <div class="space-y-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Visuele Parameters</h3>
+
+          <!-- Snelheid -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Bewegingssnelheid</span>
+              <span id="val-speed" class="font-mono text-sky-300">1.0x</span>
+            </div>
+            <input id="ctrl-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+          </div>
+
+          <!-- Kleurverschuiving (Hue) -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Kleurverschuiving (Tint)</span>
+              <span id="val-hue" class="font-mono text-sky-300">0°</span>
+            </div>
+            <input id="ctrl-hue" type="range" min="0" max="360" step="1" value="0" />
+          </div>
+
+          <!-- Zoom / Schaal -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Zoom & Diepte</span>
+              <span id="val-zoom" class="font-mono text-sky-300">1.0x</span>
+            </div>
+            <input id="ctrl-zoom" type="range" min="0.4" max="2.4" step="0.05" value="1.0" />
+          </div>
+
+          <!-- Symmetrie / Complexiteit -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Symmetrie & Complexiteit</span>
+              <span id="val-complexity" class="font-mono text-sky-300">1.0x</span>
+            </div>
+            <input id="ctrl-complexity" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <!-- Helderheid / Contrast -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Helderheid & Gloed</span>
+              <span id="val-brightness" class="font-mono text-sky-300">100%</span>
+            </div>
+            <input id="ctrl-brightness" type="range" min="0.4" max="1.6" step="0.05" value="1.0" />
+          </div>
+        </div>
+
+        <!-- Sectie 2: Achtergrondkleur -->
+        <div class="space-y-3 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Achtergrondkleur</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Vervangt het donkere/zwarte canvas (standaard diepzwart)</p>
+            </div>
+            <label class="glass-pill px-2.5 py-1.5 rounded-xl flex items-center gap-2 cursor-pointer text-xs text-slate-200">
+              <span>Vrije kleur</span>
+              <input id="ctrl-bg-picker" type="color" value="#000000" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+          </div>
+          <div id="bg-presets" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <!-- Dynamisch gevuld -->
+          </div>
+        </div>
+
+        <!-- Sectie 3: Aanrakingsinteractie (Tot 10 vingers) -->
+        <div class="space-y-3.5 pt-2 border-t border-white/10">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Aanrakingsinteractie (1 tot 10 vingers)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Raak het scherm aan of beweeg meerdere vingers door het patroon</p>
+          </div>
+
+          <div id="touch-modes" class="grid grid-cols-5 gap-1.5">
+            <button data-touchmode="0" class="touch-mode-btn glass-pill py-2 px-1 rounded-xl text-[11px] font-medium text-slate-300">Uit</button>
+            <button data-touchmode="1" class="touch-mode-btn glass-pill py-2 px-1 rounded-xl text-[11px] font-medium text-slate-300">Wegduwen</button>
+            <button data-touchmode="2" class="touch-mode-btn glass-pill py-2 px-1 rounded-xl text-[11px] font-medium text-slate-300">Aantrekken</button>
+            <button data-touchmode="3" class="touch-mode-btn glass-pill py-2 px-1 rounded-xl text-[11px] font-medium bg-sky-500/25 border-sky-400 text-white">Watergolf</button>
+            <button data-touchmode="4" class="touch-mode-btn glass-pill py-2 px-1 rounded-xl text-[11px] font-medium text-slate-300">Draaikolk</button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Reactiekracht (Sterkte)</span>
+              <span id="val-touch-strength" class="font-mono text-sky-300">1.0x</span>
+            </div>
+            <input id="ctrl-touch-strength" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Invloedstraal (Grootte)</span>
+              <span id="val-touch-radius" class="font-mono text-sky-300">1.0x</span>
+            </div>
+            <input id="ctrl-touch-radius" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+              <span class="text-slate-200">Nagalmtijd / Vloeibaarheid</span>
+              <span id="val-touch-decay" class="font-mono text-sky-300">1.2s</span>
+            </div>
+            <input id="ctrl-touch-decay" type="range" min="0.2" max="3.5" step="0.1" value="1.2" />
+          </div>
+        </div>
+
+        <!-- Sectie 4: Kleurenpalet Override -->
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Kleurenpalet Thema</h3>
+          <div id="palette-selector" class="grid grid-cols-4 gap-2">
+            <!-- Dynamisch gevuld -->
+          </div>
+        </div>
+
+        <!-- Sectie 5: Ademhalingsgids -->
+        <div class="space-y-3 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Ademhalingsgids</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Rustgevende cirkel in het midden van het beeld</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="ctrl-breath-toggle" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-white/15 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button data-rhythm="4-4-4" class="breath-rhythm-btn glass-pill py-2 px-2 rounded-xl text-xs font-medium border-sky-400 bg-sky-500/20 text-white">
+              4-4-4 Balans
+            </button>
+            <button data-rhythm="4-7-8" class="breath-rhythm-btn glass-pill py-2 px-2 rounded-xl text-xs font-medium text-slate-300">
+              4-7-8 Slaap
+            </button>
+            <button data-rhythm="5-5" class="breath-rhythm-btn glass-pill py-2 px-2 rounded-xl text-xs font-medium text-slate-300">
+              5-5 Hartcoherentie
+            </button>
+          </div>
+        </div>
+
+        <!-- Sectie 6: Automatisch Wisselen (Timer) -->
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Automatisch Wisselen</h3>
+          <div class="grid grid-cols-4 gap-2">
+            <button data-autoplay="0" class="autoplay-btn glass-pill py-2 rounded-xl text-xs font-medium bg-sky-500/25 border-sky-400 text-white">Uit</button>
+            <button data-autoplay="30" class="autoplay-btn glass-pill py-2 rounded-xl text-xs font-medium text-slate-300">30 sec</button>
+            <button data-autoplay="60" class="autoplay-btn glass-pill py-2 rounded-xl text-xs font-medium text-slate-300">1 min</button>
+            <button data-autoplay="180" class="autoplay-btn glass-pill py-2 rounded-xl text-xs font-medium text-slate-300">3 min</button>
+          </div>
+        </div>
+
+        <!-- Tip voor gebruik -->
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300 leading-relaxed">
+          <strong class="text-white">Tip:</strong> Raak met 1 tot 10 vingers het scherm aan om het patroon als water te bewegen. Tik kort om de knoppen te verbergen, of veeg snel horizontaal om naar de volgende illusie te gaan.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOLLEDIGE APPLICATIE LOGICA & WEBGL SHADER ENGINES -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATUS & CONFIGURATIE
+      // =========================================================================
+      const STORAGE_KEY_FAVS = 'trance_rust_favorites_v1';
+      const STORAGE_KEY_LAST = 'trance_rust_last_index_v1';
+      const MAX_TOUCH_POINTS = 10;
+
+      const state = {
+        currentIndex: 0,
+        isPlaying: true,
+        uiVisible: true,
+        uiHideTimer: null,
+        favorites: new Set(),
+        selectedCategory: 'Alles',
+        searchQuery: '',
+
+        // Gebruikersaanpassingen
+        speed: 1.0,
+        hueShift: 0,
+        zoom: 1.0,
+        complexity: 1.0,
+        brightness: 1.0,
+        paletteOverride: 0, // 0 = Origineel
+        bgColorHex: '#000000',
+        bgColorRGB: [0.0, 0.0, 0.0],
+
+        // Multi-touch interactie (tot 10 vingers + nagalm)
+        touchMode: 3, // 0=Uit, 1=Wegduwen, 2=Aantrekken, 3=Watergolf, 4=Draaikolk
+        touchStrength: 1.0,
+        touchRadius: 1.0,
+        touchDecay: 1.2, // seconden nagalmtijd
+
+        // Ademhalingsgids
+        breathEnabled: false,
+        breathRhythm: '4-4-4',
+
+        // Autoplay
+        autoplaySeconds: 0,
+        autoplayTimer: null,
+
+        // Rendering
+        useFallback2D: false,
+        simTime: 0,
+        lastFrameTime: performance.now(),
+        wakeLock: null
+      };
+
+      // Buffer van maximaal 10 actieve of nagalmende aanraakpunten
+      // x, y in genormaliseerde shader-ruimte; intensity 0..1; age in seconden; active boolean
+      const touchSlots = Array.from({ length: MAX_TOUCH_POINTS }, () => ({
+        pointerId: null,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        intensity: 0,
+        age: 0,
+        active: false
+      }));
+
+      // Laad favorieten uit localStorage indien beschikbaar
+      try {
+        const savedFavs = JSON.parse(localStorage.getItem(STORAGE_KEY_FAVS) || '[]');
+        if (Array.isArray(savedFavs)) {
+          savedFavs.forEach(id => state.favorites.add(id));
+        }
+        const savedIdx = parseInt(localStorage.getItem(STORAGE_KEY_LAST) || '0', 10);
+        if (!isNaN(savedIdx) && savedIdx >= 0) {
+          state.currentIndex = savedIdx;
+        }
+      } catch (e) {
+        // Negeer storage fouten in privémodus
+      }
+
+      // Kleurenpaletten voor thema-override
+      const PALETTES = [
+        { id: 0, name: 'Origineel', swatch: 'linear-gradient(135deg, #38bdf8, #f472b6, #34d399)' },
+        { id: 1, name: 'Oceaan',    swatch: 'linear-gradient(135deg, #0284c7, #2dd4bf, #1e3a8a)' },
+        { id: 2, name: 'Bosrust',   swatch: 'linear-gradient(135deg, #059669, #84cc16, #064e3b)' },
+        { id: 3, name: 'Zonsondergang', swatch: 'linear-gradient(135deg, #f97316, #ec4899, #7c3aed)' },
+        { id: 4, name: 'Neon',      swatch: 'linear-gradient(135deg, #00f5d4, #f72585, #7209b7)' },
+        { id: 5, name: 'Pastel',    swatch: 'linear-gradient(135deg, #fbcfe8, #fed7aa, #bfdbfe)' },
+        { id: 6, name: 'Goud',      swatch: 'linear-gradient(135deg, #fbbf24, #d97706, #fef08a)' },
+        { id: 7, name: 'Nacht',     swatch: 'linear-gradient(135deg, #312e81, #4c1d95, #0f172a)' }
+      ];
+
+      // Achtergrondkleur presets
+      const BG_PRESETS = [
+        { name: 'Zwart', hex: '#000000' },
+        { name: 'Nachtblauw', hex: '#071329' },
+        { name: 'Dieppaars', hex: '#180929' },
+        { name: 'Bosgroen', hex: '#061c14' },
+        { name: 'Bordeaux', hex: '#260812' },
+        { name: 'Antraciet', hex: '#181c24' },
+        { name: 'Zacht Crème', hex: '#f4ede4' }
+      ];
+
+      function hexToRgbNorm(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        if (isNaN(num)) return [0, 0, 0];
+        return [
+          ((num >> 16) & 255) / 255,
+          ((num >> 8) & 255) / 255,
+          (num & 255) / 255
+        ];
+      }
+
+      function setBackgroundColor(hex) {
+        state.bgColorHex = hex;
+        state.bgColorRGB = hexToRgbNorm(hex);
+        const picker = document.getElementById('ctrl-bg-picker');
+        if (picker && picker.value.toLowerCase() !== hex.toLowerCase()) {
+          picker.value = hex;
+        }
+        renderBgPresets();
+      }
+
+      // =========================================================================
+      // 2. PROGRAMMATISCHE GENERATOR VOOR 252+ UNIEKE ONEINDIGE ILLUSIES
+      // =========================================================================
+      // Elke illusie gebruikt één van onze 8 hoogwaardige wiskundige fragment shaders:
+      // 0: HexHoningraatTunnel (Video 1 stijl: logaritmische honingraat-tunnel met neon cellen & kernstralen)
+      // 1: AuroraNoorderlicht (Video 2 stijl: gloeiende aurora-ringen boven bergen + waterreflectie)
+      // 2: PastelKristalVortex (Video 3 stijl: hoekige origami/kristal caleidoscoop-vortex in pastel/neon)
+      // 3: HyperbolischeMandala (Heilige geometrie met oneindige schaalsymmetrie & bloem-SDF's)
+      // 4: KwantumPlasmaVortex (Vloeiende domein-vervormde golven & parelmoer stromingen)
+      // 5: KosmischeNevelTunnel (Diepe 3D sterren- en neveltunnel met spiraalarmen)
+      // 6: HypnotischeSpiraalOptiek (Dubbele logaritmische spiralen & moiré-interferentie)
+      // 7: KristallenTesseract (4D/3D roterende geometrische prisma-tunnel)
+
+      const CATEGORIES = [
+        'Alles',
+        'Favorieten',
+        'Oneindige Tunnels',
+        'Caleidoscoop & Kristal',
+        'Heilige Geometrie',
+        'Kosmos & Aurora',
+        'Vloeibare Golven',
+        'Hypnotische Spiralen'
+      ];
+
+      function buildIllusionCatalog() {
+        const list = [];
+
+        // --- SPECIALE REPRODUCTIES VAN DE 3 VOORBEELDVIDEO'S (Nummers 1, 2, 3) ---
+        list.push({
+          id: 1,
+          title: 'Honingraat Oneindigheid (Cyaan)',
+          category: 'Oneindige Tunnels',
+          engine: 0,
+          featured: true,
+          previewColors: ['#00f5d4', '#00bbf9', '#050508'],
+          p: {
+            sym: 6.0,       // 6-voudige honingraat symmetrie
+            freq: 7.5,      // Dichtheid van hexagonale cellen
+            twist: 0.12,    // Lichte draaiing naar het centrum
+            pulse: 1.0,     // Kleurcyclus (cyaan -> goud/koraal -> violet zoals in video 1)
+            colorMode: 0.0, // Video 1 kleurencyclus
+            coreRays: 1.0,  // Stralende ster-kernen in elke koepel
+            speedMul: 0.85
+          }
+        });
+
+        list.push({
+          id: 2,
+          title: 'Noorderlicht Spiegelmeer',
+          category: 'Kosmos & Aurora',
+          engine: 1,
+          featured: true,
+          previewColors: ['#34d399', '#e879f9', '#0f172a'],
+          p: {
+            sym: 2.0,       // Twee kronkelende aurora-ringen
+            freq: 2.4,      // Golfbeweging van het lichtgordijn
+            twist: 0.35,    // Hoogte & boogkromming
+            pulse: 1.0,     // Zachte aurora-ademhaling
+            colorMode: 0.0, // Smaragdgroen + Magenta kroon (exact zoals Video 2)
+            coreRays: 1.0,  // Sterrenhemel & bergsilhouet
+            speedMul: 0.65
+          }
+        });
+
+        list.push({
+          id: 3,
+          title: 'Pastel Origami Kristalvortex',
+          category: 'Caleidoscoop & Kristal',
+          engine: 2,
+          featured: true,
+          previewColors: ['#f472b6', '#fed7aa', '#818cf8'],
+          p: {
+            sym: 7.0,       // 7-hoekige kristalster
+            freq: 5.5,      // Scherpe facet-lagen
+            twist: 0.45,    // Hoekige spiraalverschuiving
+            pulse: 1.0,     // Uitwaartse/inwaartse kristalstroom
+            colorMode: 0.0, // Zachtroze, perzik, lavendelblauw en crèmewit (Video 3)
+            coreRays: 1.0,  // Scherpe origami-vouwen
+            speedMul: 0.75
+          }
+        });
+
+        // --- OVERIGE 249 UNIEKE GEGENEREERDE ILLUSIES (Totaal = 252) ---
+        const prefixes = [
+          'Eeuwige', 'Diepe', 'Astrale', 'Vloeibare', 'Kristallen', 'Zwevende',
+          'Kosmische', 'Lucide', 'Gouden', 'fluwelen', 'Hyperbolische', 'Smaragd',
+          'Betoverende', 'Harmonische', 'Oneindige', 'Serene', 'Stralende', 'Mystieke',
+          'Zilveren', 'Kwantum', 'Prismatische', 'Stille', 'Magnetische', 'Hemelse',
+          'Binnenste', 'Zuivere', 'Zachte', 'Heldere', 'Dromerige', 'Tijdloze',
+          'Vuurvlieg', 'Oceaan', 'Lotus', 'Zonnewind', 'Nevel', 'Spiegel'
+        ];
+
+        const engineTemplates = [
+          {
+            engine: 0,
+            category: 'Oneindige Tunnels',
+            nouns: ['Honingraat', 'Koepelpoort', 'Zeshoek-Kloof', 'Neon-Korf', 'Lichtschacht', 'Matrix-Kern', 'Cellen-Vortex'],
+            palettes: [
+              ['#22d3ee', '#818cf8', '#050508'],
+              ['#fbbf24', '#f43f5e', '#09050d'],
+              ['#34d399', '#38bdf8', '#030712'],
+              ['#e879f9', '#6366f1', '#06040f']
+            ]
+          },
+          {
+            engine: 1,
+            category: 'Kosmos & Aurora',
+            nouns: ['Poollicht', 'Bergmeer-Spiegel', 'Sterrenkroon', 'Hemelgordijn', 'Nachtreflectie', 'Poolcirkel', 'Aurora-Ringen'],
+            palettes: [
+              ['#10b981', '#d946ef', '#0b1120'],
+              ['#2dd4bf', '#38bdf8', '#090d16'],
+              ['#a855f7', '#ec4899', '#0f0720'],
+              ['#4ade80', '#facc15', '#06120e']
+            ]
+          },
+          {
+            engine: 2,
+            category: 'Caleidoscoop & Kristal',
+            nouns: ['Origami-Ster', 'Pastel-Vortex', 'Papierkristal', 'Facet-Bloem', 'Koraal-Spiegel', 'Prismavouw', 'Zijde-Caleidoscoop'],
+            palettes: [
+              ['#f9a8d4', '#fde68a', '#93c5fd'],
+              ['#fda4af', '#fed7aa', '#c4b5fd'],
+              ['#67e8f9', '#f0abfc', '#fef08a'],
+              ['#a7f3d0', '#bae6fd', '#fbcfe8']
+            ]
+          },
+          {
+            engine: 3,
+            category: 'Heilige Geometrie',
+            nouns: ['Levensbloem', 'Sri-Yantra', 'Mandala-Wiel', 'Gouden Snede', 'Lotus-Hart', 'Tempel-Roos', 'Chakra-Spiegel'],
+            palettes: [
+              ['#f59e0b', '#ec4899', '#1e1b4b'],
+              ['#38bdf8', '#a855f7', '#090d16'],
+              ['#10b981', '#fbbf24', '#051b14'],
+              ['#f43f5e', '#fb923c', '#180812']
+            ]
+          },
+          {
+            engine: 4,
+            category: 'Vloeibare Golven',
+            nouns: ['Zijdestroom', 'Parelmoer-Zee', 'Ether-Golf', 'Kwantum-Rimpel', 'Aquarel-Nevel', 'Kwik-Spiegel', 'Droomstroom'],
+            palettes: [
+              ['#06b6d4', '#3b82f6', '#0f172a'],
+              ['#ec4899', '#8b5cf6', '#1e1b4b'],
+              ['#14b8a6', '#84cc16', '#06201b'],
+              ['#f97316', '#eab308', '#1c1008']
+            ]
+          },
+          {
+            engine: 5,
+            category: 'Kosmos & Aurora',
+            nouns: ['Melkweg-Poort', 'Supernova-Oog', 'Quasar-Tunnel', 'Sterrenstof', 'Andromeda-Draai', 'Lichtjaar-Reis', 'Kosmos-Kern'],
+            palettes: [
+              ['#6366f1', '#ec4899', '#030308'],
+              ['#0ea5e9', '#22d3ee', '#020617'],
+              ['#a855f7', '#f59e0b', '#090412'],
+              ['#34d399', '#818cf8', '#040914']
+            ]
+          },
+          {
+            engine: 6,
+            category: 'Hypnotische Spiralen',
+            nouns: ['Trance-Spiraal', 'Moiré-Draaikolk', 'Dubbele Helix', 'Oog van Rust', 'Slinger-Golf', 'Diepte-Spiraal', 'Focus-Punt'],
+            palettes: [
+              ['#38bdf8', '#f472b6', '#05050a'],
+              ['#facc15', '#a855f7', '#0a0612'],
+              ['#2dd4bf', '#6366f1', '#040b14'],
+              ['#fb7185', '#38bdf8', '#090710']
+            ]
+          },
+          {
+            engine: 7,
+            category: 'Oneindige Tunnels',
+            nouns: ['Tesseract-Gang', 'Kristal-Koker', 'Licht-Kathedraal', 'Spiegel-Kamer', 'Kubus-Vortex', 'Octagon-Diepte', 'Glas-Tunnel'],
+            palettes: [
+              ['#60a5fa', '#c084fc', '#060812'],
+              ['#34d399', '#fbbf24', '#05100c'],
+              ['#f472b6', '#38bdf8', '#0b0612'],
+              ['#22d3ee', '#a3e635', '#040d10']
+            ]
+          }
+        ];
+
+        // Deterministische pseudo-random generator zodat nummers altijd identiek blijven
+        let seed = 133742;
+        function rand() {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        }
+
+        let currentId = 4;
+        // Genereer 249 extra variaties -> totaal 252 illusies
+        for (let i = 0; i < 249; i++) {
+          const tpl = engineTemplates[i % engineTemplates.length];
+          const prefix = prefixes[(i * 7 + Math.floor(i / 8)) % prefixes.length];
+          const noun = tpl.nouns[(i * 3 + Math.floor(i / 5)) % tpl.nouns.length];
+          const pal = tpl.palettes[i % tpl.palettes.length];
+
+          // Unieke wiskundige parameters per illusie
+          const symOptions = [3, 4, 5, 6, 7, 8, 9, 10, 12, 16];
+          const sym = tpl.engine === 1
+            ? (1.5 + (i % 4) * 0.6)
+            : symOptions[(i + Math.floor(rand() * 5)) % symOptions.length];
+
+          const freq = 2.5 + rand() * 8.5;
+          const twist = (rand() - 0.5) * 1.4;
+          const pulse = 0.5 + rand() * 1.5;
+          const colorMode = (i % 4) + rand() * 0.25;
+          const coreRays = rand();
+          const speedMul = 0.55 + rand() * 0.7;
+
+          const titleClean = prefix.charAt(0).toUpperCase() + prefix.slice(1) + ' ' + noun;
+
+          list.push({
+            id: currentId++,
+            title: titleClean,
+            category: tpl.category,
+            engine: tpl.engine,
+            featured: false,
+            previewColors: pal,
+            p: { sym, freq, twist, pulse, colorMode, coreRays, speedMul }
+          });
+        }
+
+        return list;
+      }
+
+      const ILLUSIONS = buildIllusionCatalog();
+      if (state.currentIndex >= ILLUSIONS.length) {
+        state.currentIndex = 0;
+      }
+
+      // =========================================================================
+      // 3. WEBGL SHADER ENGINE (MET AUTOMATISCHE 2D CANVAS FALLBACK)
+      // =========================================================================
+      const glCanvas = document.getElementById('gl-canvas');
+      const fallbackCanvas = document.getElementById('fallback-canvas');
+      let gl = null;
+      let shaderProgram = null;
+      let uniformLocs = {};
+
+      // Vertex Shader (volledig scherm quad)
+      const VERTEX_SHADER_SRC = `
+        attribute vec2 a_position;
+        void main() {
+          gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+      `;
+
+      // Fragment Shader met alle 8 wiskundige illusie-engines,
+      // aanpasbare achtergrondkleur en 10-vinger multi-touch vervorming
+      const FRAGMENT_SHADER_SRC = `
+        precision highp float;
+
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform float u_engine;
+        uniform float u_sym;
+        uniform float u_freq;
+        uniform float u_twist;
+        uniform float u_pulse;
+        uniform float u_colorMode;
+        uniform float u_coreRays;
+        uniform float u_hueShift;
+        uniform float u_zoom;
+        uniform float u_complexity;
+        uniform float u_brightness;
+        uniform float u_palette;
+        uniform vec3 u_bgColor;
+
+        // Multi-touch uniforms (tot 10 vingers)
+        uniform vec4 u_touches[10]; // xy = positie, z = intensiteit (0..1), w = leeftijd/fase
+        uniform vec2 u_touchVel[10]; // xy = snelheidsvector
+        uniform float u_touchMode;   // 0=Uit, 1=Wegduwen, 2=Aantrekken, 3=Watergolf, 4=Draaikolk
+        uniform float u_touchStrength;
+        uniform float u_touchRadius;
+
+        #define PI 3.14159265359
+        #define TAU 6.28318530718
+
+        // Kleurruimte conversies voor vloeiende tint- en paletverschuivingen
+        vec3 rgb2hsv(vec3 c) {
+          vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+          vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+          vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+          float d = q.x - min(q.w, q.y);
+          float e = 1.0e-10;
+          return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+        }
+
+        vec3 hsv2rgb(vec3 c) {
+          vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+          vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+          return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+        }
+
+        // Cosine palet generator (Inigo Quilez stijl)
+        vec3 cosPalette(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
+          return a + b * cos(TAU * (c * t + d));
+        }
+
+        // 2D rotatiematrix
+        mat2 rot2(float a) {
+          float s = sin(a), c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        // Hash functie voor sterren & bergruis
+        float hash11(float p) {
+          p = fract(p * 0.1031);
+          p *= p + 33.33;
+          p *= p + p;
+          return fract(p);
+        }
+
+        float hash21(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        // 2D Value Noise
+        float noise2(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        // Hexagonale afstand & cel-coördinaten (voor Video 1 Honingraat-tunnel)
+        vec4 hexCoords(vec2 uv) {
+          vec2 r = vec2(1.0, 1.7320508);
+          vec2 h = r * 0.5;
+          vec2 a = mod(uv, r) - h;
+          vec2 b = mod(uv - h, r) - h;
+          vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+          vec2 id = uv - gv;
+          return vec4(gv.x, gv.y, id.x, id.y);
+        }
+
+        float hexDist(vec2 p) {
+          p = abs(p);
+          return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x);
+        }
+
+        // =====================================================================
+        // ENGINE 0: HONINGRAAT ONEINDIGHEID (Video 1 Stijl)
+        // Logaritmische polaire tunnel met geneste koepels, hexagonale neon-cellen
+        // en stralende ster-kernen op pikzwarte achtergrond.
+        // =====================================================================
+        vec3 renderHexHoneycomb(vec2 uv, float t) {
+          float r = length(uv) + 1e-4;
+          float a = atan(uv.y, uv.x);
+
+          float sectors = max(3.0, floor(u_sym * u_complexity + 0.5));
+          float logR = log(r) * 1.45 - t * 0.55;
+          float angleNorm = (a + PI) / TAU * sectors + logR * u_twist;
+
+          // Koepel-cel rooster in log-polaire ruimte
+          vec2 domeUV = vec2(fract(angleNorm) - 0.5, fract(logR * 0.85) - 0.5);
+          float domeRadial = length(domeUV * vec2(1.25, 1.15));
+
+          // Buitenste boogrand van elke koepel
+          float archMask = smoothstep(0.56, 0.49, domeRadial);
+          float archRim = smoothstep(0.045, 0.0, abs(domeRadial - 0.51));
+
+          // Binnenste stralende ster-kern (zoals de lichtpuntjes in het midden van elke boog in Video 1)
+          float innerAngle = atan(domeUV.y, domeUV.x);
+          float rayCount = 12.0 + floor(u_complexity * 6.0);
+          float rays = smoothstep(0.55, 0.95, cos(innerAngle * rayCount + t * 1.5));
+          float innerRing = smoothstep(0.04, 0.0, abs(domeRadial - 0.13)) * rays;
+          float innerCore = smoothstep(0.07, 0.01, domeRadial) * (0.4 + 0.6 * rays);
+
+          // Vervormde hexagonale honingraat binnen elke koepel
+          vec2 warped = domeUV / (0.62 - domeRadial * 0.55 + 0.15);
+          warped *= (u_freq * (0.75 + 0.25 * u_complexity));
+          vec4 hc = hexCoords(warped);
+          float hd = hexDist(hc.xy);
+
+          // Cellen krimpen subtiel richting de rand van de koepel
+          float cellSize = mix(0.41, 0.22, smoothstep(0.15, 0.52, domeRadial));
+          float hexCell = smoothstep(cellSize, cellSize - 0.06, hd);
+          // Hole uit in het allermiddelste voor de ster-kern
+          hexCell *= smoothstep(0.14, 0.21, domeRadial);
+          hexCell *= archMask;
+
+          // Kleurcyclus zoals in Video 1 (elektrisch cyaan -> warm goud/koraal -> violet/lavendel)
+          float cyclePhase = t * 0.18 * u_pulse + u_colorMode * 1.3;
+          float cellHash = hash21(hc.zw);
+          float hueBase = fract(cyclePhase + domeRadial * 0.28 + cellHash * 0.12);
+
+          vec3 colA = vec3(0.0, 0.95, 0.92);  // Elektrisch cyaan
+          vec3 colB = vec3(0.95, 0.72, 0.18); // Warm goud/amber
+          vec3 colC = vec3(0.88, 0.32, 0.45); // Koraalrood
+          vec3 colD = vec3(0.75, 0.42, 0.98); // Neon violet
+
+          float m = mod(cyclePhase * 3.0, 3.0);
+          vec3 mainCol = m < 1.0
+            ? mix(colA, mix(colB, colC, cellHash), smoothstep(0.15, 0.85, m))
+            : (m < 2.0
+              ? mix(mix(colB, colC, cellHash), colD, smoothstep(0.15, 0.85, m - 1.0))
+              : mix(colD, colA, smoothstep(0.15, 0.85, m - 2.0)));
+
+          vec3 coreCol = mix(vec3(0.85, 0.98, 0.75), vec3(0.65, 0.88, 1.0), 0.5 + 0.5 * sin(t * 0.7));
+
+          vec3 col = vec3(0.0);
+          col += mainCol * hexCell * 1.15;
+          col += mainCol * archRim * 0.95;
+          col += coreCol * (innerRing + innerCore * 0.7) * u_coreRays;
+
+          // Dieptevervaging in het oneindige middelpunt
+          float centerFade = smoothstep(0.008, 0.07, r);
+          return col * centerFade;
+        }
+
+        // =====================================================================
+        // ENGINE 1: NOORDERLICHT SPIEGELMEER (Video 2 Stijl)
+        // Zwevende groene en magenta aurora-lichtringen boven donkere bergen,
+        // sterrenhemel en een spiegelende waterreflectie.
+        // =====================================================================
+        vec3 renderAuroraLake(vec2 uv, float t) {
+          // Horizon ligt iets onder het midden voor een weids panorama
+          float horizon = -0.14;
+          bool isWater = uv.y < horizon;
+
+          // Spiegel de Y-coördinaat voor waterreflectie met zachte waterrimpels
+          vec2 p = uv;
+          float ripple = 0.0;
+          if (isWater) {
+            float distFromHorizon = abs(uv.y - horizon);
+            ripple = sin(uv.y * 140.0 - t * 2.8 + noise2(uv * 12.0) * 4.0) * 0.008 * smoothstep(0.0, 0.4, distFromHorizon);
+            ripple += (noise2(vec2(uv.x * 18.0, uv.y * 65.0 - t * 1.5)) - 0.5) * 0.014;
+            p.y = horizon + (horizon - uv.y) * 1.08 + ripple;
+            p.x += ripple * 1.4;
+          }
+
+          // Diepe nachthemel met subtiele melkweg-nevel
+          vec3 skyCol = mix(vec3(0.04, 0.06, 0.14), vec3(0.01, 0.015, 0.05), smoothstep(horizon, 0.95, p.y));
+          float nebula = noise2(p * vec2(2.5, 4.0) + vec2(0.2, -0.1));
+          float nebula2 = noise2(p * vec2(6.0, 9.0) - vec2(0.4, 0.3));
+          skyCol += vec3(0.14, 0.07, 0.22) * pow(nebula * nebula2, 1.4) * 1.6;
+
+          // Fonkelende sterrenhemel
+          vec2 starGrid = floor((p + vec2(0.0, t * 0.004)) * 95.0);
+          float starRnd = hash21(starGrid);
+          if (starRnd > 0.986) {
+            vec2 starCenter = (starGrid + 0.5) / 95.0 - vec2(0.0, t * 0.004);
+            float dStar = length((p - starCenter) * 95.0);
+            float twinkle = 0.55 + 0.45 * sin(t * 2.5 + starRnd * 50.0);
+            float starGlow = smoothstep(0.45, 0.02, dStar) * twinkle;
+            skyCol += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.95), fract(starRnd * 17.0)) * starGlow * 1.3;
+          }
+
+          // Aurora Borealis Kronen / Lichtringen (zoals de dubbele ringen in Video 2)
+          vec3 auroraTotal = vec3(0.0);
+          float wave = sin(p.x * u_freq + t * 0.55) * 0.045 + cos(p.x * (u_freq * 1.7) - t * 0.4) * 0.025;
+
+          // Ring 1: Grote smaragdgroene & magenta spiraalring rechtsboven
+          vec2 c1 = vec2(0.24 + sin(t * 0.22) * 0.08, 0.44 + cos(t * 0.18) * 0.04);
+          vec2 d1 = (p - c1) * vec2(0.72, 1.55);
+          float r1 = length(d1) + wave * 0.8;
+          float ang1 = atan(d1.y, d1.x);
+          float gap1 = smoothstep(-0.2, 0.5, sin(ang1 + t * 0.35 + 0.8));
+          float band1 = exp(-pow((r1 - 0.34) * 18.0, 2.0)) * (0.45 + 0.55 * gap1);
+          // Verticale aurora-gordijnstralen omhoog
+          float curtain1 = exp(-pow((r1 - 0.34) * 9.0, 2.0)) * smoothstep(0.0, 0.22, d1.y + 0.12) * (0.6 + 0.4 * sin(ang1 * 24.0 + t * 2.0));
+
+          // Ring 2: Zwevende groene lichtkring links
+          vec2 c2 = vec2(-0.28 + cos(t * 0.2) * 0.07, 0.24 + sin(t * 0.25) * 0.03);
+          vec2 d2 = (p - c2) * vec2(0.68, 1.75);
+          float r2 = length(d2) - wave * 0.7;
+          float ang2 = atan(d2.y, d2.x);
+          float band2 = exp(-pow((r2 - 0.27) * 21.0, 2.0)) * (0.65 + 0.35 * cos(ang2 * 2.0 - t * 0.4));
+          float curtain2 = exp(-pow((r2 - 0.27) * 10.0, 2.0)) * smoothstep(-0.05, 0.18, d2.y + 0.08);
+
+          vec3 greenGlow = vec3(0.12, 0.96, 0.58);
+          vec3 magentaGlow = vec3(0.92, 0.24, 0.72);
+          vec3 cyanGlow = vec3(0.15, 0.85, 0.95);
+
+          // Kleurvariatie afhankelijk van u_colorMode
+          if (u_colorMode > 0.5 && u_colorMode < 1.5) {
+            greenGlow = vec3(0.15, 0.85, 1.0);
+            magentaGlow = vec3(0.45, 0.35, 1.0);
+          } else if (u_colorMode >= 1.5 && u_colorMode < 2.5) {
+            greenGlow = vec3(0.65, 0.25, 0.98);
+            magentaGlow = vec3(0.98, 0.32, 0.65);
+          }
+
+          // Bovenrand van de aurora kleurt magenta/paars, onderrand heldergroen (exact Video 2)
+          float topMix1 = smoothstep(0.02, 0.18, d1.y);
+          vec3 col1 = mix(greenGlow, magentaGlow, topMix1);
+          auroraTotal += col1 * (band1 * 1.25 + curtain1 * 0.65);
+          auroraTotal += mix(greenGlow, cyanGlow, 0.35) * (band2 * 1.15 + curtain2 * 0.5);
+
+          vec3 sceneCol = skyCol + auroraTotal;
+
+          // Donkere besneeuwde bergsilhouetten langs de horizon
+          float xMountain = p.x * 2.4;
+          float peak1 = 0.22 * exp(-pow((xMountain + 0.65) * 2.3, 2.0));
+          float peak2 = 0.34 * exp(-pow((xMountain - 0.42) * 1.7, 2.0));
+          float ridge = (noise2(vec2(xMountain * 4.5, 1.2)) - 0.5) * 0.07
+                      + (noise2(vec2(xMountain * 14.0, 3.7)) - 0.5) * 0.025;
+          float mountainHeight = horizon + peak1 + peak2 + ridge * smoothstep(0.0, 0.08, peak1 + peak2 + 0.02);
+
+          if (p.y < mountainHeight) {
+            // Subtiele sneeuw-highlights van het aurora-licht op de bergflanken
+            float slope = noise2(vec2(p.x * 16.0, p.y * 22.0));
+            float rimLight = smoothstep(0.025, 0.0, abs(p.y - mountainHeight));
+            vec3 mountainCol = vec3(0.025, 0.03, 0.055)
+                             + vec3(0.08, 0.12, 0.16) * smoothstep(0.55, 0.85, slope) * smoothstep(horizon, horizon + 0.3, p.y)
+                             + (greenGlow * 0.22 + magentaGlow * 0.15) * rimLight;
+            sceneCol = mountainCol;
+          }
+
+          // Wateroppervlak tint en zachte mist langs de oever
+          if (isWater) {
+            float waterDist = abs(uv.y - horizon);
+            sceneCol *= mix(0.85, 0.62, smoothstep(0.0, 0.6, waterDist));
+            sceneCol += vec3(0.04, 0.06, 0.11) * smoothstep(0.06, 0.0, waterDist);
+          }
+
+          return sceneCol;
+        }
+
+        // =====================================================================
+        // ENGINE 2: PASTEL ORIGAMI KRISTALVORTEX (Video 3 Stijl)
+        // Scherpe hoekige stralen & gevouwen pastelvlakken in zachtroze, perzik,
+        // lavendelblauw en crèmewit die hypnotisch uit het midden groeien.
+        // =====================================================================
+        vec3 renderPastelOrigami(vec2 uv, float t) {
+          float r = length(uv) + 1e-4;
+          float a = atan(uv.y, uv.x);
+
+          // Caleidoscoop-spiegeling met scherpe hoekige vouwen
+          float folds = max(4.0, floor(u_sym * u_complexity + 0.5));
+          float sectorAngle = TAU / folds;
+          float localA = mod(a + t * 0.15 * u_twist, sectorAngle) - sectorAngle * 0.5;
+          localA = abs(localA); // Spiegel binnen elk segment voor origami-symmetrie
+
+          // Logaritmische diepte zodat de kristallen oneindig blijven stromen
+          float logR = log(r) * (u_freq * 0.45) - t * 0.65 * u_pulse;
+
+          // Scherpe driehoekige/zaagtand-vouwen (geen zachte rondingen, puur geometrisch zoals Video 3)
+          float saw1 = abs(fract(logR + localA * 2.2) - 0.5) * 2.0;
+          float saw2 = abs(fract(logR * 1.5 - localA * 3.1 + 0.33) - 0.5) * 2.0;
+          float facet = step(0.48, saw1) + step(0.52, saw2) * 2.0;
+
+          // Extra diagonale kristalsplitsing
+          float diag = step(0.0, sin(localA * folds * 2.0 + floor(logR * 2.0) * 1.7));
+          float regionId = mod(facet + diag * 1.5 + floor(logR), 4.0);
+
+          // Exacte pastelkleuren uit Video 3:
+          vec3 cCreamPeach = vec3(0.99, 0.89, 0.85); // Zacht perzik-crèmewit
+          vec3 cRosePink   = vec3(0.96, 0.46, 0.65); // Helder pastelroze
+          vec3 cPeriwinkle = vec3(0.49, 0.59, 0.87); // Lavendelblauw
+          vec3 cSoftCoral  = vec3(0.98, 0.72, 0.68); // Zacht koraalperzik
+
+          if (u_colorMode > 0.5 && u_colorMode < 1.5) {
+            cCreamPeach = vec3(0.93, 0.98, 0.97);
+            cRosePink   = vec3(0.32, 0.82, 0.86);
+            cPeriwinkle = vec3(0.55, 0.48, 0.92);
+            cSoftCoral  = vec3(0.68, 0.92, 0.82);
+          } else if (u_colorMode >= 1.5 && u_colorMode < 2.5) {
+            cCreamPeach = vec3(0.99, 0.94, 0.86);
+            cRosePink   = vec3(0.96, 0.55, 0.38);
+            cPeriwinkle = vec3(0.75, 0.42, 0.68);
+            cSoftCoral  = vec3(0.98, 0.78, 0.48);
+          }
+
+          vec3 col = cCreamPeach;
+          if (regionId < 1.0) col = cRosePink;
+          else if (regionId < 2.0) col = cPeriwinkle;
+          else if (regionId < 3.0) col = cSoftCoral;
+
+          // Subtiele origami-vouwlijn diepte
+          float foldEdge = smoothstep(0.03, 0.0, abs(saw1 - 0.48)) * 0.08;
+          col -= foldEdge;
+
+          return col;
+        }
+
+        // =====================================================================
+        // ENGINE 3: HEILIGE GEOMETRIE & HYPERBOLISCHE MANDALA
+        // =====================================================================
+        vec3 renderSacredMandala(vec2 uv, float t) {
+          float r = length(uv);
+          float a = atan(uv.y, uv.x);
+          float petals = max(4.0, floor(u_sym * u_complexity + 0.5));
+
+          vec3 col = vec3(0.02, 0.015, 0.04);
+          for (int i = 0; i < 6; i++) {
+            float fi = float(i);
+            float scale = exp(fract(t * 0.22 - fi / 6.0) * 2.4 - 1.2);
+            float rot = t * 0.15 * (mod(fi, 2.0) == 0.0 ? 1.0 : -1.0) * u_twist;
+            float ringR = r * scale;
+            float flower = abs(cos((a + rot) * petals * 0.5)) * 0.38 + 0.25;
+            float d = abs(ringR - flower);
+            float glow = 0.012 / (d + 0.008);
+            float fade = smoothstep(0.05, 0.35, scale) * smoothstep(2.4, 1.2, scale);
+
+            vec3 layerCol = cosPalette(
+              fi * 0.18 + t * 0.08 + u_colorMode * 0.25,
+              vec3(0.5), vec3(0.5), vec3(1.0), vec3(0.0, 0.33, 0.67)
+            );
+            col += layerCol * glow * fade * 0.45;
+          }
+          return col;
+        }
+
+        // =====================================================================
+        // ENGINE 4: VLOEIBARE KWANTUM GOLVEN (Domein-vervormd plasma)
+        // =====================================================================
+        vec3 renderLiquidWaves(vec2 uv, float t) {
+          vec2 p = uv * (1.6 + u_freq * 0.15);
+          float sym = max(1.0, floor(u_sym * 0.5));
+          if (sym > 1.5) {
+            float a = atan(p.y, p.x);
+            float r = length(p);
+            a = mod(a, TAU / sym) - PI / sym;
+            p = vec2(cos(a), sin(a)) * r;
+          }
+
+          for (int i = 1; i < 5; i++) {
+            float fi = float(i);
+            p.x += (0.45 / fi) * sin(fi * 2.4 * p.y + t * 0.65 + u_twist * fi);
+            p.y += (0.45 / fi) * cos(fi * 2.4 * p.x + t * 0.55 - u_twist * fi);
+          }
+
+          float val = 0.5 + 0.5 * sin(p.x * 2.2 + p.y * 2.2 + t * 0.4);
+          vec3 col = cosPalette(
+            val + u_colorMode * 0.22 + t * 0.05,
+            vec3(0.45, 0.45, 0.52),
+            vec3(0.45, 0.42, 0.48),
+            vec3(1.0, 1.0, 1.0),
+            vec3(0.15, 0.45, 0.75)
+          );
+          float sheen = pow(sin(p.x * 4.0 - p.y * 3.0) * 0.5 + 0.5, 6.0);
+          return col + vec3(0.25, 0.32, 0.4) * sheen;
+        }
+
+        // =====================================================================
+        // ENGINE 5: KOSMISCHE NEVEL & STERRENTUNNEL
+        // =====================================================================
+        vec3 renderCosmicTunnel(vec2 uv, float t) {
+          float r = length(uv) + 1e-4;
+          float a = atan(uv.y, uv.x);
+
+          float tunnelZ = 1.0 / (r + 0.12) + t * 1.4;
+          float spiralA = a + tunnelZ * 0.35 * u_twist + sin(tunnelZ * 0.4) * 0.4;
+
+          float nebula = noise2(vec2(cos(spiralA) * 2.5 + tunnelZ * 0.35, sin(spiralA) * 2.5 - t * 0.2));
+          float streams = pow(0.5 + 0.5 * sin(spiralA * max(3.0, floor(u_sym)) + tunnelZ * 1.5), 4.0);
+
+          vec3 nebCol = cosPalette(
+            nebula * 0.8 + tunnelZ * 0.04 + u_colorMode * 0.3,
+            vec3(0.35, 0.25, 0.55),
+            vec3(0.45, 0.45, 0.45),
+            vec3(1.0, 1.0, 1.0),
+            vec3(0.05, 0.25, 0.55)
+          );
+
+          // Sterrenlagen die voorbij vliegen
+          vec2 starUV = vec2(fract((a + PI) / TAU * 24.0), fract(tunnelZ * 0.45));
+          vec2 starCell = floor(vec2((a + PI) / TAU * 24.0, tunnelZ * 0.45));
+          float rnd = hash21(starCell);
+          float star = 0.0;
+          if (rnd > 0.72) {
+            vec2 offset = vec2(fract(rnd * 13.7), fract(rnd * 29.3)) * 0.6 + 0.2;
+            float d = length(starUV - offset);
+            star = smoothstep(0.09, 0.01, d) * smoothstep(0.02, 0.25, r);
+          }
+
+          vec3 col = nebCol * (nebula * 0.85 + streams * 0.65) * smoothstep(0.02, 0.3, r);
+          col += vec3(0.85, 0.92, 1.0) * star * 1.3;
+          return col;
+        }
+
+        // =====================================================================
+        // ENGINE 6: HYPNOTISCHE SPIRAAL & MOIRÉ OPTIEK
+        // =====================================================================
+        vec3 renderHypnoticSpiral(vec2 uv, float t) {
+          float r = length(uv) + 1e-4;
+          float a = atan(uv.y, uv.x);
+
+          float arms = max(2.0, floor(u_sym * 0.75 + 0.5));
+          float logR = log(r) * (u_freq * 1.35);
+          float s1 = sin(a * arms + logR - t * 2.2);
+          float s2 = sin(a * arms - logR * (0.75 + 0.25 * u_complexity) + t * 1.7 + u_twist * 2.0);
+          float moire = s1 * s2;
+
+          float band = smoothstep(-0.15, 0.15, moire);
+          float glow = 0.025 / (abs(moire) + 0.025);
+
+          vec3 c1 = cosPalette(
+            logR * 0.08 + t * 0.07 + u_colorMode * 0.25,
+            vec3(0.5), vec3(0.5), vec3(1.0), vec3(0.0, 0.33, 0.67)
+          );
+          vec3 c2 = vec3(0.03, 0.04, 0.09);
+          return mix(c2, c1, band) + c1 * glow * 0.32;
+        }
+
+        // =====================================================================
+        // ENGINE 7: KRISTALLEN TESSERACT & PRISMA TUNNEL
+        // =====================================================================
+        vec3 renderCrystalTesseract(vec2 uv, float t) {
+          vec3 col = vec3(0.02, 0.025, 0.05);
+          float sides = max(3.0, floor(u_sym * u_complexity + 0.5));
+
+          for (int i = 0; i < 9; i++) {
+            float fi = float(i);
+            float z = fract(fi / 9.0 + t * 0.24);
+            float scale = mix(0.06, 2.3, pow(z, 1.85));
+            float rot = t * 0.35 * u_twist + z * 2.2;
+            vec2 p = rot2(rot) * (uv / scale);
+
+            float a = atan(p.y, p.x) + PI;
+            float r = length(p);
+            float polyR = cos(PI / sides) / cos(mod(a, TAU / sides) - PI / sides);
+            float d = abs(r - polyR * 0.55);
+
+            float line = 0.008 / (d + 0.006);
+            float alpha = sin(z * PI);
+
+            vec3 prismCol = cosPalette(
+              z * 0.85 + fi * 0.11 + u_colorMode * 0.2,
+              vec3(0.5), vec3(0.5), vec3(1.0), vec3(0.1, 0.4, 0.7)
+            );
+            col += prismCol * line * alpha * 0.42;
+          }
+          return col;
+        }
+
+        // Pas multi-touch water- & krachtveldvervorming toe op de UV-coördinaten
+        vec2 applyMultiTouchWarp(vec2 uv) {
+          int mode = int(floor(u_touchMode + 0.5));
+          if (mode <= 0) return uv;
+
+          vec2 warped = uv;
+          float baseRadius = 0.36 * max(0.25, u_touchRadius);
+          float strength = 0.24 * u_touchStrength;
+
+          for (int i = 0; i < 10; i++) {
+            float inten = u_touches[i].z;
+            if (inten <= 0.002) continue;
+
+            vec2 center = u_touches[i].xy;
+            float age = u_touches[i].w;
+            vec2 delta = warped - center;
+            float dist = length(delta) + 1e-4;
+            vec2 dir = delta / dist;
+
+            // Zachte Gaussische invloedscirkel rond de vinger
+            float falloff = exp(-(dist * dist) / (baseRadius * baseRadius));
+
+            if (mode == 1) {
+              // Wegduwen (afstoten van patroon rond vingers)
+              warped -= dir * falloff * strength * inten * 1.35;
+            } else if (mode == 2) {
+              // Aantrekken (naar de vinger toetrekken)
+              warped += dir * falloff * strength * inten * 1.25;
+            } else if (mode == 3) {
+              // Watergolf / Rimpeling (concentrische golven + sleepspoor)
+              float wave = sin(dist * (26.0 / max(0.5, u_touchRadius)) - age * 9.5);
+              float ringEnv = exp(-dist * (3.2 / max(0.5, u_touchRadius)));
+              warped -= dir * wave * ringEnv * strength * inten * 0.65;
+              warped -= u_touchVel[i] * falloff * inten * 0.45;
+            } else if (mode == 4) {
+              // Draaikolk (vortex rotatie rond elke vinger)
+              float angle = falloff * strength * inten * 5.2;
+              float s = sin(angle), c = cos(angle);
+              vec2 rotDelta = vec2(delta.x * c - delta.y * s, delta.x * s + delta.y * c);
+              warped = center + rotDelta;
+            }
+          }
+          return warped;
+        }
+
+        void main() {
+          // Aspect-ratio gecorrigeerde genormaliseerde coördinaten (-1 tot +1)
+          vec2 rawUV = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+          vec2 uv = applyMultiTouchWarp(rawUV);
+          uv /= max(0.25, u_zoom);
+
+          vec3 color = vec3(0.0);
+          int eng = int(floor(u_engine + 0.5));
+
+          if (eng == 0) {
+            color = renderHexHoneycomb(uv, u_time);
+          } else if (eng == 1) {
+            // Voor Aurora gebruiken we een iets bredere beeldverhouding zodat bergen mooi passen
+            vec2 auroraBase = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
+            vec2 auroraUV = applyMultiTouchWarp(auroraBase);
+            auroraUV /= max(0.4, u_zoom);
+            color = renderAuroraLake(auroraUV, u_time);
+          } else if (eng == 2) {
+            color = renderPastelOrigami(uv, u_time);
+          } else if (eng == 3) {
+            color = renderSacredMandala(uv, u_time);
+          } else if (eng == 4) {
+            color = renderLiquidWaves(uv, u_time);
+          } else if (eng == 5) {
+            color = renderCosmicTunnel(uv, u_time);
+          } else if (eng == 6) {
+            color = renderHypnoticSpiral(uv, u_time);
+          } else {
+            color = renderCrystalTesseract(uv, u_time);
+          }
+
+          // Pas optioneel kleurenpalet-thema toe
+          int pal = int(floor(u_palette + 0.5));
+          if (pal > 0) {
+            float lum = dot(color, vec3(0.299, 0.587, 0.114));
+            vec3 themed = color;
+            if (pal == 1) themed = mix(vec3(0.01, 0.06, 0.16), vec3(0.15, 0.85, 0.95), lum * 1.25);      // Oceaan
+            else if (pal == 2) themed = mix(vec3(0.01, 0.08, 0.04), vec3(0.25, 0.92, 0.52), lum * 1.25); // Bosrust
+            else if (pal == 3) themed = mix(vec3(0.12, 0.02, 0.14), vec3(0.98, 0.52, 0.28), lum * 1.25); // Zonsondergang
+            else if (pal == 4) themed = pow(color, vec3(0.85)) * vec3(1.1, 0.95, 1.25);                  // Neon
+            else if (pal == 5) themed = mix(vec3(0.96, 0.88, 0.92), color * 0.75 + 0.25, 0.65);          // Pastel
+            else if (pal == 6) themed = mix(vec3(0.08, 0.04, 0.01), vec3(1.0, 0.82, 0.32), lum * 1.3);   // Goud
+            else if (pal == 7) themed = color * vec3(0.55, 0.62, 1.05) * 0.82;                          // Nacht
+            color = themed;
+          }
+
+          // Pas gebruikers-tintverschuiving (Hue Shift) toe
+          if (u_hueShift > 0.5) {
+            vec3 hsv = rgb2hsv(clamp(color, 0.0, 1.0));
+            hsv.x = fract(hsv.x + u_hueShift / 360.0);
+            color = hsv2rgb(hsv);
+          }
+
+          // Helderheid & Contrast
+          color *= u_brightness;
+          color = clamp(color, 0.0, 1.0);
+
+          // Aanpasbare achtergrondkleur: vervang donkere/zwarte delen zonder felle lijnen te vervagen
+          float bgStrength = dot(u_bgColor, vec3(1.0));
+          if (bgStrength > 0.002) {
+            float patternLum = max(color.r, max(color.g, color.b));
+            float fgMask = smoothstep(0.04, 0.38, patternLum);
+            color = mix(u_bgColor, max(color, u_bgColor * 0.35), fgMask);
+          }
+
+          // Subtiele lichtgloed rond actieve vingers
+          if (int(floor(u_touchMode + 0.5)) > 0) {
+            for (int i = 0; i < 10; i++) {
+              float inten = u_touches[i].z;
+              if (inten > 0.02) {
+                float dFinger = length(rawUV - u_touches[i].xy);
+                float fingerHalo = exp(-dFinger * dFinger * 38.0) * inten * 0.16;
+                color += vec3(0.45, 0.82, 1.0) * fingerHalo;
+              }
+            }
+          }
+
+          gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function initWebGL() {
+        try {
+          gl = glCanvas.getContext('webgl', {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: 'high-performance'
+          }) || glCanvas.getContext('experimental-webgl');
+
+          if (!gl) {
+            activateFallback2D();
+            return;
+          }
+
+          const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+          const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+          if (!vs || !fs) {
+            activateFallback2D();
+            return;
+          }
+
+          shaderProgram = gl.createProgram();
+          gl.attachShader(shaderProgram, vs);
+          gl.attachShader(shaderProgram, fs);
+          gl.linkProgram(shaderProgram);
+
+          if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+            console.warn('WebGL link fout:', gl.getProgramInfoLog(shaderProgram));
+            activateFallback2D();
+            return;
+          }
+
+          gl.useProgram(shaderProgram);
+
+          // Volledig scherm driehoek-strip buffer
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+            gl.STATIC_DRAW
+          );
+
+          const posLoc = gl.getAttribLocation(shaderProgram, 'a_position');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          // Verzamel uniform locaties
+          const names = [
+            'u_resolution', 'u_time', 'u_engine', 'u_sym', 'u_freq',
+            'u_twist', 'u_pulse', 'u_colorMode', 'u_coreRays',
+            'u_hueShift', 'u_zoom', 'u_complexity', 'u_brightness', 'u_palette',
+            'u_bgColor', 'u_touches', 'u_touchVel', 'u_touchMode',
+            'u_touchStrength', 'u_touchRadius'
+          ];
+          names.forEach(n => {
+            uniformLocs[n] = gl.getUniformLocation(shaderProgram, n);
+          });
+
+        } catch (err) {
+          console.warn('WebGL initialisatie mislukt, schakel over naar 2D Canvas:', err);
+          activateFallback2D();
+        }
+      }
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.warn('Shader compilatie fout:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function activateFallback2D() {
+        state.useFallback2D = true;
+        glCanvas.classList.add('hidden');
+        fallbackCanvas.classList.remove('hidden');
+      }
+
+      // 2D Canvas Fallback Renderer (indien WebGL op een toestel uitgeschakeld is)
+      function renderFallback2D(t) {
+        const ctx = fallbackCanvas.getContext('2d');
+        const w = fallbackCanvas.width;
+        const h = fallbackCanvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.hypot(cx, cy);
+        const item = ILLUSIONS[state.currentIndex];
+
+        ctx.fillStyle = state.bgColorHex !== '#000000'
+          ? state.bgColorHex
+          : (item.engine === 2 ? '#fde8e2' : '#050508');
+        ctx.fillRect(0, 0, w, h);
+
+        const rings = 26;
+        const sides = Math.max(4, Math.round(item.p.sym * state.complexity));
+        for (let i = rings; i >= 1; i--) {
+          const frac = ((i / rings) + (t * 0.18)) % 1;
+          const radius = Math.pow(frac, 1.7) * maxR * state.zoom;
+          const rot = t * 0.3 * item.p.twist + frac * 2.5;
+          const hue = (frac * 240 + t * 25 + state.hueShift) % 360;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          for (let s = 0; s <= sides; s++) {
+            const ang = (s / sides) * Math.PI * 2;
+            const px = Math.cos(ang) * radius;
+            const py = Math.sin(ang) * radius;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = `hsla(${hue}, 85%, 60%, ${Math.sin(frac * Math.PI) * 0.85})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 3B. ECHTE LIVE MINIATUUR-RENDERER (VOOR ALLE 252+ ILLUSIE KAARTEN)
+      // Gebruikt een gedeeld offscreen WebGL canvas + dataURL cache + IntersectionObserver
+      // zodat elke kaart exact zijn wiskundige illusie visueel toont zonder geheugenlek.
+      // =========================================================================
+      const thumbnailCache = new Map();
+      let thumbObserver = null;
+      let thumbQueue = [];
+      let thumbWorkerScheduled = false;
+
+      function generateThumbnailDataURL(item) {
+        if (thumbnailCache.has(item.id)) {
+          return thumbnailCache.get(item.id);
+        }
+
+        // Render via hoofd WebGL shader op een klein offscreen formaat (160x110)
+        if (gl && shaderProgram && !state.useFallback2D) {
+          const tw = 160;
+          const th = 112;
+          const prevW = glCanvas.width;
+          const prevH = glCanvas.height;
+
+          glCanvas.width = tw;
+          glCanvas.height = th;
+          gl.viewport(0, 0, tw, th);
+
+          gl.uniform2f(uniformLocs.u_resolution, tw, th);
+          gl.uniform1f(uniformLocs.u_time, 1.85);
+          gl.uniform1f(uniformLocs.u_engine, item.engine);
+          gl.uniform1f(uniformLocs.u_sym, item.p.sym);
+          gl.uniform1f(uniformLocs.u_freq, item.p.freq);
+          gl.uniform1f(uniformLocs.u_twist, item.p.twist);
+          gl.uniform1f(uniformLocs.u_pulse, item.p.pulse);
+          gl.uniform1f(uniformLocs.u_colorMode, item.p.colorMode);
+          gl.uniform1f(uniformLocs.u_coreRays, item.p.coreRays);
+          gl.uniform1f(uniformLocs.u_hueShift, 0.0);
+          gl.uniform1f(uniformLocs.u_zoom, 1.0);
+          gl.uniform1f(uniformLocs.u_complexity, 1.0);
+          gl.uniform1f(uniformLocs.u_brightness, 1.05);
+          gl.uniform1f(uniformLocs.u_palette, 0.0);
+          gl.uniform3f(uniformLocs.u_bgColor, 0.0, 0.0, 0.0);
+          gl.uniform1f(uniformLocs.u_touchMode, 0.0);
+
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          const dataUrl = glCanvas.toDataURL('image/jpeg', 0.82);
+
+          // Herstel hoofdcanvas afmetingen direct
+          glCanvas.width = prevW;
+          glCanvas.height = prevH;
+          gl.viewport(0, 0, prevW, prevH);
+
+          thumbnailCache.set(item.id, dataUrl);
+          return dataUrl;
+        }
+
+        return null;
+      }
+
+      function processThumbnailQueue() {
+        thumbWorkerScheduled = false;
+        if (thumbQueue.length === 0) return;
+
+        // Verwerk maximaal 6 thumbnails per frame voor 60fps scrollen
+        const batch = thumbQueue.splice(0, 6);
+        batch.forEach(({ imgEl, item }) => {
+          if (!imgEl.isConnected) return;
+          const url = generateThumbnailDataURL(item);
+          if (url) {
+            imgEl.src = url;
+            imgEl.classList.remove('opacity-0');
+          }
+        });
+
+        if (thumbQueue.length > 0) {
+          thumbWorkerScheduled = true;
+          requestAnimationFrame(processThumbnailQueue);
+        }
+      }
+
+      function scheduleThumbnailRender(imgEl, item) {
+        if (thumbnailCache.has(item.id)) {
+          imgEl.src = thumbnailCache.get(item.id);
+          imgEl.classList.remove('opacity-0');
+          return;
+        }
+        thumbQueue.push({ imgEl, item });
+        if (!thumbWorkerScheduled) {
+          thumbWorkerScheduled = true;
+          requestAnimationFrame(processThumbnailQueue);
+        }
+      }
+
+      // Schermgrootte & PixelRatio aanpassen (geoptimaliseerd voor Android GPU's)
+      function resizeCanvases() {
+        // Begrens DPR op 1.75 zodat hoge-resolutie Android schermen moeiteloos 60fps halen
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        const width = Math.floor(window.innerWidth * dpr);
+        const height = Math.floor(window.innerHeight * dpr);
+
+        if (glCanvas.width !== width || glCanvas.height !== height) {
+          glCanvas.width = width;
+          glCanvas.height = height;
+          if (gl && !state.useFallback2D) {
+            gl.viewport(0, 0, width, height);
+          }
+        }
+        if (fallbackCanvas.width !== width || fallbackCanvas.height !== height) {
+          fallbackCanvas.width = width;
+          fallbackCanvas.height = height;
+        }
+      }
+
+      // =========================================================================
+      // 4. ANIMATIELUS, MULTI-TOUCH FYSICA & ADEMHALINGSGIDS
+      // =========================================================================
+      const breathOverlay = document.getElementById('breathing-overlay');
+      const breathRing = document.getElementById('breath-ring');
+      const breathLabel = document.getElementById('breath-label');
+      const breathTimerEl = document.getElementById('breath-timer');
+
+      // Typed arrays voor razendsnelle WebGL uniform upload (10 vingers)
+      const touchVec4Buffer = new Float32Array(MAX_TOUCH_POINTS * 4);
+      const touchVelBuffer = new Float32Array(MAX_TOUCH_POINTS * 2);
+
+      function updateTouchPhysics(dt) {
+        const decayTime = Math.max(0.15, state.touchDecay);
+        for (let i = 0; i < MAX_TOUCH_POINTS; i++) {
+          const slot = touchSlots[i];
+          slot.age += dt;
+          if (slot.active) {
+            slot.intensity = Math.min(1.0, slot.intensity + dt * 10.0);
+            slot.vx *= Math.pow(0.05, dt);
+            slot.vy *= Math.pow(0.05, dt);
+          } else if (slot.intensity > 0) {
+            slot.intensity = Math.max(0.0, slot.intensity - dt / decayTime);
+            slot.vx *= Math.pow(0.1, dt);
+            slot.vy *= Math.pow(0.1, dt);
+            if (slot.intensity <= 0.001) {
+              slot.intensity = 0;
+              slot.pointerId = null;
+            }
+          }
+
+          touchVec4Buffer[i * 4 + 0] = slot.x;
+          touchVec4Buffer[i * 4 + 1] = slot.y;
+          touchVec4Buffer[i * 4 + 2] = slot.intensity;
+          touchVec4Buffer[i * 4 + 3] = slot.age;
+
+          touchVelBuffer[i * 2 + 0] = slot.vx;
+          touchVelBuffer[i * 2 + 1] = slot.vy;
+        }
+      }
+      function animationLoop(now) {
+        const dt = Math.min((now - state.lastFrameTime) / 1000, 0.1);
+        state.lastFrameTime = now;
+
+        const current = ILLUSIONS[state.currentIndex];
+        if (state.isPlaying) {
+          state.simTime += dt * state.speed * current.p.speedMul;
+        }
+
+        updateTouchPhysics(dt);
+
+        if (state.useFallback2D) {
+          renderFallback2D(state.simTime);
+        } else if (gl && shaderProgram) {
+          gl.uniform2f(uniformLocs.u_resolution, glCanvas.width, glCanvas.height);
+          gl.uniform1f(uniformLocs.u_time, state.simTime);
+          gl.uniform1f(uniformLocs.u_engine, current.engine);
+          gl.uniform1f(uniformLocs.u_sym, current.p.sym);
+          gl.uniform1f(uniformLocs.u_freq, current.p.freq);
+          gl.uniform1f(uniformLocs.u_twist, current.p.twist);
+          gl.uniform1f(uniformLocs.u_pulse, current.p.pulse);
+          gl.uniform1f(uniformLocs.u_colorMode, current.p.colorMode);
+          gl.uniform1f(uniformLocs.u_coreRays, current.p.coreRays);
+          gl.uniform1f(uniformLocs.u_hueShift, state.hueShift);
+          gl.uniform1f(uniformLocs.u_zoom, state.zoom);
+          gl.uniform1f(uniformLocs.u_complexity, state.complexity);
+          gl.uniform1f(uniformLocs.u_brightness, state.brightness);
+          gl.uniform1f(uniformLocs.u_palette, state.paletteOverride);
+          gl.uniform3f(uniformLocs.u_bgColor, state.bgColorRGB[0], state.bgColorRGB[1], state.bgColorRGB[2]);
+
+          gl.uniform4fv(uniformLocs.u_touches, touchVec4Buffer);
+          gl.uniform2fv(uniformLocs.u_touchVel, touchVelBuffer);
+          gl.uniform1f(uniformLocs.u_touchMode, state.touchMode);
+          gl.uniform1f(uniformLocs.u_touchStrength, state.touchStrength);
+          gl.uniform1f(uniformLocs.u_touchRadius, state.touchRadius);
+
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        updateBreathingGuide(now);
+        requestAnimationFrame(animationLoop);
+      }
+
+      // =========================================================================
+      // 5. ADEMHALINGSGIDS & UI BEDIENING
+      // =========================================================================
+      function updateBreathingGuide(now) {
+        if (!state.breathEnabled) return;
+
+        const sec = now / 1000;
+        let phaseName = 'Adem in...';
+        let remaining = 0;
+        let scale = 1.0;
+
+        if (state.breathRhythm === '4-4-4') {
+          const cycle = sec % 12;
+          if (cycle < 4) {
+            phaseName = 'Adem in...';
+            remaining = 4 - cycle;
+            scale = 0.78 + (cycle / 4) * 0.42;
+          } else if (cycle < 8) {
+            phaseName = 'Houd vast...';
+            remaining = 8 - cycle;
+            scale = 1.20;
+          } else {
+            phaseName = 'Adem uit...';
+            remaining = 12 - cycle;
+            scale = 1.20 - ((cycle - 8) / 4) * 0.42;
+          }
+        } else if (state.breathRhythm === '4-7-8') {
+          const cycle = sec % 19;
+          if (cycle < 4) {
+            phaseName = 'Adem in...';
+            remaining = 4 - cycle;
+            scale = 0.78 + (cycle / 4) * 0.42;
+          } else if (cycle < 11) {
+            phaseName = 'Houd vast...';
+            remaining = 11 - cycle;
+            scale = 1.20;
+          } else {
+            phaseName = 'Adem rustig uit...';
+            remaining = 19 - cycle;
+            scale = 1.20 - ((cycle - 11) / 8) * 0.42;
+          }
+        } else {
+          // 5-5 Hartcoherentie
+          const cycle = sec % 10;
+          if (cycle < 5) {
+            phaseName = 'Adem in...';
+            remaining = 5 - cycle;
+            scale = 0.80 + (cycle / 5) * 0.40;
+          } else {
+            phaseName = 'Adem uit...';
+            remaining = 10 - cycle;
+            scale = 1.20 - ((cycle - 5) / 5) * 0.40;
+          }
+        }
+
+        breathLabel.textContent = phaseName;
+        breathTimerEl.textContent = remaining.toFixed(1) + 's';
+        breathRing.style.transform = `scale(${scale.toFixed(3)})`;
+      }
+
+      // =========================================================================
+      // 6. NAVIGATIE, OVERGANGEN & HUD AUTO-HIDE
+      // =========================================================================
+      const topBar = document.getElementById('top-bar');
+      const bottomBar = document.getElementById('bottom-bar');
+      const fadeCurtain = document.getElementById('fade-curtain');
+      const toastBox = document.getElementById('toast-box');
+      const toastText = document.getElementById('toast-text');
+      let toastTimeout = null;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBox.classList.remove('opacity-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBox.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function setUIVisible(visible) {
+        state.uiVisible = visible;
+        if (visible) {
+          topBar.classList.remove('ui-hidden-top');
+          bottomBar.classList.remove('ui-hidden-bottom');
+          topBar.style.opacity = '1';
+          bottomBar.style.opacity = '1';
+          topBar.style.visibility = 'visible';
+          bottomBar.style.visibility = 'visible';
+          topBar.removeAttribute('aria-hidden');
+          bottomBar.removeAttribute('aria-hidden');
+          scheduleAutoHideUI();
+        } else {
+          topBar.classList.add('ui-hidden-top');
+          bottomBar.classList.add('ui-hidden-bottom');
+          topBar.style.opacity = '0';
+          bottomBar.style.opacity = '0';
+          topBar.style.visibility = 'hidden';
+          bottomBar.style.visibility = 'hidden';
+          topBar.setAttribute('aria-hidden', 'true');
+          bottomBar.setAttribute('aria-hidden', 'true');
+          clearTimeout(state.uiHideTimer);
+        }
+      }
+
+      function scheduleAutoHideUI() {
+        clearTimeout(state.uiHideTimer);
+        state.uiHideTimer = setTimeout(() => {
+          const modalsClosed = libraryModal.classList.contains('hidden') &&
+                               settingsModal.classList.contains('hidden');
+          if (modalsClosed && state.isPlaying) {
+            setUIVisible(false);
+          }
+        }, 5500);
+      }
+
+      function togglePlayPause() {
+        state.isPlaying = !state.isPlaying;
+        document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+        document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+        showToast(state.isPlaying ? 'Animatie hervat' : 'Animatie gepauzeerd');
+        scheduleAutoHideUI();
+      }
+
+      function updateHeaderUI() {
+        const item = ILLUSIONS[state.currentIndex];
+        document.getElementById('illusion-counter').textContent = `${item.id} / ${ILLUSIONS.length}`;
+        document.getElementById('illusion-category').textContent = item.category;
+        document.getElementById('illusion-title').textContent = item.title;
+
+        const heartIcon = document.getElementById('icon-heart');
+        const favBtn = document.getElementById('btn-favorite');
+        if (state.favorites.has(item.id)) {
+          heartIcon.setAttribute('fill', 'currentColor');
+          favBtn.classList.add('text-rose-500');
+          favBtn.classList.remove('text-slate-200');
+        } else {
+          heartIcon.setAttribute('fill', 'none');
+          favBtn.classList.remove('text-rose-500');
+          favBtn.classList.add('text-slate-200');
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY_LAST, String(state.currentIndex));
+        } catch (e) {}
+      }
+
+      let isTransitioning = false;
+      function switchIllusion(newIndex, withFade = true) {
+        const total = ILLUSIONS.length;
+        const target = ((newIndex % total) + total) % total;
+        if (target === state.currentIndex && !withFade) {
+          updateHeaderUI();
+          return;
+        }
+
+        if (!withFade || isTransitioning) {
+          state.currentIndex = target;
+          updateHeaderUI();
+          return;
+        }
+
+        isTransitioning = true;
+        fadeCurtain.style.opacity = '0.88';
+        setTimeout(() => {
+          state.currentIndex = target;
+          updateHeaderUI();
+          fadeCurtain.style.opacity = '0';
+          setTimeout(() => {
+            isTransitioning = false;
+          }, 350);
+        }, 240);
+      }
+
+      function nextIllusion() {
+        switchIllusion(state.currentIndex + 1, true);
+        resetAutoplayTimer();
+      }
+
+      function prevIllusion() {
+        switchIllusion(state.currentIndex - 1, true);
+        resetAutoplayTimer();
+      }
+
+      function shuffleIllusion() {
+        let rnd = Math.floor(Math.random() * ILLUSIONS.length);
+        if (rnd === state.currentIndex) rnd = (rnd + 1) % ILLUSIONS.length;
+        switchIllusion(rnd, true);
+        showToast('Willekeurige illusie gekozen');
+        resetAutoplayTimer();
+      }
+
+      // Dobbelsteen: kiest een willekeurige illusie én harmonieuze willekeurige instellingen
+      function rollDiceRandomizer() {
+        let rndIdx = Math.floor(Math.random() * ILLUSIONS.length);
+        if (rndIdx === state.currentIndex) rndIdx = (rndIdx + 1) % ILLUSIONS.length;
+
+        // Willekeurige visuele instellingen binnen prettige, hypnotische grenzen
+        const randSpeed = +(0.5 + Math.random() * 1.6).toFixed(1);
+        const randHue = Math.floor(Math.random() * 360);
+        const randZoom = +(0.7 + Math.random() * 1.1).toFixed(2);
+        const randComp = +(0.7 + Math.random() * 1.0).toFixed(2);
+        const randPal = Math.random() < 0.45 ? 0 : Math.floor(Math.random() * PALETTES.length);
+        const randBg = Math.random() < 0.55
+          ? '#000000'
+          : BG_PRESETS[Math.floor(Math.random() * BG_PRESETS.length)].hex;
+
+        state.speed = randSpeed;
+        state.hueShift = randHue;
+        state.zoom = randZoom;
+        state.complexity = randComp;
+        state.paletteOverride = randPal;
+        setBackgroundColor(randBg);
+
+        // Werk UI schuifregelaars bij
+        document.getElementById('ctrl-speed').value = randSpeed;
+        document.getElementById('val-speed').textContent = randSpeed.toFixed(1) + 'x';
+        document.getElementById('ctrl-hue').value = randHue;
+        document.getElementById('val-hue').textContent = randHue + '°';
+        document.getElementById('ctrl-zoom').value = randZoom;
+        document.getElementById('val-zoom').textContent = randZoom.toFixed(2) + 'x';
+        document.getElementById('ctrl-complexity').value = randComp;
+        document.getElementById('val-complexity').textContent = randComp.toFixed(2) + 'x';
+
+        switchIllusion(rndIdx, true);
+        showToast(`🎲 #${ILLUSIONS[rndIdx].id}: ${ILLUSIONS[rndIdx].title}`);
+        resetAutoplayTimer();
+      }
+
+      function toggleFavorite() {
+        const id = ILLUSIONS[state.currentIndex].id;
+        if (state.favorites.has(id)) {
+          state.favorites.delete(id);
+          showToast('Verwijderd uit favorieten');
+        } else {
+          state.favorites.add(id);
+          showToast('Toegevoegd aan favorieten');
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify([...state.favorites]));
+        } catch (e) {}
+        updateHeaderUI();
+      }
+
+      // Screen Wake Lock (voorkomt dat het Android-scherm uitgaat tijdens meditatie)
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            state.wakeLock.addEventListener('release', () => {
+              state.wakeLock = null;
+            });
+          }
+        } catch (e) {
+          // Niet ondersteund of geweigerd door batterijbesparing
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          requestWakeLock();
+        }
+      });
+
+      function toggleFullscreen() {
+        const docEl = document.documentElement;
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!isFs) {
+          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+          if (req) {
+            req.call(docEl).catch(() => showToast('Volledig scherm niet ondersteund'));
+          }
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document).catch(() => {});
+        }
+      }
+
+      function updateFullscreenIcons() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        document.getElementById('icon-fs-enter').classList.toggle('hidden', isFs);
+        document.getElementById('icon-fs-exit').classList.toggle('hidden', !isFs);
+      }
+      document.addEventListener('fullscreenchange', updateFullscreenIcons);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
+
+      // =========================================================================
+      // 7. MULTI-TOUCH GEBAREN OP CANVAS (TOT 10 VINGERS + TIKKEN & VEGEN)
+      // =========================================================================
+      let gestureStartX = 0;
+      let gestureStartY = 0;
+      let gestureStartTime = 0;
+      let maxFingersInGesture = 0;
+
+      function clientToShaderUV(clientX, clientY) {
+        const w = window.innerWidth || 1;
+        const h = window.innerHeight || 1;
+        const minDim = Math.min(w, h);
+        // Let op: WebGL gl_FragCoord.y loopt van onder (0) naar boven (h)
+        const x = (clientX - 0.5 * w) / minDim;
+        const y = ((h - clientY) - 0.5 * h) / minDim;
+        return { x, y };
+      }
+
+      function upsertTouchSlot(pointerId, clientX, clientY) {
+        const uv = clientToShaderUV(clientX, clientY);
+        let slot = touchSlots.find(s => s.pointerId === pointerId && s.active);
+        if (!slot) {
+          // Zoek een vrij slot of het zwakste nagalmende slot
+          slot = touchSlots.find(s => !s.active && s.intensity <= 0.05)
+              || touchSlots.reduce((weakest, cur) => cur.intensity < weakest.intensity ? cur : weakest, touchSlots[0]);
+          slot.pointerId = pointerId;
+          slot.x = uv.x;
+          slot.y = uv.y;
+          slot.vx = 0;
+          slot.vy = 0;
+          slot.age = 0;
+          slot.active = true;
+          slot.intensity = Math.max(slot.intensity, 0.35);
+        } else {
+          slot.vx = (uv.x - slot.x) * 14.0;
+          slot.vy = (uv.y - slot.y) * 14.0;
+          slot.x = uv.x;
+          slot.y = uv.y;
+          slot.active = true;
+        }
+      }
+
+      function releaseTouchSlot(pointerId) {
+        for (let i = 0; i < MAX_TOUCH_POINTS; i++) {
+          if (touchSlots[i].pointerId === pointerId && touchSlots[i].active) {
+            touchSlots[i].active = false;
+          }
+        }
+      }
+
+      function handleTouchStart(e) {
+        requestWakeLock();
+        if (state.uiVisible) {
+          scheduleAutoHideUI();
+        }
+        const touches = e.touches;
+        if (touches.length === 1 && maxFingersInGesture === 0) {
+          gestureStartX = touches[0].clientX;
+          gestureStartY = touches[0].clientY;
+          gestureStartTime = performance.now();
+        }
+        maxFingersInGesture = Math.max(maxFingersInGesture, touches.length);
+
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          upsertTouchSlot(t.identifier, t.clientX, t.clientY);
+        }
+      }
+
+      function handleTouchMove(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          upsertTouchSlot(t.identifier, t.clientX, t.clientY);
+        }
+      }
+
+      function handleTouchEnd(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          releaseTouchSlot(e.changedTouches[i].identifier);
+        }
+
+        if (e.touches.length === 0) {
+          // Alleen bij een 1-vinger gebaar controleren we op korte tik of snelle swipe
+          if (maxFingersInGesture === 1 && e.changedTouches.length === 1) {
+            const t = e.changedTouches[0];
+            const dx = t.clientX - gestureStartX;
+            const dy = t.clientY - gestureStartY;
+            const dt = performance.now() - gestureStartTime;
+
+            // Snelle horizontale veegbeweging wisselt van illusie
+            if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.6 && dt < 420) {
+              if (dx < 0) nextIllusion();
+              else prevIllusion();
+            } else if (Math.abs(dx) < 28 && Math.abs(dy) < 28 && dt < 500) {
+              setUIVisible(!state.uiVisible);
+            }
+          }
+          maxFingersInGesture = 0;
+        }
+      }
+
+      // Muisondersteuning voor desktop testen van de water-/aanraakinteractie
+      let mouseDown = false;
+      let mouseDownTime = 0;
+      let mouseStartX = 0;
+      let mouseStartY = 0;
+
+      [glCanvas, fallbackCanvas].forEach(cvs => {
+        cvs.addEventListener('touchstart', handleTouchStart, { passive: true });
+        cvs.addEventListener('touchmove', handleTouchMove, { passive: true });
+        cvs.addEventListener('touchend', handleTouchEnd, { passive: true });
+        cvs.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+        cvs.addEventListener('mousedown', (e) => {
+          mouseDown = true;
+          mouseDownTime = performance.now();
+          mouseStartX = e.clientX;
+          mouseStartY = e.clientY;
+          if (state.uiVisible) {
+            scheduleAutoHideUI();
+          }
+          upsertTouchSlot('mouse', e.clientX, e.clientY);
+        });
+
+        cvs.addEventListener('mousemove', (e) => {
+          if (mouseDown) {
+            upsertTouchSlot('mouse', e.clientX, e.clientY);
+          }
+        });
+
+        cvs.addEventListener('mouseup', (e) => {
+          if (!mouseDown) return;
+          mouseDown = false;
+          releaseTouchSlot('mouse');
+          const dist = Math.hypot(e.clientX - mouseStartX, e.clientY - mouseStartY);
+          const dt = performance.now() - mouseDownTime;
+          if (dist < 10 && dt < 350) {
+            setUIVisible(!state.uiVisible);
+          }
+        });
+
+        cvs.addEventListener('mouseleave', () => {
+          if (mouseDown) {
+            mouseDown = false;
+            releaseTouchSlot('mouse');
+          }
+        });
+      });
+
+      // Toetsenbord navigatie (handig op tablets met toetsenbord of desktop)
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight') nextIllusion();
+        else if (e.key === 'ArrowLeft') prevIllusion();
+        else if (e.key === ' ') {
+          e.preventDefault();
+          togglePlayPause();
+        }
+      });
+
+      // =========================================================================
+      // 8. BIBLIOTHEEK MODAL (252+ ILLUSIES MET LIVE VISUAL PREVIEWS)
+      // =========================================================================
+      const libraryModal = document.getElementById('library-modal');
+      const categoryFiltersEl = document.getElementById('category-filters');
+      const illusionGridEl = document.getElementById('illusion-grid');
+      const searchInputEl = document.getElementById('search-input');
+
+      function renderCategoryChips() {
+        categoryFiltersEl.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const active = state.selectedCategory === cat;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition shrink-0 ${
+            active
+              ? 'bg-sky-500 text-white shadow-md shadow-sky-500/30'
+              : 'glass-pill text-slate-300 hover:text-white'
+          }`;
+          btn.textContent = cat === 'Favorieten' ? `♥ Favorieten (${state.favorites.size})` : cat;
+          btn.addEventListener('click', () => {
+            state.selectedCategory = cat;
+            renderCategoryChips();
+            renderIllusionGrid();
+          });
+          categoryFiltersEl.appendChild(btn);
+        });
+      }
+
+      function renderIllusionGrid() {
+        const q = (state.searchQuery || '').trim().toLowerCase();
+        const activeCat = state.selectedCategory || 'Alles';
+
+        const filtered = ILLUSIONS.filter(item => {
+          if (activeCat === 'Favorieten') {
+            if (!state.favorites.has(item.id)) return false;
+          } else if (activeCat !== 'Alles') {
+            if (item.category !== activeCat) return false;
+          }
+
+          if (q.length > 0) {
+            return item.title.toLowerCase().includes(q) ||
+                   item.category.toLowerCase().includes(q) ||
+                   String(item.id) === q;
+          }
+          return true;
+        });
+
+        document.getElementById('library-subtitle').textContent =
+          `${filtered.length} van ${ILLUSIONS.length} oneindige meditaties`;
+
+        // Ruim oude observer & wachtrij op
+        if (thumbObserver) {
+          thumbObserver.disconnect();
+        }
+        thumbQueue = [];
+        illusionGridEl.innerHTML = '';
+
+        if (filtered.length === 0) {
+          illusionGridEl.innerHTML = `
+            <div class="col-span-full py-12 text-center text-slate-400 text-sm">
+              Geen illusies gevonden voor deze selectie.
+            </div>`;
+          return;
+        }
+
+        // IntersectionObserver laadt echte WebGL thumbnails zodra kaarten in beeld komen
+        if ('IntersectionObserver' in window) {
+          thumbObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                const img = entry.target;
+                const itemId = parseInt(img.dataset.itemid, 10);
+                const itemObj = ILLUSIONS.find(x => x.id === itemId);
+                if (itemObj) {
+                  scheduleThumbnailRender(img, itemObj);
+                }
+                thumbObserver.unobserve(img);
+              }
+            });
+          }, {
+            root: illusionGridEl,
+            rootMargin: '250px'
+          });
+        }
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach((item, listPos) => {
+          const isCurrent = ILLUSIONS[state.currentIndex].id === item.id;
+          const isFav = state.favorites.has(item.id);
+          const [c1, c2, c3] = item.previewColors;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `text-left rounded-2xl p-2 border transition flex flex-col justify-between relative overflow-hidden active:scale-95 ${
+            isCurrent
+              ? 'border-sky-400 bg-sky-500/15 shadow-lg shadow-sky-500/10'
+              : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08]'
+          }`;
+
+          // Container met direct zichtbare kleur-achtergrond én echte WebGL miniatuur-afbeelding
+          const previewWrap = document.createElement('div');
+          previewWrap.className = 'w-full h-24 sm:h-28 rounded-xl mb-2 relative overflow-hidden flex items-center justify-center bg-black';
+          previewWrap.style.background = `radial-gradient(circle at center, ${c1} 0%, ${c2} 55%, ${c3} 100%)`;
+
+          const imgEl = document.createElement('img');
+          imgEl.alt = item.title;
+          imgEl.dataset.itemid = String(item.id);
+          imgEl.className = 'w-full h-full object-cover opacity-0 transition-opacity duration-300';
+          previewWrap.appendChild(imgEl);
+
+          // Badges (Nummer, Favoriet, Klassieker)
+          const badgeNum = document.createElement('span');
+          badgeNum.className = 'absolute top-1.5 left-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/65 text-white backdrop-blur-sm';
+          badgeNum.textContent = `#${item.id}`;
+          previewWrap.appendChild(badgeNum);
+
+          if (isFav) {
+            const badgeFav = document.createElement('span');
+            badgeFav.className = 'absolute top-1.5 right-1.5 text-rose-400 text-xs drop-shadow bg-black/50 px-1.5 py-0.5 rounded-md';
+            badgeFav.textContent = '♥';
+            previewWrap.appendChild(badgeFav);
+          }
+
+          if (item.featured) {
+            const badgeFeat = document.createElement('span');
+            badgeFeat.className = 'absolute bottom-1.5 right-1.5 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-black/70 text-sky-300';
+            badgeFeat.textContent = 'Klassieker';
+            previewWrap.appendChild(badgeFeat);
+          }
+
+          const metaWrap = document.createElement('div');
+          metaWrap.className = 'w-full px-0.5';
+          metaWrap.innerHTML = `
+            <div class="text-xs font-semibold text-white truncate">${item.title}</div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">${item.category}</div>
+          `;
+
+          card.appendChild(previewWrap);
+          card.appendChild(metaWrap);
+
+          card.addEventListener('click', () => {
+            const idx = ILLUSIONS.findIndex(x => x.id === item.id);
+            if (idx !== -1) {
+              switchIllusion(idx, true);
+              closeLibraryModal();
+            }
+          });
+
+          frag.appendChild(card);
+
+          // Render de eerste 16 direct en observeer de rest tijdens scrollen
+          if (listPos < 16 || !thumbObserver) {
+            scheduleThumbnailRender(imgEl, item);
+          } else {
+            thumbObserver.observe(imgEl);
+          }
+        });
+
+        illusionGridEl.appendChild(frag);
+      }
+
+      function openLibraryModal() {
+        // Zorg dat 'Alles' standaard altijd goed staat als er nog niets gefilterd is
+        if (!CATEGORIES.includes(state.selectedCategory)) {
+          state.selectedCategory = 'Alles';
+        }
+        libraryModal.classList.remove('hidden');
+        clearTimeout(state.uiHideTimer);
+        renderCategoryChips();
+        renderIllusionGrid();
+      }
+
+      function closeLibraryModal() {
+        libraryModal.classList.add('hidden');
+        scheduleAutoHideUI();
+      }
+
+      searchInputEl.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderIllusionGrid();
+      });
+
+      // =========================================================================
+      // 9. INSTELLINGEN PANEEL & AUTOPLAY TIMER
+      // =========================================================================
+      const settingsModal = document.getElementById('settings-modal');
+      const paletteSelectorEl = document.getElementById('palette-selector');
+      const bgPresetsEl = document.getElementById('bg-presets');
+
+      function renderBgPresets() {
+        if (!bgPresetsEl) return;
+        bgPresetsEl.innerHTML = '';
+        BG_PRESETS.forEach(preset => {
+          const active = state.bgColorHex.toLowerCase() === preset.hex.toLowerCase();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `p-1.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
+            active
+              ? 'border-sky-400 bg-sky-500/20 text-white'
+              : 'border-white/10 bg-white/5 text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <span class="w-5 h-5 rounded-full border border-white/30" style="background-color: ${preset.hex};"></span>
+            <span class="text-[10px] font-medium truncate w-full">${preset.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            setBackgroundColor(preset.hex);
+          });
+          bgPresetsEl.appendChild(btn);
+        });
+      }
+
+      function renderPaletteSelector() {
+        paletteSelectorEl.innerHTML = '';
+        PALETTES.forEach(pal => {
+          const active = state.paletteOverride === pal.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `p-2 rounded-xl border text-center transition flex flex-col items-center gap-1.5 ${
+            active
+              ? 'border-sky-400 bg-sky-500/20 text-white'
+              : 'border-white/10 bg-white/5 text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-full border border-white/30 shadow-inner" style="background: ${pal.swatch};"></span>
+            <span class="text-[11px] font-medium truncate w-full">${pal.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.paletteOverride = pal.id;
+            renderPaletteSelector();
+          });
+          paletteSelectorEl.appendChild(btn);
+        });
+      }
+
+      function bindSliders() {
+        const bind = (id, valId, stateKey, formatFn) => {
+          const el = document.getElementById(id);
+          const label = document.getElementById(valId);
+          el.addEventListener('input', () => {
+            const v = parseFloat(el.value);
+            state[stateKey] = v;
+            label.textContent = formatFn(v);
+          });
+        };
+
+        bind('ctrl-speed', 'val-speed', 'speed', v => v.toFixed(1) + 'x');
+        bind('ctrl-hue', 'val-hue', 'hueShift', v => Math.round(v) + '°');
+        bind('ctrl-zoom', 'val-zoom', 'zoom', v => v.toFixed(2) + 'x');
+        bind('ctrl-complexity', 'val-complexity', 'complexity', v => v.toFixed(2) + 'x');
+        bind('ctrl-brightness', 'val-brightness', 'brightness', v => Math.round(v * 100) + '%');
+
+        // Achtergrond vrije kleurkiezer
+        const bgPicker = document.getElementById('ctrl-bg-picker');
+        bgPicker.addEventListener('input', () => {
+          setBackgroundColor(bgPicker.value);
+        });
+
+        // Multi-touch modus knoppen & schuifregelaars
+        document.querySelectorAll('.touch-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.touchMode = parseInt(btn.dataset.touchmode, 10);
+            document.querySelectorAll('.touch-mode-btn').forEach(b => {
+              b.classList.remove('bg-sky-500/25', 'border-sky-400', 'text-white');
+              b.classList.add('text-slate-300');
+            });
+            btn.classList.add('bg-sky-500/25', 'border-sky-400', 'text-white');
+            btn.classList.remove('text-slate-300');
+          });
+        });
+
+        bind('ctrl-touch-strength', 'val-touch-strength', 'touchStrength', v => v.toFixed(1) + 'x');
+        bind('ctrl-touch-radius', 'val-touch-radius', 'touchRadius', v => v.toFixed(1) + 'x');
+        bind('ctrl-touch-decay', 'val-touch-decay', 'touchDecay', v => v.toFixed(1) + 's');
+
+        // Ademhalingsgids schakelaar
+        const breathToggle = document.getElementById('ctrl-breath-toggle');
+        breathToggle.addEventListener('change', () => {
+          state.breathEnabled = breathToggle.checked;
+          breathOverlay.classList.toggle('hidden', !state.breathEnabled);
+          if (state.breathEnabled) {
+            showToast('Ademhalingsgids ingeschakeld');
+          }
+        });
+
+        // Ademhalingsritmes
+        document.querySelectorAll('.breath-rhythm-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.breathRhythm = btn.dataset.rhythm;
+            document.querySelectorAll('.breath-rhythm-btn').forEach(b => {
+              b.classList.remove('border-sky-400', 'bg-sky-500/20', 'text-white');
+              b.classList.add('text-slate-300');
+            });
+            btn.classList.add('border-sky-400', 'bg-sky-500/20', 'text-white');
+            btn.classList.remove('text-slate-300');
+
+            if (!state.breathEnabled) {
+              state.breathEnabled = true;
+              breathToggle.checked = true;
+              breathOverlay.classList.remove('hidden');
+            }
+          });
+        });
+
+        // Autoplay knoppen
+        document.querySelectorAll('.autoplay-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const secs = parseInt(btn.dataset.autoplay, 10);
+            state.autoplaySeconds = secs;
+            document.querySelectorAll('.autoplay-btn').forEach(b => {
+              b.classList.remove('bg-sky-500/25', 'border-sky-400', 'text-white');
+              b.classList.add('text-slate-300');
+            });
+            btn.classList.add('bg-sky-500/25', 'border-sky-400', 'text-white');
+            btn.classList.remove('text-slate-300');
+            resetAutoplayTimer();
+            showToast(secs === 0 ? 'Automatisch wisselen uitgeschakeld' : `Wisselt elke ${secs} seconden`);
+          });
+        });
+      }
+
+      function resetAutoplayTimer() {
+        clearInterval(state.autoplayTimer);
+        if (state.autoplaySeconds > 0) {
+          state.autoplayTimer = setInterval(() => {
+            if (state.isPlaying) {
+              switchIllusion(state.currentIndex + 1, true);
+            }
+          }, state.autoplaySeconds * 1000);
+        }
+      }
+
+      function resetAllSettings() {
+        state.speed = 1.0;
+        state.hueShift = 0;
+        state.zoom = 1.0;
+        state.complexity = 1.0;
+        state.brightness = 1.0;
+        state.paletteOverride = 0;
+        state.touchMode = 3;
+        state.touchStrength = 1.0;
+        state.touchRadius = 1.0;
+        state.touchDecay = 1.2;
+        setBackgroundColor('#000000');
+
+        document.getElementById('ctrl-speed').value = 1.0;
+        document.getElementById('val-speed').textContent = '1.0x';
+        document.getElementById('ctrl-hue').value = 0;
+        document.getElementById('val-hue').textContent = '0°';
+        document.getElementById('ctrl-zoom').value = 1.0;
+        document.getElementById('val-zoom').textContent = '1.00x';
+        document.getElementById('ctrl-complexity').value = 1.0;
+        document.getElementById('val-complexity').textContent = '1.00x';
+        document.getElementById('ctrl-brightness').value = 1.0;
+        document.getElementById('val-brightness').textContent = '100%';
+
+        document.getElementById('ctrl-touch-strength').value = 1.0;
+        document.getElementById('val-touch-strength').textContent = '1.0x';
+        document.getElementById('ctrl-touch-radius').value = 1.0;
+        document.getElementById('val-touch-radius').textContent = '1.0x';
+        document.getElementById('ctrl-touch-decay').value = 1.2;
+        document.getElementById('val-touch-decay').textContent = '1.2s';
+
+        document.querySelectorAll('.touch-mode-btn').forEach(b => {
+          const isDefault = b.dataset.touchmode === '3';
+          b.classList.toggle('bg-sky-500/25', isDefault);
+          b.classList.toggle('border-sky-400', isDefault);
+          b.classList.toggle('text-white', isDefault);
+          b.classList.toggle('text-slate-300', !isDefault);
+        });
+
+        renderPaletteSelector();
+        showToast('Instellingen hersteld naar standaard');
+      }
+
+      function openSettingsModal() {
+        renderBgPresets();
+        renderPaletteSelector();
+        settingsModal.classList.remove('hidden');
+        clearTimeout(state.uiHideTimer);
+      }
+
+      function closeSettingsModal() {
+        settingsModal.classList.add('hidden');
+        scheduleAutoHideUI();
+      }
+
+      // =========================================================================
+      // 10. KNOPPEN KOPPELEN & APPLICATIE STARTEN
+      // =========================================================================
+      // Zorg dat interactie op de balken zelf de auto-hide timer altijd reset
+      [topBar, bottomBar].forEach(bar => {
+        bar.addEventListener('touchstart', () => {
+          if (!state.uiVisible) setUIVisible(true);
+          else scheduleAutoHideUI();
+        }, { passive: true });
+        bar.addEventListener('pointerdown', () => {
+          if (!state.uiVisible) setUIVisible(true);
+          else scheduleAutoHideUI();
+        }, { passive: true });
+      });
+
+      document.getElementById('btn-prev').addEventListener('click', prevIllusion);
+      document.getElementById('btn-next').addEventListener('click', nextIllusion);
+      document.getElementById('btn-shuffle').addEventListener('click', shuffleIllusion);
+      document.getElementById('btn-dice').addEventListener('click', rollDiceRandomizer);
+      document.getElementById('btn-playpause').addEventListener('click', togglePlayPause);
+      document.getElementById('btn-favorite').addEventListener('click', toggleFavorite);
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-library').addEventListener('click', openLibraryModal);
+      document.getElementById('header-title-area').addEventListener('click', openLibraryModal);
+      document.getElementById('btn-close-library').addEventListener('click', closeLibraryModal);
+      document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+      document.getElementById('btn-reset-settings').addEventListener('click', resetAllSettings);
+
+      // Sluit modals bij tikken op achtergrond
+      libraryModal.addEventListener('click', (e) => {
+        if (e.target === libraryModal) closeLibraryModal();
+      });
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettingsModal();
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(resizeCanvases, 100);
+      });
+
+      window.onload = function () {
+        initWebGL();
+        resizeCanvases();
+        bindSliders();
+        updateHeaderUI();
+        scheduleAutoHideUI();
+        requestAnimationFrame(animationLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#13092b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>🎧 KidDJ Studio</title>
+  <style>
+    /* ==========================================================================
+       BASIS & KLEURVARIABELEN (KINDVRIENDELIJK NEON DJ-DECK)
+       ========================================================================== */
+    :root {
+      --bg-dark: #0f0824;
+      --bg-panel: #1b103c;
+      --bg-card: #251752;
+      --border-glow: rgba(255, 255, 255, 0.14);
+      --text-main: #ffffff;
+      --text-muted: #b7a8e6;
+
+      --c-pink: #ff2e93;
+      --c-cyan: #00e5ff;
+      --c-yellow: #ffd600;
+      --c-green: #00e676;
+      --c-orange: #ff6d00;
+      --c-purple: #b388ff;
+      --c-red: #ff1744;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-btn: 0 5px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 20% 10%, #27135e 0%, #0f0824 65%, #090416 100%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       START OVERLAY (AUDIO UNLOCK VOOR ANDROID CHROME)
+       ========================================================================== */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #381885 0%, #100729 85%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .logo-bounce {
+      font-size: clamp(4.5rem, 15vw, 7rem);
+      animation: bounceBeat 0.9s infinite alternate ease-in-out;
+      filter: drop-shadow(0 0 24px rgba(0, 229, 255, 0.7));
+    }
+
+    @keyframes bounceBeat {
+      from { transform: scale(0.94) rotate(-4deg); }
+      to { transform: scale(1.08) rotate(4deg); }
+    }
+
+    .start-title {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--c-cyan), var(--c-yellow), var(--c-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0;
+    }
+
+    .btn-mega-start {
+      background: linear-gradient(135deg, var(--c-green), #00b0ff);
+      color: #090416;
+      border: none;
+      border-radius: 999px;
+      padding: 20px 44px;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #00796b, 0 0 35px rgba(0, 230, 118, 0.65);
+      transition: transform 0.1s;
+    }
+
+    .btn-mega-start:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #00796b;
+    }
+
+    /* ==========================================================================
+       CONFETTI CANVAS & MELDINGEN (GEEN ALERT!)
+       ========================================================================== */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9000;
+    }
+
+    #toast-box {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 9500;
+      background: linear-gradient(135deg, #2d1b69, #1b103c);
+      border: 3px solid var(--c-cyan);
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+      transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #toast-box.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       HOOFD-APP CONTAINER & RESPONSIEVE GRID
+       ========================================================================== */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    /* BOVENSTE TRANSPORT & VISUALIZER BALK */
+    .top-bar {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.25rem;
+      background: rgba(255,255,255,0.07);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+    }
+
+    .brand-badge .disc {
+      display: inline-block;
+      font-size: 1.6rem;
+    }
+
+    .playing .brand-badge .disc {
+      animation: spinDisc 2.2s linear infinite;
+    }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    #visualizer-wrap {
+      position: relative;
+      height: 54px;
+      background: #0b051c;
+      border-radius: var(--radius-md);
+      border: 2px solid rgba(0, 229, 255, 0.25);
+      overflow: hidden;
+      min-width: 90px;
+    }
+
+    #eq-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn-icon {
+      border: none;
+      border-radius: var(--radius-md);
+      min-width: 52px;
+      min-height: 52px;
+      padding: 8px 12px;
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #fff;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-btn);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s, filter 0.15s, background 0.15s;
+    }
+
+    .btn-icon:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    }
+
+    .btn-play { background: linear-gradient(135deg, #00e676, #00b248); color: #061b0e; }
+    .btn-play.active { box-shadow: 0 0 20px var(--c-green), var(--shadow-btn); }
+    .btn-stop { background: linear-gradient(135deg, #ff5252, #d50000); }
+    .btn-presets { background: linear-gradient(135deg, #ffd600, #ff9100); color: #1b0f00; font-size: 1.15rem; }
+    .btn-blank { background: linear-gradient(135deg, #7c4dff, #536dfe); }
+    .btn-save { background: linear-gradient(135deg, #00e5ff, #0091ea); color: #041926; }
+    .btn-load { background: linear-gradient(135deg, #ff4081, #c51162); }
+    .btn-party { background: linear-gradient(135deg, #ffea00, #ff2e93); color: #1a0614; }
+
+    /* ==========================================================================
+       TWEEDE BALK: LIEDJE MAKEN (A-B-C-D SECTIES) & STIJL / TEMPO
+       ========================================================================== */
+    .song-bar {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sec-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: var(--radius-md);
+      border: 3px solid transparent;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow: var(--shadow-btn);
+      opacity: 0.72;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .sec-btn[data-sec="0"] { background: #e91e63; }
+    .sec-btn[data-sec="1"] { background: #00bcd4; color: #051d24; }
+    .sec-btn[data-sec="2"] { background: #ff9800; color: #241200; }
+    .sec-btn[data-sec="3"] { background: #8bc34a; color: #0e1f03; }
+
+    .sec-btn.active {
+      opacity: 1;
+      transform: scale(1.07);
+      border-color: #ffffff;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-chain {
+      background: #2f1f63;
+      border: 2px solid var(--c-yellow);
+      color: var(--c-yellow);
+      font-size: 1.1rem;
+      padding: 0 12px;
+      height: 50px;
+      border-radius: var(--radius-md);
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-chain.active {
+      background: var(--c-yellow);
+      color: #1c1400;
+      box-shadow: 0 0 16px rgba(255, 214, 0, 0.7);
+    }
+
+    /* GENRE / STIJL SELECTOR */
+    .style-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .style-btn {
+      height: 48px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.18);
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .style-btn.active {
+      background: linear-gradient(135deg, var(--c-cyan), var(--c-purple));
+      color: #090416;
+      border-color: #fff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.6);
+    }
+
+    /* TEMPO / BPM CONTROL */
+    .tempo-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,0,0,0.3);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.12);
+    }
+
+    .tempo-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tempo-val {
+      font-weight: 900;
+      font-size: 1.15rem;
+      min-width: 58px;
+      text-align: center;
+      color: var(--c-yellow);
+    }
+
+    /* ==========================================================================
+       HOOFDWERKBLAD: SEQUENCER (LINKS/BOVEN) + SOUNDBOARD, FX & STEM (RECHTS/ONDER)
+       ========================================================================== */
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 1.2rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    /* ==========================================================================
+       16-STAPPEN BEAT & MELODIE SEQUENCER
+       ========================================================================== */
+    .seq-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-pill {
+      background: var(--bg-card);
+      border: 2px solid rgba(255,255,255,0.18);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mini-pill.active {
+      background: var(--c-pink);
+      border-color: #fff;
+    }
+
+    .tracks-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    /* Step-lampjes bovenaan */
+    .step-lamps {
+      display: grid;
+      grid-template-columns: 78px repeat(16, minmax(26px, 1fr));
+      gap: 4px;
+      align-items: center;
+    }
+
+    .step-lamps.steps-8 {
+      grid-template-columns: 78px repeat(8, minmax(38px, 1fr));
+    }
+
+    .lamp {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: background 0.05s, transform 0.05s;
+    }
+
+    .lamp.beat-start {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .lamp.current {
+      background: var(--c-yellow);
+      box-shadow: 0 0 10px var(--c-yellow);
+      transform: scaleY(1.45);
+    }
+
+    .track-row {
+      display: grid;
+      grid-template-columns: 78px repeat(16, minmax(26px, 1fr));
+      gap: 4px;
+      align-items: center;
+    }
+
+    .track-row.steps-8 {
+      grid-template-columns: 78px repeat(8, minmax(38px, 1fr));
+    }
+
+    .track-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      height: 46px;
+      border-left: 5px solid var(--track-color, var(--c-cyan));
+      cursor: pointer;
+    }
+
+    .track-head.muted {
+      opacity: 0.42;
+      filter: grayscale(0.8);
+    }
+
+    .track-emoji {
+      font-size: 1.45rem;
+    }
+
+    .track-mute-icon {
+      font-size: 0.95rem;
+    }
+
+    .step-pad {
+      height: 46px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.06s, background 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: rgba(0, 0, 0, 0.75);
+    }
+
+    /* Visuele groepering per 4 tellen */
+    .step-pad:nth-child(4n+2) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .step-pad.active {
+      background: var(--track-color, var(--c-cyan));
+      box-shadow: 0 0 12px var(--track-color, var(--c-cyan));
+    }
+
+    .step-pad.playing-now {
+      transform: scale(1.12);
+      outline: 3px solid #ffffff;
+      z-index: 2;
+    }
+
+    /* ==========================================================================
+       RECHTERKOLOM: SOUNDBOARD, DJ EFFECTEN & MICROFOON STEMMIXER
+       ========================================================================== */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ONE-SHOT SOUNDBOARD PADS */
+    .sfx-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .sfx-pad {
+      aspect-ratio: 1.15 / 1;
+      min-height: 64px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1.95rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #fff;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.07s, filter 0.1s;
+    }
+
+    .sfx-pad span.lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      opacity: 0.92;
+    }
+
+    .sfx-pad:active, .sfx-pad.triggered {
+      transform: translateY(4px) scale(0.96);
+      filter: brightness(1.3);
+      box-shadow: 0 0 22px #fff;
+    }
+
+    /* LIVE DJ EFFECT SLIDERS */
+    .fx-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .fx-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fx-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    input[type="range"].dj-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: #12092e;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].dj-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--c-yellow);
+      border: 3px solid #fff;
+      box-shadow: 0 0 12px var(--c-yellow);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       EIGEN STEMOPNAMES & MIXER SECTIE
+       ========================================================================== */
+    .voice-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .voice-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .voice-slot {
+      background: var(--bg-card);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: var(--radius-md);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .voice-slot.has-audio {
+      border-color: var(--c-green);
+      box-shadow: inset 0 0 14px rgba(0, 230, 118, 0.22);
+    }
+
+    .voice-slot.recording {
+      border-color: var(--c-red);
+      animation: pulseRec 0.7s infinite alternate;
+    }
+
+    @keyframes pulseRec {
+      from { box-shadow: 0 0 6px var(--c-red); }
+      to { box-shadow: 0 0 22px var(--c-red); }
+    }
+
+    .voice-actions {
+      display: flex;
+      gap: 5px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .v-btn {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: rgba(255,255,255,0.12);
+    }
+
+    .v-btn.rec { background: #d50000; }
+    .v-btn.rec.active { background: #ff1744; transform: scale(1.06); }
+    .v-btn.play { background: #00c853; color: #041c0d; }
+    .v-btn.loop { background: #3949ab; }
+    .v-btn.loop.active { background: var(--c-yellow); color: #1f1700; box-shadow: 0 0 10px var(--c-yellow); }
+    .v-btn.del { background: #455a64; max-width: 38px; }
+    .v-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+    .voice-fx-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .vfx-btn {
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.15);
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .vfx-btn.active {
+      background: var(--c-pink);
+      border-color: #fff;
+      box-shadow: 0 0 12px var(--c-pink);
+    }
+
+    .mic-fallback {
+      display: none;
+      background: rgba(255, 23, 68, 0.2);
+      border: 2px dashed var(--c-red);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mic-fallback.visible {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       PRESETS MODAL (30 VOORGEMAAKTE MUZIEKJES)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 3, 18, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 8000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 3px solid var(--c-yellow);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 960px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+
+    .modal-top {
+      padding: 14px 18px;
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-top h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .presets-grid {
+      padding: 14px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    .preset-tile {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.1s;
+    }
+
+    .preset-tile:active {
+      transform: translateY(3px);
+    }
+
+    .preset-tile .p-ico {
+      font-size: 2.2rem;
+    }
+
+    .preset-tile .p-name {
+      font-size: 0.98rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .preset-tile .p-bpm {
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(0,0,0,0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE AANPASSINGEN (SMARTPHONE PORTRAIT VS TABLET / LANDSCAPE)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .deck-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        grid-template-columns: 1fr;
+      }
+      .brand-badge {
+        justify-content: space-between;
+      }
+      #visualizer-wrap {
+        height: 40px;
+      }
+      .transport-group {
+        justify-content: space-between;
+      }
+      .btn-icon {
+        min-width: 46px;
+        min-height: 46px;
+        padding: 6px 10px;
+        font-size: 1.35rem;
+      }
+      .track-row, .step-lamps {
+        grid-template-columns: 62px repeat(16, minmax(24px, 1fr));
+      }
+      .track-row.steps-8, .step-lamps.steps-8 {
+        grid-template-columns: 62px repeat(8, minmax(32px, 1fr));
+      }
+      .step-pad {
+        height: 42px;
+      }
+      .track-head {
+        height: 42px;
+        padding: 4px 6px;
+      }
+    }
+
+    /* Landscape op compacte telefoons */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .app-shell {
+        padding: 6px;
+        gap: 6px;
+      }
+      .top-bar, .song-bar, .panel {
+        padding: 8px;
+      }
+      .step-pad, .track-head {
+        height: 36px;
+      }
+      .sfx-pad {
+        min-height: 48px;
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- START SCHERM OM AUDIO TE ONTGRENDELEN OP ANDROID CHROME -->
+  <div id="start-overlay">
+    <div class="logo-bounce">🎧🎛️</div>
+    <h1 class="start-title">KidDJ Studio</h1>
+    <button id="btn-unlock-audio" class="btn-mega-start" aria-label="Start DJ Studio">
+      <span>▶️</span>
+      <span>START DJ!</span>
+    </button>
+  </div>
+
+  <!-- CONFETTI & MELDINGEN -->
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast-box" role="status" aria-live="polite">🎉 Klaar!</div>
+
+  <!-- VERBORGEN BESTANDSKIEZER VOOR JSON IMPORT -->
+  <input type="file" id="import-file-input" accept=".json,application/json" style="display:none" />
+
+  <!-- HOOFD APPLICATIE -->
+  <div class="app-shell" id="app-shell">
+
+    <!-- 1. BOVENSTE TRANSPORTBALK -->
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span class="disc">💿</span>
+        <span>KidDJ</span>
+      </div>
+
+      <div id="visualizer-wrap" title="Muziek Golven">
+        <canvas id="eq-canvas"></canvas>
+      </div>
+
+      <div class="transport-group">
+        <button id="btn-play" class="btn-icon btn-play" title="Afspelen / Pauze">▶️</button>
+        <button id="btn-stop" class="btn-icon btn-stop" title="Stop">⏹️</button>
+        <button id="btn-open-presets" class="btn-icon btn-presets" title="30 Muziekjes">🎵 30</button>
+        <button id="btn-blank" class="btn-icon btn-blank" title="Blanco / Nieuw">📄</button>
+        <button id="btn-export" class="btn-icon btn-save" title="Opslaan als bestand">💾⬇️</button>
+        <button id="btn-import" class="btn-icon btn-load" title="Open bestand">📂⬆️</button>
+        <button id="btn-confetti" class="btn-icon btn-party" title="Feestje!">🎉</button>
+      </div>
+    </header>
+
+    <!-- 2. LIEDJE BOUWEN (A-B-C-D), MUZIEKSTIJL & TEMPO -->
+    <section class="song-bar">
+      <!-- 4 Patroonblokken voor Liedjes -->
+      <div class="section-group" title="Liedje delen A, B, C, D">
+        <button class="sec-btn active" data-sec="0"><span>🅰️</span></button>
+        <button class="sec-btn" data-sec="1"><span>🅱️</span></button>
+        <button class="sec-btn" data-sec="2"><span>©️</span></button>
+        <button class="sec-btn" data-sec="3"><span>🇩</span></button>
+        <button id="btn-copy-sec" class="btn-icon" style="min-width:46px;min-height:50px;font-size:1.25rem;" title="Kopieer deel naar volgende">📋➡️</button>
+        <button id="btn-song-chain" class="btn-chain" title="Speel hele liedje A→B→C→D">🔗 <span>A→D</span></button>
+      </div>
+
+      <!-- Muziekstijl kiezen -->
+      <div class="style-pills" id="style-pills" title="Kies Muziekstijl">
+        <button class="style-btn active" data-style="pop">🎉 Pop</button>
+        <button class="style-btn" data-style="hiphop">🧢 Beat</button>
+        <button class="style-btn" data-style="tropical">🌴 Zon</button>
+        <button class="style-btn" data-style="cartoon">🤪 Gek</button>
+        <button class="style-btn" data-style="space">🚀 Ruimte</button>
+      </div>
+
+      <!-- Tempo (Schildpad / Haas) -->
+      <div class="tempo-box" title="Snelheid (BPM)">
+        <button id="btn-bpm-down" class="tempo-btn" title="Langzamer">🐢</button>
+        <span id="bpm-display" class="tempo-val">118</span>
+        <button id="btn-bpm-up" class="tempo-btn" title="Sneller">🐇</button>
+      </div>
+    </section>
+
+    <!-- 3. HOOFD DJ WERKBLAD -->
+    <main class="deck-grid">
+
+      <!-- LINKER PANEEL: BEAT & MELODIE MIXER (SEQUENCER) -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">🎹 Beat &amp; Melodie Mixer</h2>
+          <div class="seq-controls">
+            <button id="btn-steps-toggle" class="mini-pill" title="8 of 16 stappen">16 🔢</button>
+            <button id="btn-clear-sec" class="mini-pill" title="Wis dit blok">🧹</button>
+          </div>
+        </div>
+
+        <div class="tracks-wrapper" id="sequencer-container">
+          <!-- Stap-lampjes worden via JS gevuld -->
+          <div class="step-lamps" id="step-lamps"></div>
+          <!-- Tracks worden via JS opgebouwd -->
+          <div id="tracks-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- RECHTER PANEEL: SOUNDBOARD, DJ EFFECTEN & EIGEN STEM -->
+      <div class="right-stack">
+
+        <!-- LIVE GELUIDSEFFECTEN (ONE-SHOT SOUNDBOARD) -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">⚡ Geluidseffecten</h2>
+          </div>
+          <div class="sfx-grid" id="sfx-grid">
+            <button class="sfx-pad" data-sfx="laser" style="background:linear-gradient(135deg,#00e5ff,#2979ff)">
+              <span>⚡</span><span class="lbl">Laser</span>
+            </button>
+            <button class="sfx-pad" data-sfx="airhorn" style="background:linear-gradient(135deg,#ff9100,#ff1744)">
+              <span>📯</span><span class="lbl">Toeter</span>
+            </button>
+            <button class="sfx-pad" data-sfx="boing" style="background:linear-gradient(135deg,#00e676,#00bfa5);color:#062116">
+              <span>🌀</span><span class="lbl">Boing</span>
+            </button>
+            <button class="sfx-pad" data-sfx="cheer" style="background:linear-gradient(135deg,#ffd600,#ff6d00);color:#241200">
+              <span>🎉</span><span class="lbl">Hoera!</span>
+            </button>
+            <button class="sfx-pad" data-sfx="duck" style="background:linear-gradient(135deg,#ffea00,#76ff03);color:#142100">
+              <span>🦆</span><span class="lbl">Kwaak</span>
+            </button>
+            <button class="sfx-pad" data-sfx="ufo" style="background:linear-gradient(135deg,#d500f9,#651fff)">
+              <span>🛸</span><span class="lbl">UFO</span>
+            </button>
+            <button class="sfx-pad" data-sfx="drumroll" style="background:linear-gradient(135deg,#ff4081,#f50057)">
+              <span>🥁</span><span class="lbl">Roffel</span>
+            </button>
+            <button class="sfx-pad" data-sfx="scratch" style="background:linear-gradient(135deg,#40c4ff,#7c4dff)">
+              <span>💿</span><span class="lbl">Scratch</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- LIVE DJ KNOPPEN (FILTER & ECHO) -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">🎛️ DJ Effecten</h2>
+          </div>
+          <div class="fx-grid">
+            <div class="fx-card">
+              <div class="fx-label">
+                <span>🎛️ Filter</span>
+                <span id="filter-val-ico">☀️</span>
+              </div>
+              <input type="range" id="slider-filter" class="dj-slider" min="0" max="100" value="100" aria-label="Filter" />
+            </div>
+            <div class="fx-card">
+              <div class="fx-label">
+                <span>🌊 Echo</span>
+                <span id="echo-val-ico">💧</span>
+              </div>
+              <input type="range" id="slider-echo" class="dj-slider" min="0" max="80" value="15" aria-label="Echo" />
+            </div>
+          </div>
+        </section>
+
+        <!-- EIGEN STEM OPNEMEN & INMIXEN -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">🎙️ Mijn Stem Mixer</h2>
+          </div>
+
+          <div class="voice-box">
+            <!-- Fallback melding als microfoon geweigerd of afwezig is -->
+            <div id="mic-fallback" class="mic-fallback">
+              <span>🚫🎙️</span>
+              <span>Geen microfoon toegang (zet microfoon aan in Chrome)</span>
+            </div>
+
+            <!-- 3 Stem Slots -->
+            <div class="voice-slots" id="voice-slots">
+              <!-- Slot 1 -->
+              <div class="voice-slot" data-slot="0">
+                <div style="font-size:1.35rem;font-weight:900;">🎤 1</div>
+                <div class="voice-actions">
+                  <button class="v-btn rec" data-act="rec" title="Opnemen">🔴</button>
+                  <button class="v-btn play" data-act="play" title="Afspelen" disabled>▶️</button>
+                  <button class="v-btn loop" data-act="loop" title="Herhaal in mix" disabled>🔁</button>
+                  <button class="v-btn del" data-act="del" title="Wissen" disabled>🗑️</button>
+                </div>
+              </div>
+              <!-- Slot 2 -->
+              <div class="voice-slot" data-slot="1">
+                <div style="font-size:1.35rem;font-weight:900;">🎤 2</div>
+                <div class="voice-actions">
+                  <button class="v-btn rec" data-act="rec" title="Opnemen">🔴</button>
+                  <button class="v-btn play" data-act="play" title="Afspelen" disabled>▶️</button>
+                  <button class="v-btn loop" data-act="loop" title="Herhaal in mix" disabled>🔁</button>
+                  <button class="v-btn del" data-act="del" title="Wissen" disabled>🗑️</button>
+                </div>
+              </div>
+              <!-- Slot 3 -->
+              <div class="voice-slot" data-slot="2">
+                <div style="font-size:1.35rem;font-weight:900;">🎤 3</div>
+                <div class="voice-actions">
+                  <button class="v-btn rec" data-act="rec" title="Opnemen">🔴</button>
+                  <button class="v-btn play" data-act="play" title="Afspelen" disabled>▶️</button>
+                  <button class="v-btn loop" data-act="loop" title="Herhaal in mix" disabled>🔁</button>
+                  <button class="v-btn del" data-act="del" title="Wissen" disabled>🗑️</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stem Effecten (Normaal, Hoog, Laag, Robot) -->
+            <div class="voice-fx-row" id="voice-fx-row" title="Stem effect">
+              <button class="vfx-btn active" data-vfx="normal" title="Normaal">🗣️</button>
+              <button class="vfx-btn" data-vfx="high" title="Hoog / Eekhoorn">🐿️</button>
+              <button class="vfx-btn" data-vfx="low" title="Laag / Dino">🦖</button>
+              <button class="vfx-btn" data-vfx="robot" title="Robot Echo">🤖</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL VOOR 30 VOORGEMAAKTE MUZIEKJES -->
+  <div id="presets-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2>🎵 Kies een Muziekje (30)</h2>
+        <button id="btn-close-presets" class="btn-icon btn-stop" style="min-width:46px;min-height:46px;">✖️</button>
+      </div>
+      <div class="presets-grid" id="presets-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       KIDDJ STUDIO - VOLLEDIGE LOGICA & WEB AUDIO ENGINE
+       ========================================================================== */
+    (() => {
+      'use strict';
+
+      // ------------------------------------------------------------------------
+      // 1. CONFIGURATIE & CONSTANTEN
+      // ------------------------------------------------------------------------
+      const STORAGE_KEY = 'kiddj_studio_state_v1';
+      const NUM_SECTIONS = 4; // A, B, C, D
+      const MAX_STEPS = 16;
+
+      // 6 Sporen: Kick, Snare, Hi-Hat, Clap, Bas, Melodie
+      const TRACK_DEFS = [
+        { id: 'kick',   emoji: '🥁', color: '#ff2e93', type: 'drum' },
+        { id: 'snare',  emoji: '💥', color: '#ff9100', type: 'drum' },
+        { id: 'hihat',  emoji: '✨', color: '#ffd600', type: 'drum' },
+        { id: 'clap',   emoji: '👏', color: '#00e676', type: 'drum' },
+        { id: 'bass',   emoji: '🎸', color: '#00e5ff', type: 'melodic' },
+        { id: 'melody', emoji: '🎹', color: '#b388ff', type: 'melodic' }
+      ];
+
+      // Muzikale toonladders (MIDI noten) per stijl
+      const SCALES = {
+        pop:      [60, 62, 64, 67, 69, 72, 74, 76], // C majeur pentatonisch
+        hiphop:   [57, 60, 62, 64, 67, 69, 72, 74], // A mineur pentatonisch
+        tropical: [65, 67, 69, 72, 74, 77, 79, 81], // F majeur vrolijk
+        cartoon:  [60, 63, 66, 67, 70, 72, 75, 78], // Blues / speels
+        space:    [62, 65, 69, 70, 74, 77, 81, 82]  // D mineur kosmisch
+      };
+
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      // ------------------------------------------------------------------------
+      // 2. 30 UNIEKE VOORGEMAAKTE MUZIEKJES (PRESETS)
+      // ------------------------------------------------------------------------
+      const PRESETS = [
+        { name: 'Feestje',       icon: '🎉', style: 'pop',      bpm: 124, color: '#e91e63', pat: 'party' },
+        { name: 'Ruimtereis',    icon: '🚀', style: 'space',    bpm: 116, color: '#3f51b5', pat: 'space' },
+        { name: 'Stranddans',    icon: '🌴', style: 'tropical', bpm: 112, color: '#009688', pat: 'tropical' },
+        { name: 'Robotdans',     icon: '🤖', style: 'space',    bpm: 120, color: '#607d8b', pat: 'robot' },
+        { name: 'Regenboogpop',  icon: '🦄', style: 'pop',      bpm: 128, color: '#ab47bc', pat: 'rainbow' },
+        { name: 'Dino Stamp',    icon: '🦖', style: 'hiphop',   bpm: 94,  color: '#43a047', pat: 'dino' },
+        { name: 'Super Race',    icon: '🏎️', style: 'pop',      bpm: 138, color: '#f44336', pat: 'race' },
+        { name: 'Circus Pret',   icon: '🎪', style: 'cartoon',  bpm: 130, color: '#ff9800', pat: 'circus' },
+        { name: 'Dolfijnensprong',icon:'🐬', style: 'tropical', bpm: 114, color: '#03a9f4', pat: 'dolphin' },
+        { name: 'Arcade Spel',   icon: '👾', style: 'space',    bpm: 132, color: '#673ab7', pat: 'arcade' },
+        { name: 'Kikker Sprong', icon: '🐸', style: 'cartoon',  bpm: 118, color: '#8bc34a', pat: 'frog' },
+        { name: 'Cool Hiphop',   icon: '🧢', style: 'hiphop',   bpm: 96,  color: '#ff5722', pat: 'hiphop1' },
+        { name: 'Zomerijsje',    icon: '🍦', style: 'tropical', bpm: 110, color: '#ec407a', pat: 'icecream' },
+        { name: 'Toverbos',      icon: '🧚', style: 'pop',      bpm: 108, color: '#26a69a', pat: 'fairy' },
+        { name: 'Piratenboot',   icon: '🏴‍☠️', style: 'cartoon',  bpm: 122, color: '#795548', pat: 'pirate' },
+        { name: 'Sterrennacht',  icon: '🌟', style: 'space',    bpm: 100, color: '#1e88e5', pat: 'stars' },
+        { name: 'Jungle Beat',   icon: '🐒', style: 'tropical', bpm: 118, color: '#689f38', pat: 'jungle' },
+        { name: 'Skatepark',     icon: '🛹', style: 'hiphop',   bpm: 102, color: '#fb8c00', pat: 'skate' },
+        { name: 'Disco Bal',     icon: '🪩', style: 'pop',      bpm: 126, color: '#d81b60', pat: 'disco' },
+        { name: 'Maanlanding',   icon: '🛸', style: 'space',    bpm: 114, color: '#5e35b1', pat: 'ufo' },
+        { name: 'Pinguïn Mars',  icon: '🐧', style: 'cartoon',  bpm: 116, color: '#00acc1', pat: 'penguin' },
+        { name: 'Drakenvuur',    icon: '🐉', style: 'hiphop',   bpm: 98,  color: '#e53935', pat: 'dragon' },
+        { name: 'Zonnestraal',   icon: '☀️', style: 'tropical', bpm: 120, color: '#fdd835', pat: 'sun' },
+        { name: 'Snoepfabriek',  icon: '🍭', style: 'pop',      bpm: 134, color: '#ff4081', pat: 'candy' },
+        { name: 'Ninja Sluip',   icon: '🥷', style: 'hiphop',   bpm: 92,  color: '#37474f', pat: 'ninja' },
+        { name: 'Kermis',        icon: '🎡', style: 'cartoon',  bpm: 128, color: '#ff7043', pat: 'fair' },
+        { name: 'Koraalrif',     icon: '🐠', style: 'tropical', bpm: 106, color: '#00bcd4', pat: 'coral' },
+        { name: 'Laser Show',    icon: '⚡', style: 'space',    bpm: 136, color: '#7c4dff', pat: 'laser' },
+        { name: 'Puppy Dans',    icon: '🐶', style: 'pop',      bpm: 122, color: '#8d6e63', pat: 'puppy' },
+        { name: 'Mega Finale',   icon: '🏆', style: 'pop',      bpm: 130, color: '#ffb300', pat: 'finale' }
+      ];
+
+      // Bouwt muzikaal rijke patronen (A en B) voor elk van de 30 presets
+      function buildPresetSections(preset, index) {
+        const secs = createEmptySections();
+        const s0 = secs[0];
+        const s1 = secs[1];
+
+        // Basis drumgrooves op basis van stijl
+        if (preset.style === 'pop') {
+          [0, 4, 8, 12].forEach(i => { s0.kick[i] = 1; s1.kick[i] = 1; });
+          [4, 12].forEach(i => { s0.snare[i] = 1; s1.snare[i] = 1; s0.clap[i] = 1; s1.clap[i] = 1; });
+          [2, 6, 10, 14].forEach(i => { s0.hihat[i] = 1; });
+          for (let i = 0; i < 16; i += 2) s1.hihat[i] = 1;
+        } else if (preset.style === 'hiphop') {
+          [0, 3, 7, 10].forEach(i => { s0.kick[i] = 1; s1.kick[i] = 1; });
+          s1.kick[14] = 1;
+          [4, 12].forEach(i => { s0.snare[i] = 1; s1.snare[i] = 1; });
+          s1.clap[12] = 1;
+          for (let i = 0; i < 16; i += 2) { s0.hihat[i] = 1; s1.hihat[i] = 1; }
+          s1.hihat[11] = 1; s1.hihat[15] = 1;
+        } else if (preset.style === 'tropical') {
+          [0, 4, 8, 12].forEach(i => { s0.kick[i] = 1; s1.kick[i] = 1; });
+          [3, 6, 11, 14].forEach(i => { s0.clap[i] = 1; s1.clap[i] = 1; });
+          [2, 6, 10, 14].forEach(i => { s0.hihat[i] = 1; s1.hihat[i] = 1; });
+          s1.snare[12] = 1;
+        } else if (preset.style === 'cartoon') {
+          [0, 6, 8, 14].forEach(i => { s0.kick[i] = 1; s1.kick[i] = 1; });
+          [4, 12].forEach(i => { s0.snare[i] = 1; s1.snare[i] = 1; });
+          [1, 5, 9, 13].forEach(i => { s0.clap[i] = 1; });
+          [2, 6, 10, 14].forEach(i => { s1.hihat[i] = 1; });
+        } else { // space
+          [0, 4, 8, 12].forEach(i => { s0.kick[i] = 1; s1.kick[i] = 1; });
+          [4, 12].forEach(i => { s0.snare[i] = 1; s1.snare[i] = 1; });
+          for (let i = 0; i < 16; i++) { if (i % 2 === 1) s0.hihat[i] = 1; s1.hihat[i] = 1; }
+          s1.clap[14] = 1;
+        }
+
+        // Unieke bas- en melodiepatronen per preset-index (1..8 = toonladder trap)
+        const shift = index % 5;
+        const bassSteps = [0, 3, 6, 8, 10, 14];
+        bassSteps.forEach((st, idx) => {
+          const noteVal = ((idx + shift) % 5) + 1;
+          s0.bass[st] = noteVal;
+          s1.bass[st] = ((noteVal + 1) % 6) + 1;
+        });
+
+        const melSteps = index % 2 === 0
+          ? [0, 2, 4, 6, 8, 10, 12, 14]
+          : [0, 3, 4, 7, 8, 11, 12, 15];
+
+        melSteps.forEach((st, idx) => {
+          const melVal = ((idx * 2 + index) % 8) + 1;
+          s0.melody[st] = melVal;
+          s1.melody[st] = (((idx * 3 + index + 2) % 8) + 1);
+        });
+
+        // Kopieer A en B naar C en D met variatie zodat liedjes direct rijk klinken
+        secs[2] = JSON.parse(JSON.stringify(s0));
+        secs[3] = JSON.parse(JSON.stringify(s1));
+        secs[3].clap[15] = 1;
+        return secs;
+      }
+
+      // ------------------------------------------------------------------------
+      // 3. APPLICATIE STATE
+      // ------------------------------------------------------------------------
+      function createEmptySection() {
+        const obj = {};
+        TRACK_DEFS.forEach(t => {
+          obj[t.id] = new Array(MAX_STEPS).fill(0);
+        });
+        return obj;
+      }
+
+      function createEmptySections() {
+        return Array.from({ length: NUM_SECTIONS }, () => createEmptySection());
+      }
+
+      const state = {
+        isPlaying: false,
+        currentStep: 0,
+        stepCount: 16,
+        activeSection: 0,
+        songChain: false,
+        bpm: 118,
+        style: 'pop',
+        filterNorm: 1.0, // 0..1
+        echoNorm: 0.15,  // 0..0.8
+        muted: {},
+        sections: createEmptySections(),
+        voiceFx: 'normal',
+        // 3 eigen stem-opnames (base64 dataUrl in geheugen voor export/afspelen)
+        voices: [
+          { dataUrl: null, loop: false },
+          { dataUrl: null, loop: false },
+          { dataUrl: null, loop: false }
+        ]
+      };
+
+      // ------------------------------------------------------------------------
+      // 4. WEB AUDIO API ENGINE (SYNTHS, DRUMS, FX, ANALYSER)
+      // ------------------------------------------------------------------------
+      let audioCtx = null;
+      let masterGain = null;
+      let compressor = null;
+      let masterFilter = null;
+      let delayNode = null;
+      let delayFeedback = null;
+      let delayWet = null;
+      let analyser = null;
+      let noiseBuffer = null;
+      let stepTimer = null;
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        // Master keten met Filter, Echo en DynamicsCompressor (voorkomt oversturing)
+        masterFilter = audioCtx.createBiquadFilter();
+        masterFilter.type = 'lowpass';
+        masterFilter.frequency.value = 18000;
+        masterFilter.Q.value = 2.2;
+
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.value = 0.28;
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.32;
+        delayWet = audioCtx.createGain();
+        delayWet.gain.value = state.echoNorm;
+
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(delayWet);
+
+        compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.18;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+
+        masterFilter.connect(compressor);
+        masterFilter.connect(delayNode);
+        delayWet.connect(compressor);
+
+        compressor.connect(masterGain);
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        // Witte ruis buffer voor snares, hihats, applaus, enz.
+        const bufferSize = audioCtx.sampleRate * 1.5;
+        noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        updateFilterFX(state.filterNorm);
+        updateEchoFX(state.echoNorm);
+      }
+
+      function updateFilterFX(norm) {
+        state.filterNorm = norm;
+        if (!masterFilter || !audioCtx) return;
+        // Logaritmische schaal van 180Hz tot 18000Hz
+        const freq = 180 * Math.pow(100, norm);
+        masterFilter.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.02);
+      }
+
+      function updateEchoFX(norm) {
+        state.echoNorm = norm;
+        if (!delayWet || !audioCtx) return;
+        delayWet.gain.setTargetAtTime(norm, audioCtx.currentTime, 0.02);
+      }
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      // Drum & Instrument Synthese
+      function triggerTrackSound(trackId, stepVal) {
+        if (!audioCtx || state.muted[trackId]) return;
+        const now = audioCtx.currentTime;
+        const style = state.style;
+
+        if (trackId === 'kick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const startFreq = style === 'hiphop' ? 135 : 165;
+          const endFreq = style === 'hiphop' ? 36 : 46;
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.14);
+
+          gain.gain.setValueAtTime(0.95, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (style === 'hiphop' ? 0.36 : 0.24));
+
+          osc.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        }
+        else if (trackId === 'snare') {
+          // Ruis + body
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const nFilter = audioCtx.createBiquadFilter();
+          nFilter.type = 'highpass';
+          nFilter.frequency.value = 900;
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.55, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+          noise.connect(nFilter);
+          nFilter.connect(nGain);
+          nGain.connect(masterFilter);
+          noise.start(now);
+          noise.stop(now + 0.18);
+
+          const osc = audioCtx.createOscillator();
+          const oGain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.1);
+          oGain.gain.setValueAtTime(0.45, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(oGain);
+          oGain.connect(masterFilter);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+        else if (trackId === 'hihat') {
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 6500;
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterFilter);
+          noise.start(now);
+          noise.stop(now + 0.07);
+        }
+        else if (trackId === 'clap') {
+          // Dubbele korte ruisburst voor handklap / houtblok
+          [0, 0.018, 0.036].forEach((offset, idx) => {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = style === 'tropical' ? 1400 : 2100;
+            filter.Q.value = 2.5;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(idx === 2 ? 0.45 : 0.25, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterFilter);
+            noise.start(now + offset);
+            noise.stop(now + offset + 0.12);
+          });
+        }
+        else if (trackId === 'bass') {
+          const scale = SCALES[style] || SCALES.pop;
+          const midi = scale[(stepVal - 1) % scale.length] - 24;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc.type = style === 'space' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(midiToFreq(midi), now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(650, now);
+          filter.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+
+          gain.gain.setValueAtTime(0.55, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+        else if (trackId === 'melody') {
+          const scale = SCALES[style] || SCALES.pop;
+          const midi = scale[(stepVal - 1) % scale.length];
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          if (style === 'tropical') osc.type = 'sine';
+          else if (style === 'space') osc.type = 'sawtooth';
+          else if (style === 'cartoon') osc.type = 'square';
+          else osc.type = 'triangle';
+
+          const freq = midiToFreq(midi);
+          osc.frequency.setValueAtTime(freq, now);
+          if (style === 'cartoon') {
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + 0.12);
+          }
+
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 5. LIVE SOUNDBOARD EFFECTEN (8 ONE-SHOT GELUIDEN)
+      // ------------------------------------------------------------------------
+      function playSoundEffect(type) {
+        initAudio();
+        const now = audioCtx.currentTime;
+
+        if (type === 'laser') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(1500, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.26);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        }
+        else if (type === 'airhorn') {
+          [440, 554, 659].forEach(f => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(f * 0.96, now);
+            osc.frequency.linearRampToValueAtTime(f, now + 0.05);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.setValueAtTime(0.22, now + 0.35);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+            osc.connect(gain);
+            gain.connect(masterFilter);
+            osc.start(now);
+            osc.stop(now + 0.54);
+          });
+        }
+        else if (type === 'boing') {
+          const osc = audioCtx.createOscillator();
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.45);
+
+          lfo.frequency.value = 18;
+          lfoGain.gain.value = 55;
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          gain.gain.setValueAtTime(0.5, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+          osc.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          lfo.start(now);
+          osc.stop(now + 0.52);
+          lfo.stop(now + 0.52);
+        }
+        else if (type === 'cheer') {
+          // Gefilterde ruis + vrolijk akkoord
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1500;
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.01, now);
+          nGain.gain.linearRampToValueAtTime(0.45, now + 0.15);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(masterFilter);
+          noise.start(now);
+          noise.stop(now + 1.0);
+
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            g.gain.setValueAtTime(0.2, now + i * 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            osc.connect(g);
+            g.connect(masterFilter);
+            osc.start(now + i * 0.06);
+            osc.stop(now + 0.68);
+          });
+        }
+        else if (type === 'duck') {
+          [0, 0.18].forEach(offset => {
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(320, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(190, now + offset + 0.14);
+            filter.type = 'bandpass';
+            filter.frequency.value = 950;
+            filter.Q.value = 4;
+            gain.gain.setValueAtTime(0.45, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterFilter);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.16);
+          });
+        }
+        else if (type === 'ufo') {
+          const osc = audioCtx.createOscillator();
+          const lfo = audioCtx.createOscillator();
+          const lfoG = audioCtx.createGain();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.linearRampToValueAtTime(980, now + 0.35);
+          osc.frequency.linearRampToValueAtTime(380, now + 0.7);
+          lfo.frequency.value = 12;
+          lfoG.gain.value = 90;
+          lfo.connect(lfoG);
+          lfoG.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          osc.connect(gain);
+          gain.connect(masterFilter);
+          osc.start(now);
+          lfo.start(now);
+          osc.stop(now + 0.74);
+          lfo.stop(now + 0.74);
+        }
+        else if (type === 'drumroll') {
+          for (let i = 0; i < 10; i++) {
+            const t = now + i * 0.055;
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass';
+            f.frequency.value = 1000;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.15 + i * 0.04, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+            noise.connect(f);
+            f.connect(g);
+            g.connect(masterFilter);
+            noise.start(t);
+            noise.stop(t + 0.055);
+          }
+        }
+        else if (type === 'scratch') {
+          [0, 0.13].forEach((offset, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(idx === 0 ? 220 : 680, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 740 : 140, now + offset + 0.11);
+            gain.gain.setValueAtTime(0.38, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+            osc.connect(gain);
+            gain.connect(masterFilter);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.13);
+          });
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 6. SEQUENCER KLOK & TRANSPORT
+      // ------------------------------------------------------------------------
+      function startSequencer() {
+        initAudio();
+        if (state.isPlaying) return;
+        state.isPlaying = true;
+        state.currentStep = 0;
+        document.getElementById('app-shell').classList.add('playing');
+        document.getElementById('btn-play').classList.add('active');
+        document.getElementById('btn-play').textContent = '⏸️';
+        scheduleNextTick();
+      }
+
+      function stopSequencer() {
+        state.isPlaying = false;
+        clearTimeout(stepTimer);
+        state.currentStep = 0;
+        document.getElementById('app-shell').classList.remove('playing');
+        document.getElementById('btn-play').classList.remove('active');
+        document.getElementById('btn-play').textContent = '▶️';
+        highlightCurrentStep(-1);
+      }
+
+      function scheduleNextTick() {
+        if (!state.isPlaying) return;
+
+        const step = state.currentStep;
+        const secData = state.sections[state.activeSection];
+
+        // Speel alle actieve sporen op deze stap
+        TRACK_DEFS.forEach(t => {
+          const val = secData[t.id][step];
+          if (val > 0) {
+            triggerTrackSound(t.id, val);
+          }
+        });
+
+        // Als stap 0 is: speel geloopte stemopnames mee op de maat!
+        if (step === 0) {
+          state.voices.forEach((v, idx) => {
+            if (v.dataUrl && v.loop) {
+              playVoiceSlot(idx);
+            }
+          });
+        }
+
+        highlightCurrentStep(step);
+
+        // Volgende stap berekenen
+        const nextStep = (step + 1) % state.stepCount;
+        if (nextStep === 0 && state.songChain) {
+          // Ga automatisch naar volgend deel A -> B -> C -> D
+          state.activeSection = (state.activeSection + 1) % NUM_SECTIONS;
+          updateSectionButtons();
+          renderSequencerGrid();
+        }
+        state.currentStep = nextStep;
+
+        // 16e noot duur in ms
+        const sixteenthMs = (60 / state.bpm / 4) * 1000;
+        stepTimer = setTimeout(scheduleNextTick, sixteenthMs);
+      }
+
+      function highlightCurrentStep(step) {
+        const lamps = document.querySelectorAll('#step-lamps .lamp');
+        lamps.forEach((l, i) => l.classList.toggle('current', i === step));
+
+        const rows = document.querySelectorAll('#tracks-list .track-row');
+        rows.forEach(row => {
+          const pads = row.querySelectorAll('.step-pad');
+          pads.forEach((p, i) => p.classList.toggle('playing-now', i === step));
+        });
+      }
+
+      // ------------------------------------------------------------------------
+      // 7. UI OPBOUW & INTERACTIES
+      // ------------------------------------------------------------------------
+      function buildSequencerDOM() {
+        const lampsEl = document.getElementById('step-lamps');
+        const listEl = document.getElementById('tracks-list');
+        lampsEl.innerHTML = '';
+        listEl.innerHTML = '';
+
+        lampsEl.className = 'step-lamps' + (state.stepCount === 8 ? ' steps-8' : '');
+
+        // Lege cel boven track-koppen
+        const spacer = document.createElement('div');
+        lampsEl.appendChild(spacer);
+
+        for (let i = 0; i < state.stepCount; i++) {
+          const lamp = document.createElement('div');
+          lamp.className = 'lamp' + (i % 4 === 0 ? ' beat-start' : '');
+          lampsEl.appendChild(lamp);
+        }
+
+        TRACK_DEFS.forEach(track => {
+          const row = document.createElement('div');
+          row.className = 'track-row' + (state.stepCount === 8 ? ' steps-8' : '');
+          row.style.setProperty('--track-color', track.color);
+
+          // Track kop (tik om te muten/unmuten)
+          const head = document.createElement('div');
+          head.className = 'track-head' + (state.muted[track.id] ? ' muted' : '');
+          head.innerHTML = `<span class="track-emoji">${track.emoji}</span><span class="track-mute-icon">${state.muted[track.id] ? '🔇' : '🔊'}</span>`;
+          head.addEventListener('click', () => {
+            initAudio();
+            state.muted[track.id] = !state.muted[track.id];
+            head.classList.toggle('muted', state.muted[track.id]);
+            head.querySelector('.track-mute-icon').textContent = state.muted[track.id] ? '🔇' : '🔊';
+            saveStateToLocal();
+          });
+          row.appendChild(head);
+
+          // Step pads
+          for (let s = 0; s < state.stepCount; s++) {
+            const pad = document.createElement('button');
+            pad.className = 'step-pad';
+            pad.dataset.track = track.id;
+            pad.dataset.step = s;
+
+            pad.addEventListener('click', () => {
+              initAudio();
+              const cur = state.sections[state.activeSection][track.id][s];
+              if (track.type === 'drum') {
+                const next = cur ? 0 : 1;
+                state.sections[state.activeSection][track.id][s] = next;
+                if (next) triggerTrackSound(track.id, 1);
+              } else {
+                // Melodisch spoor: tik fietst door vrolijke toonhoogtes 1..8 en weer uit
+                const next = (cur + 1) % 9;
+                state.sections[state.activeSection][track.id][s] = next;
+                if (next > 0) triggerTrackSound(track.id, next);
+              }
+              renderSequencerGrid();
+              saveStateToLocal();
+            });
+
+            row.appendChild(pad);
+          }
+
+          listEl.appendChild(row);
+        });
+
+        renderSequencerGrid();
+      }
+
+      function renderSequencerGrid() {
+        const secData = state.sections[state.activeSection];
+        const scale = SCALES[state.style] || SCALES.pop;
+
+        document.querySelectorAll('#tracks-list .step-pad').forEach(pad => {
+          const trackId = pad.dataset.track;
+          const stepIdx = Number(pad.dataset.step);
+          const val = secData[trackId][stepIdx];
+
+          pad.classList.toggle('active', val > 0);
+          if ((trackId === 'bass' || trackId === 'melody') && val > 0) {
+            const midi = scale[(val - 1) % scale.length];
+            pad.textContent = NOTE_NAMES[midi % 12];
+          } else {
+            pad.textContent = '';
+          }
+        });
+      }
+
+      function updateSectionButtons() {
+        document.querySelectorAll('.sec-btn').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.sec) === state.activeSection);
+        });
+      }
+
+      function updateStyleButtons() {
+        document.querySelectorAll('.style-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.style === state.style);
+        });
+      }
+
+      // ------------------------------------------------------------------------
+      // 8. EIGEN STEM OPNEMEN & AFSPELEN (MEDIA RECORDER + WEB AUDIO FX)
+      // ------------------------------------------------------------------------
+      let mediaRecorder = null;
+      let recordingSlot = -1;
+      let recordedChunks = [];
+
+      async function toggleRecordVoice(slotIdx) {
+        initAudio();
+
+        // Als al aan het opnemen: stop opname
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          document.getElementById('mic-fallback').classList.add('visible');
+          showToast('🚫 Geen microfoon gevonden');
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          document.getElementById('mic-fallback').classList.remove('visible');
+
+          recordedChunks = [];
+          recordingSlot = slotIdx;
+          mediaRecorder = new MediaRecorder(stream);
+
+          const slotEl = document.querySelector(`.voice-slot[data-slot="${slotIdx}"]`);
+          const recBtn = slotEl.querySelector('[data-act="rec"]');
+          slotEl.classList.add('recording');
+          recBtn.classList.add('active');
+          recBtn.textContent = '⏹️';
+          showToast('🎙️ Spreek nu in!');
+
+          mediaRecorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            slotEl.classList.remove('recording');
+            recBtn.classList.remove('active');
+            recBtn.textContent = '🔴';
+
+            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              state.voices[recordingSlot].dataUrl = reader.result;
+              updateVoiceSlotsUI();
+              saveStateToLocal();
+              showToast('✅ Stem opgeslagen!');
+              playVoiceSlot(recordingSlot);
+            };
+            reader.readAsDataURL(blob);
+          };
+
+          mediaRecorder.start();
+          // Automatisch stoppen na max 5 seconden zodat het lekker compact blijft
+          setTimeout(() => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+              mediaRecorder.stop();
+            }
+          }, 5000);
+
+        } catch (err) {
+          document.getElementById('mic-fallback').classList.add('visible');
+          showToast('🚫 Microfoon niet toegestaan');
+        }
+      }
+
+      function playVoiceSlot(slotIdx) {
+        const v = state.voices[slotIdx];
+        if (!v || !v.dataUrl) return;
+        initAudio();
+
+        const audio = new Audio(v.dataUrl);
+        // Stem-effect via playbackRate & pitch instelling
+        if (state.voiceFx === 'high') {
+          audio.preservesPitch = false;
+          audio.playbackRate = 1.42;
+        } else if (state.voiceFx === 'low') {
+          audio.preservesPitch = false;
+          audio.playbackRate = 0.74;
+        } else if (state.voiceFx === 'robot') {
+          audio.preservesPitch = false;
+          audio.playbackRate = 0.92;
+        } else {
+          audio.playbackRate = 1.0;
+        }
+
+        // Koppel door Web Audio API indien ondersteund voor robot-echo
+        try {
+          const src = audioCtx.createMediaElementSource(audio);
+          if (state.voiceFx === 'robot') {
+            const robotDelay = audioCtx.createDelay();
+            robotDelay.delayTime.value = 0.035;
+            const fb = audioCtx.createGain();
+            fb.gain.value = 0.65;
+            robotDelay.connect(fb);
+            fb.connect(robotDelay);
+            src.connect(robotDelay);
+            robotDelay.connect(masterGain);
+          }
+          src.connect(masterGain);
+        } catch (e) {
+          // Fallback naar directe HTMLAudioElement weergave
+        }
+
+        audio.play().catch(() => {});
+      }
+
+      function updateVoiceSlotsUI() {
+        state.voices.forEach((v, idx) => {
+          const slotEl = document.querySelector(`.voice-slot[data-slot="${idx}"]`);
+          const has = Boolean(v.dataUrl);
+          slotEl.classList.toggle('has-audio', has);
+
+          const playBtn = slotEl.querySelector('[data-act="play"]');
+          const loopBtn = slotEl.querySelector('[data-act="loop"]');
+          const delBtn  = slotEl.querySelector('[data-act="del"]');
+
+          playBtn.disabled = !has;
+          loopBtn.disabled = !has;
+          delBtn.disabled  = !has;
+          loopBtn.classList.toggle('active', has && v.loop);
+        });
+      }
+
+      // ------------------------------------------------------------------------
+      // 9. PRESETS MODAL (30 LIEDJES) & BLANCO STARTEN
+      // ------------------------------------------------------------------------
+      function buildPresetsModal() {
+        const grid = document.getElementById('presets-grid');
+        grid.innerHTML = '';
+
+        PRESETS.forEach((p, idx) => {
+          const tile = document.createElement('button');
+          tile.className = 'preset-tile';
+          tile.style.background = `linear-gradient(145deg, ${p.color}, #1b103c)`;
+          tile.innerHTML = `
+            <span class="p-ico">${p.icon}</span>
+            <span class="p-name">${idx + 1}. ${p.name}</span>
+            <span class="p-bpm">🎵 ${p.bpm} BPM</span>
+          `;
+          tile.addEventListener('click', () => {
+            loadPreset(idx);
+            document.getElementById('presets-modal').classList.remove('open');
+          });
+          grid.appendChild(tile);
+        });
+      }
+
+      function loadPreset(idx) {
+        initAudio();
+        const p = PRESETS[idx];
+        state.style = p.style;
+        state.bpm = p.bpm;
+        state.activeSection = 0;
+        state.stepCount = 16;
+        state.sections = buildPresetSections(p, idx);
+        state.muted = {};
+
+        syncAllUIFromState();
+        saveStateToLocal();
+        launchConfetti();
+        showToast(`${p.icon} ${p.name}`);
+
+        if (!state.isPlaying) {
+          startSequencer();
+        }
+      }
+
+      function resetToBlank() {
+        initAudio();
+        state.sections = createEmptySections();
+        state.activeSection = 0;
+        state.muted = {};
+        state.songChain = false;
+        syncAllUIFromState();
+        saveStateToLocal();
+        showToast('📄 Blanco nieuw');
+      }
+
+      function syncAllUIFromState() {
+        document.getElementById('bpm-display').textContent = state.bpm;
+        document.getElementById('slider-filter').value = Math.round(state.filterNorm * 100);
+        document.getElementById('slider-echo').value = Math.round(state.echoNorm * 100);
+        document.getElementById('btn-steps-toggle').textContent = `${state.stepCount} 🔢`;
+        document.getElementById('btn-song-chain').classList.toggle('active', state.songChain);
+
+        updateFilterFX(state.filterNorm);
+        updateEchoFX(state.echoNorm);
+        updateSectionButtons();
+        updateStyleButtons();
+        updateVoiceSlotsUI();
+        buildSequencerDOM();
+      }
+
+      // ------------------------------------------------------------------------
+      // 10. OPSLAAN (LOCALSTORAGE) & JSON EXPORT / IMPORT
+      // ------------------------------------------------------------------------
+      function saveStateToLocal() {
+        try {
+          // Bewaar patronen en instellingen lokaal in de browser
+          const payload = {
+            stepCount: state.stepCount,
+            bpm: state.bpm,
+            style: state.style,
+            filterNorm: state.filterNorm,
+            echoNorm: state.echoNorm,
+            muted: state.muted,
+            sections: state.sections,
+            songChain: state.songChain,
+            voiceFx: state.voiceFx
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+          // Negeer als opslag vol is
+        }
+      }
+
+      function loadStateFromLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            // Laad standaard vrolijk liedje #1 zodat het meteen leuk is, maar blanco is 1 tik weg
+            state.sections = buildPresetSections(PRESETS[0], 0);
+            return;
+          }
+          const saved = JSON.parse(raw);
+          if (saved.sections) state.sections = saved.sections;
+          if (saved.bpm) state.bpm = saved.bpm;
+          if (saved.style) state.style = saved.style;
+          if (saved.stepCount) state.stepCount = saved.stepCount;
+          if (typeof saved.filterNorm === 'number') state.filterNorm = saved.filterNorm;
+          if (typeof saved.echoNorm === 'number') state.echoNorm = saved.echoNorm;
+          if (saved.muted) state.muted = saved.muted;
+          if (typeof saved.songChain === 'boolean') state.songChain = saved.songChain;
+          if (saved.voiceFx) state.voiceFx = saved.voiceFx;
+        } catch (e) {
+          state.sections = buildPresetSections(PRESETS[0], 0);
+        }
+      }
+
+      function exportProjectJSON() {
+        /*
+         * OPMERKING OVER STEMOPNAMES IN JSON:
+         * Eigen stemopnames worden als Base64 data-URL meegestuurd in het JSON-bestand
+         * zolang ze onder de 1.5 MB blijven, zodat kinderen hun volledige creatie inclusief
+         * eigen stem kunnen opslaan, delen en later weer importeren.
+         */
+        const exportVoices = state.voices.map(v => {
+          if (v.dataUrl && v.dataUrl.length < 1500000) {
+            return { dataUrl: v.dataUrl, loop: v.loop };
+          }
+          return { dataUrl: null, loop: false };
+        });
+
+        const exportData = {
+          app: 'KidDJ Studio',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          bpm: state.bpm,
+          style: state.style,
+          stepCount: state.stepCount,
+          filterNorm: state.filterNorm,
+          echoNorm: state.echoNorm,
+          songChain: state.songChain,
+          muted: state.muted,
+          sections: state.sections,
+          voiceFx: state.voiceFx,
+          voices: exportVoices
+        };
+
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kiddj-mix-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        launchConfetti();
+        showToast('💾 Mix opgeslagen!');
+      }
+
+      function importProjectJSON(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const data = JSON.parse(e.target.result);
+            if (!data.sections || !Array.isArray(data.sections)) {
+              showToast('⚠️ Ongeldig bestand');
+              return;
+            }
+            state.sections = data.sections;
+            state.bpm = data.bpm || 118;
+            state.style = data.style || 'pop';
+            state.stepCount = data.stepCount || 16;
+            state.filterNorm = typeof data.filterNorm === 'number' ? data.filterNorm : 1.0;
+            state.echoNorm = typeof data.echoNorm === 'number' ? data.echoNorm : 0.15;
+            state.songChain = Boolean(data.songChain);
+            state.muted = data.muted || {};
+            state.voiceFx = data.voiceFx || 'normal';
+            if (Array.isArray(data.voices) && data.voices.length === 3) {
+              state.voices = data.voices;
+            }
+
+            syncAllUIFromState();
+            saveStateToLocal();
+            launchConfetti();
+            showToast('📂 Mix geladen!');
+          } catch (err) {
+            showToast('⚠️ Fout bij openen');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ------------------------------------------------------------------------
+      // 11. LIVE EQUALIZER VISUALIZER & CONFETTI ANIMATIE
+      // ------------------------------------------------------------------------
+      const eqCanvas = document.getElementById('eq-canvas');
+      const eqCtx = eqCanvas.getContext('2d');
+
+      function resizeCanvases() {
+        const wrap = document.getElementById('visualizer-wrap');
+        if (wrap) {
+          eqCanvas.width = wrap.clientWidth;
+          eqCanvas.height = wrap.clientHeight;
+        }
+        const conf = document.getElementById('confetti-canvas');
+        conf.width = window.innerWidth;
+        conf.height = window.innerHeight;
+      }
+
+      function drawVisualizer() {
+        requestAnimationFrame(drawVisualizer);
+        const w = eqCanvas.width;
+        const h = eqCanvas.height;
+        eqCtx.clearRect(0, 0, w, h);
+
+        const bars = 24;
+        const barW = (w / bars) - 3;
+        let freqData = null;
+
+        if (analyser && state.isPlaying) {
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(freqData);
+        }
+
+        const colors = ['#ff2e93', '#00e5ff', '#ffd600', '#00e676', '#b388ff'];
+        for (let i = 0; i < bars; i++) {
+          const val = freqData ? (freqData[i % freqData.length] / 255) : 0.08;
+          const barH = Math.max(4, val * (h - 6));
+          eqCtx.fillStyle = colors[i % colors.length];
+          eqCtx.beginPath();
+          eqCtx.roundRect(i * (barW + 3) + 2, h - barH - 2, barW, barH, 4);
+          eqCtx.fill();
+        }
+      }
+
+      // Confetti systeem
+      let confettiPieces = [];
+      let confettiRunning = false;
+
+      function launchConfetti() {
+        const confCanvas = document.getElementById('confetti-canvas');
+        const colors = ['#ff2e93', '#00e5ff', '#ffd600', '#00e676', '#ff9100', '#b388ff'];
+        for (let i = 0; i < 65; i++) {
+          confettiPieces.push({
+            x: Math.random() * confCanvas.width,
+            y: -15 - Math.random() * 120,
+            vx: (Math.random() - 0.5) * 5,
+            vy: 3 + Math.random() * 5,
+            size: 7 + Math.random() * 8,
+            color: colors[i % colors.length],
+            rot: Math.random() * 360
+          });
+        }
+        if (!confettiRunning) {
+          confettiRunning = true;
+          animateConfetti();
+        }
+      }
+
+      function animateConfetti() {
+        const confCanvas = document.getElementById('confetti-canvas');
+        const ctx = confCanvas.getContext('2d');
+        ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+
+        confettiPieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+
+        confettiPieces = confettiPieces.filter(p => p.y < confCanvas.height + 30);
+        if (confettiPieces.length > 0) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          confettiRunning = false;
+        }
+      }
+
+      // Visuele Toast Melding
+      let toastTimeout = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        box.textContent = msg;
+        box.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => box.classList.remove('show'), 2100);
+      }
+
+      // ------------------------------------------------------------------------
+      // 12. EVENT LISTENERS KOPPELEN
+      // ------------------------------------------------------------------------
+      function bindEvents() {
+        // Start-knop op overlay
+        document.getElementById('btn-unlock-audio').addEventListener('click', () => {
+          initAudio();
+          document.getElementById('start-overlay').classList.add('hidden');
+          launchConfetti();
+        });
+
+        // Transport
+        document.getElementById('btn-play').addEventListener('click', () => {
+          if (state.isPlaying) stopSequencer();
+          else startSequencer();
+        });
+
+        document.getElementById('btn-stop').addEventListener('click', stopSequencer);
+
+        document.getElementById('btn-blank').addEventListener('click', resetToBlank);
+
+        document.getElementById('btn-confetti').addEventListener('click', () => {
+          playSoundEffect('cheer');
+          launchConfetti();
+        });
+
+        // Presets modal
+        document.getElementById('btn-open-presets').addEventListener('click', () => {
+          initAudio();
+          document.getElementById('presets-modal').classList.add('open');
+        });
+        document.getElementById('btn-close-presets').addEventListener('click', () => {
+          document.getElementById('presets-modal').classList.remove('open');
+        });
+        document.getElementById('presets-modal').addEventListener('click', e => {
+          if (e.target.id === 'presets-modal') {
+            document.getElementById('presets-modal').classList.remove('open');
+          }
+        });
+
+        // Export & Import
+        document.getElementById('btn-export').addEventListener('click', exportProjectJSON);
+        document.getElementById('btn-import').addEventListener('click', () => {
+          document.getElementById('import-file-input').click();
+        });
+        document.getElementById('import-file-input').addEventListener('change', e => {
+          importProjectJSON(e.target.files[0]);
+          e.target.value = '';
+        });
+
+        // Liedje delen A-B-C-D
+        document.querySelectorAll('.sec-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            initAudio();
+            state.activeSection = Number(btn.dataset.sec);
+            updateSectionButtons();
+            renderSequencerGrid();
+          });
+        });
+
+        // Kopieer huidig deel naar volgend deel
+        document.getElementById('btn-copy-sec').addEventListener('click', () => {
+          initAudio();
+          const nextSec = (state.activeSection + 1) % NUM_SECTIONS;
+          state.sections[nextSec] = JSON.parse(JSON.stringify(state.sections[state.activeSection]));
+          state.activeSection = nextSec;
+          updateSectionButtons();
+          renderSequencerGrid();
+          saveStateToLocal();
+          showToast('📋 Gekopieerd!');
+        });
+
+        // Song keten modus A -> D
+        document.getElementById('btn-song-chain').addEventListener('click', () => {
+          state.songChain = !state.songChain;
+          document.getElementById('btn-song-chain').classList.toggle('active', state.songChain);
+          saveStateToLocal();
+          showToast(state.songChain ? '🔗 Hele liedje A→D' : '🔁 1 blok herhalen');
+        });
+
+        // Muziekstijl kiezen
+        document.querySelectorAll('.style-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            initAudio();
+            state.style = btn.dataset.style;
+            updateStyleButtons();
+            renderSequencerGrid();
+            saveStateToLocal();
+          });
+        });
+
+        // BPM / Tempo
+        document.getElementById('btn-bpm-down').addEventListener('click', () => {
+          state.bpm = Math.max(70, state.bpm - 4);
+          document.getElementById('bpm-display').textContent = state.bpm;
+          saveStateToLocal();
+        });
+        document.getElementById('btn-bpm-up').addEventListener('click', () => {
+          state.bpm = Math.min(165, state.bpm + 4);
+          document.getElementById('bpm-display').textContent = state.bpm;
+          saveStateToLocal();
+        });
+
+        // 8 of 16 stappen wisselen
+        document.getElementById('btn-steps-toggle').addEventListener('click', () => {
+          state.stepCount = state.stepCount === 16 ? 8 : 16;
+          document.getElementById('btn-steps-toggle').textContent = `${state.stepCount} 🔢`;
+          buildSequencerDOM();
+          saveStateToLocal();
+        });
+
+        // Wis huidig blok
+        document.getElementById('btn-clear-sec').addEventListener('click', () => {
+          state.sections[state.activeSection] = createEmptySection();
+          renderSequencerGrid();
+          saveStateToLocal();
+          showToast('🧹 Blok gewist');
+        });
+
+        // Soundboard pads
+        document.querySelectorAll('.sfx-pad').forEach(pad => {
+          pad.addEventListener('click', () => {
+            pad.classList.add('triggered');
+            setTimeout(() => pad.classList.remove('triggered'), 160);
+            playSoundEffect(pad.dataset.sfx);
+          });
+        });
+
+        // DJ Effect sliders
+        document.getElementById('slider-filter').addEventListener('input', e => {
+          initAudio();
+          const val = Number(e.target.value) / 100;
+          updateFilterFX(val);
+          document.getElementById('filter-val-ico').textContent = val < 0.45 ? '🌊' : '☀️';
+          saveStateToLocal();
+        });
+
+        document.getElementById('slider-echo').addEventListener('input', e => {
+          initAudio();
+          const val = Number(e.target.value) / 100;
+          updateEchoFX(val);
+          document.getElementById('echo-val-ico').textContent = val > 0.4 ? '🏔️' : '💧';
+          saveStateToLocal();
+        });
+
+        // Stem slots knoppen
+        document.querySelectorAll('.voice-slot').forEach(slotEl => {
+          const idx = Number(slotEl.dataset.slot);
+          slotEl.querySelectorAll('.v-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const act = btn.dataset.act;
+              if (act === 'rec') toggleRecordVoice(idx);
+              else if (act === 'play') playVoiceSlot(idx);
+              else if (act === 'loop') {
+                state.voices[idx].loop = !state.voices[idx].loop;
+                updateVoiceSlotsUI();
+              } else if (act === 'del') {
+                state.voices[idx] = { dataUrl: null, loop: false };
+                updateVoiceSlotsUI();
+                showToast('🗑️ Stem gewist');
+              }
+            });
+          });
+        });
+
+        // Stem effect knoppen
+        document.querySelectorAll('.vfx-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.voiceFx = btn.dataset.vfx;
+            document.querySelectorAll('.vfx-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            saveStateToLocal();
+          });
+        });
+
+        window.addEventListener('resize', resizeCanvases);
+      }
+
+      // ------------------------------------------------------------------------
+      // 13. INITIALISATIE BIJ LADEN
+      // ------------------------------------------------------------------------
+      window.addEventListener('load', () => {
+        loadStateFromLocal();
+        buildPresetsModal();
+        syncAllUIFromState();
+        bindEvents();
+        resizeCanvases();
+        drawVisualizer();
+      });
+    })();
+  </script>
+</body>
+</html>
