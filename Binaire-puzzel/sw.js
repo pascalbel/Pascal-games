@@ -1,4 +1,4 @@
-const CACHE_NAME = Binaire-puzzel";
+const CACHE_NAME = "Binaire-puzzel";
 const ASSETS = ["./Binaire-puzzel.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
