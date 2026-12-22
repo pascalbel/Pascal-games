@@ -52,6 +52,13 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.09em;opacity:.55;marg
 </style>
 </head>
 <body>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js");
+      });
+    }
+  </script>
 <canvas id="c"></canvas>
 <div id="naam"><b></b><span></span></div>
 <nav id="balk" aria-label="Bediening">
