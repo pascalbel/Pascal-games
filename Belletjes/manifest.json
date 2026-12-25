@@ -1,7 +1,7 @@
 {
-  "name": "Belletjes — Leren Ploppen",
+  "name": "Belletjes Ploppen",
   "short_name": "Belletjes",
-  "description": "Rustig en speels letters en cijfers leren door zeepbellen te laten ploppen.",
+  "description": "Belletjes ploppen.",
   "lang": "nl",
   "start_url": "./Belletjes.html",
   "scope": "./",
