@@ -1,7 +1,7 @@
 const CACHE_NAME = 'zeepbellen-v1';
 const ASSETS = [
   './',
-  './index.html',
+  './Zeepbellen.html',
   './manifest.json',
   './favicon.svg',
   './icon-192.png',
