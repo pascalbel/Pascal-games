@@ -3,7 +3,7 @@
   "short_name": "Zeepbellen",
   "description": "Rustgevende zeepbellen",
   "lang": "nl",
-  "start_url": "./zeepbellen.html",
+  "start_url": "./Zeepbellen.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
