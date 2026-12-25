@@ -1,0 +1,17 @@
+{
+  "name": "Woede — Realistisch Afreageren",
+  "short_name": "Woede",
+  "description": "50 realistische afreageer-minigames met echte fysica, scherven, scheuren, barsten en geluid.",
+  "start_url": "./Woede.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0d12",
+  "theme_color": "#dc2626",
+  "lang": "nl",
+  "icons": [
+    { "src": "./icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
