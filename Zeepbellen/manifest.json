@@ -1,9 +1,9 @@
 {
   "name": "Zeepbellen",
   "short_name": "Zeepbellen",
-  "description": "Rustgevende zeepbellen-app met realistische bellen, windstanden en plopgeluiden.",
+  "description": "Rustgevende zeepbellen",
   "lang": "nl",
-  "start_url": "./index.html",
+  "start_url": "./zeepbellen.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
