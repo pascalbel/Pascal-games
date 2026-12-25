@@ -1,0 +1,33 @@
+{
+  "name": "Zeepbellen — Rust & Ploppen",
+  "short_name": "Zeepbellen",
+  "description": "Rustgevende zeepbellen-app met realistische bellen, windstanden en plopgeluiden.",
+  "lang": "nl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#4ea8de",
+  "theme_color": "#4ea8de",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
