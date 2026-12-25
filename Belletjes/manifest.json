@@ -1,0 +1,33 @@
+{
+  "name": "Belletjes — Leren Ploppen",
+  "short_name": "Belletjes",
+  "description": "Rustig en speels letters en cijfers leren door zeepbellen te laten ploppen.",
+  "lang": "nl",
+  "start_url": "./Belletjes.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#4ea8de",
+  "theme_color": "#3a86ff",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

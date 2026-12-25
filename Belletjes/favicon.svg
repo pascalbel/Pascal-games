@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#64dfdf"/>
+      <stop offset="100%" stop-color="#3a86ff"/>
+    </radialGradient>
+    <radialGradient id="bub1" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#caf0f8" stop-opacity="0.32"/>
+      <stop offset="88%" stop-color="#fbc2eb" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.92"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Main bubble -->
+  <circle cx="230" cy="282" r="142" fill="url(#bub1)" stroke="rgba(255,255,255,0.85)" stroke-width="6"/>
+  <ellipse cx="176" cy="218" rx="42" ry="24" transform="rotate(-32 176 218)" fill="rgba(255,255,255,0.85)"/>
+  <text x="230" y="318" font-family="Arial, sans-serif" font-size="140" font-weight="800" fill="#ffffff" text-anchor="middle" stroke="rgba(29,53,87,0.28)" stroke-width="6">1</text>
+  <!-- Small bubble 2 -->
+  <circle cx="378" cy="148" r="80" fill="url(#bub1)" stroke="rgba(255,255,255,0.85)" stroke-width="5"/>
+  <ellipse cx="348" cy="112" rx="22" ry="12" transform="rotate(-32 348 112)" fill="rgba(255,255,255,0.85)"/>
+  <text x="378" y="170" font-family="Arial, sans-serif" font-size="78" font-weight="800" fill="#ffffff" text-anchor="middle" stroke="rgba(29,53,87,0.28)" stroke-width="4">2</text>
+  <!-- Small bubble 3 -->
+  <circle cx="384" cy="368" r="66" fill="url(#bub1)" stroke="rgba(255,255,255,0.85)" stroke-width="4"/>
+  <ellipse cx="360" cy="340" rx="18" ry="10" transform="rotate(-32 360 340)" fill="rgba(255,255,255,0.85)"/>
+  <text x="384" y="388" font-family="Arial, sans-serif" font-size="66" font-weight="800" fill="#ffffff" text-anchor="middle" stroke="rgba(29,53,87,0.28)" stroke-width="4">3</text>
+</svg>
