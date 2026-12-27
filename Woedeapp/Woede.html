@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Woede</title>
+<meta name="description" content="Veilig je woede afreageren">
+<meta name="theme-color" content="#16121c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="woede.css">
+</head>
+<body>
+<main id="menu">
+  <header>
+    <h1><img src="icons/favicon.svg" alt="">Woede</h1>
+    <div class="actions">
+      <button class="ib" data-a="mood" aria-label="Woede-meter">🌡️</button>
+      <button class="ib" data-a="cool" aria-label="Afkoelen">🫧</button>
+      <button class="ib" data-a="badges" aria-label="Badges">🏅</button>
+      <button class="ib" data-a="full" aria-label="Volledig scherm">⛶</button>
+      <button class="ib" data-a="settings" aria-label="Instellingen">⚙️</button>
+    </div>
+  </header>
+  <div id="bar">
+    <button class="pill" id="modeBtn" data-a="modes" aria-label="Spelmodus"></button>
+    <button class="pill" id="soundBtn" data-a="sound" aria-label="Geluid"></button>
+    <button class="pill" id="chaosBtn" data-a="chaos" aria-label="Grillen">🌪️</button>
+    <button class="pill" id="installBtn" hidden aria-label="Installeren">📲 App</button>
+  </div>
+  <nav id="tabs"></nav>
+  <div id="grid"></div>
+</main>
+<section id="game" hidden>
+  <canvas id="cv"></canvas>
+  <div id="flash"></div>
+  <div id="floaters"></div>
+  <div id="target" hidden></div>
+  <div id="hud">
+    <button class="ib" data-a="home" aria-label="Terug">🏠</button>
+    <div id="mid"><div id="score">0</div><div id="timer" hidden></div><div id="waveWrap" hidden><i id="waveBar"></i></div></div>
+    <div class="right">
+      <button class="ib" data-a="retry" aria-label="Opnieuw">🔄</button>
+      <button class="ib" data-a="modes" aria-label="Spelmodus">🏁</button>
+      <button class="ib" id="soundBtn2" data-a="sound" aria-label="Geluid">🔊</button>
+      <button class="ib" data-a="full" aria-label="Volledig scherm">⛶</button>
+    </div>
+  </div>
+  <div id="gameName"></div>
+  <div id="combo"></div>
+  <div id="hint"><span>👆</span></div>
+  <div id="meter" hidden><i></i></div>
+  <div id="tools"></div>
+  <div id="loading" hidden><div id="loadIcon" class="big">💥</div><div class="spin"></div></div>
+  <div id="overlay" hidden></div>
+</section>
+<div id="sheet" hidden></div>
+<div id="toast"></div>
+<div id="boot"><div class="big">😡</div><div class="spin"></div></div>
+<noscript><p style="color:#fff;text-align:center">Zet JavaScript aan.</p></noscript>
+<script src="woede.js" defer></script>
+<script>
+if (location.protocol === 'file:') document.getElementById('boot').innerHTML = '<div class="big">🌐</div><p>Zet de map online<br>of start een lokale webserver.</p>';
+</script>
+</body>
+</html>

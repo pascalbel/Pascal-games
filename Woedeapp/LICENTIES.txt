@@ -1,0 +1,28 @@
+Woede - gebruikte onderdelen van derden
+=======================================
+
+3D-MODELLEN (Khronos glTF-Sample-Assets, https://github.com/KhronosGroup/glTF-Sample-Assets)
+De bestanden zijn verkleind/gecomprimeerd ten opzichte van het origineel.
+
+CC BY 4.0 (naamsvermelding verplicht, https://creativecommons.org/licenses/by/4.0/):
+- CarConcept: (c) 2024 Darmstadt Graphics Group GmbH, model en texturen door Eric Chadwick.
+  Khronos- en 3D Commerce-logo's zijn handelsmerken van Khronos Group.
+- ChairDamaskPurplegold: (c) 2021 Wayfair, model en texturen door Eric Chadwick.
+- DiffuseTransmissionPlant: (c) 2024 Darmstadt Graphics Group GmbH, materialen door Eric Chadwick;
+  origineel model door Rico Cilliers (CC0).
+- TrafficCone: (c) 2024 hinndia; asfalttexturen door Rob Tuytel / Poly Haven (CC0).
+
+CC0 (publiek domein):
+AntiqueCamera, Avocado, BarramundiFish, BoomBox, DiffuseTransmissionTeacup,
+Lantern, SheenChair, ToyCar, WaterBottle.
+
+GELUIDEN
+CC0-opnamen uit https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds
+
+OMGEVINGSBEELDEN EN TEXTUREN
+Uit de voorbeeldbestanden van three.js (https://github.com/mrdoob/three.js):
+HDR-omgevingen (oorspronkelijk Poly Haven, CC0) en baksteen-, hout- en grastexturen.
+
+SOFTWARE (in woede.js)
+three.js - MIT-licentie, (c) three.js authors
+Rapier (@dimforge/rapier3d-compat) - Apache License 2.0, (c) Dimforge
