@@ -1,0 +1,16 @@
+WOEDE - online zetten
+=====================
+1. Pak de ZIP uit. Je krijgt de map "Woede".
+2. Upload die hele map naar je website (een submap is prima, de naam mag je kiezen).
+3. Open https://jouwsite.be/Woede/Woede.html
+
+Belangrijk
+- Gebruik HTTPS. Zonder HTTPS werken installeren als app, offline gebruik en de microfoon niet.
+- Dubbelklikken op Woede.html (file://) werkt niet; het moet via een webserver.
+- Server-bestandstypes: .webmanifest (application/manifest+json), .glb, .ogg, .hdr.
+  Bijna alle webhosts doen dit automatisch goed.
+- Installeren op Android: open de pagina in Chrome > menu (drie puntjes) >
+  "App installeren" of "Toevoegen aan startscherm".
+- Na de eerste keer laden (ongeveer 24 MB) werkt de app ook zonder internet.
+  Wacht even voor je offline gaat.
+- Bij een nieuwe versie: upload alle bestanden opnieuw, ook sw.js.
